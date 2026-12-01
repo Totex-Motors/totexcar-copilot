@@ -142,9 +142,7 @@ function Painel({ token }: { token: string }) {
         </CardContent>
       </Card>
 
-      <ScannerEntrada modo="leitura" />
-
-      <OrdensServico modo="leitura" />
+      <OrdensServico modo="leitura" depoisDoBloco={<ScannerEntrada modo="leitura" />} />
 
       <TrocasClientes />
     </>

@@ -51,7 +51,7 @@ export const abrirEnvioOficina = (carro?: EstoqueCarro) => window.dispatchEvent(
 // Mesmo formulário, pra um carro identificado pela placa (vem do laudo do scanner de entrada)
 export const abrirEnvioOficinaAvulso = (c: { car_desc: string; placa: string; km?: number | null }) => window.dispatchEvent(new CustomEvent("os:enviar", { detail: { avulso: c } }));
 
-export function OrdensServico({ dealership, modo }: { dealership?: string; modo: Modo }) {
+export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?: string; modo: Modo; depoisDoBloco?: React.ReactNode }) {
   const qc = useQueryClient();
   const pode = modo !== "leitura";
   const { data, isLoading } = useOrdensServico(true, dealership);
@@ -132,6 +132,7 @@ export function OrdensServico({ dealership, modo }: { dealership?: string; modo:
     <div className="space-y-6">
     <HeroiCompacto id="heroi-os" rotulo="Carros na oficina" textura="grade" numero={k.oficina}
       numeros={[{ rotulo: "Prontos p/ buscar", valor: k.prontas }, { rotulo: "Extra p/ aprovar", valor: k.extra }, { rotulo: "Passou do prazo", valor: k.atrasadas }]} />
+    {depoisDoBloco}
     <Card className="border-0 shadow-premium-md">
       <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2 flex-wrap">
         <CardTitle className="text-base flex items-center gap-2"><Wrench className="w-4 h-4 text-primary" /> Oficinas parceiras · ordens de serviço</CardTitle>
