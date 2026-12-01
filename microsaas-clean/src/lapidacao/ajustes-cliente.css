@@ -194,3 +194,9 @@
 
 /* linha com brilho dentro do cartão: folga à esquerda para os números do eixo ("1,5 mil") não saírem do cartão */
 :root .mg .cartao-dado .lap-grafico { margin-left: 20px; }
+
+/* Vitrine: botão de abrir no site com contorno só à esquerda e embaixo; financiamento em tom da marca (sem azul) */
+:root .mg .sbtn.lap-meio-contorno { border-top-color: transparent; border-right-color: transparent; border-radius: 0 0 0 12px; background: transparent; min-width: 44px; min-height: 44px; justify-content: center; color: var(--brand-deep); }
+:root .mg .sbtn.lap-tonal { background: var(--brand-soft); color: var(--brand-deep); border-color: transparent; min-height: 44px; }
+:root .mg[data-theme="dark"] .sbtn.lap-tonal, :root .mg[data-theme="dark"] .sbtn.lap-meio-contorno { color: var(--ink); }
+:root .mg .grade-parcelas-datas { margin-top: 8px; margin-bottom: 0; }

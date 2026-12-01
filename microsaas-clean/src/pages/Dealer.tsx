@@ -377,6 +377,7 @@ function ConversasTab({ dealership }: { dealership?: string }) {
   return (
     <div className="space-y-4">
       <HeroiCompacto id="heroi-conversas" rotulo="Conversas no WhatsApp" textura="ondas" numero={(clients || []).length}
+        numeros={[{ rotulo: "Responderam", valor: (clients || []).filter((c) => !!c.last_client_msg_at).length }, { rotulo: "Sem resposta", valor: (clients || []).filter((c) => !c.last_client_msg_at).length }, { rotulo: "Falha de entrega", valor: (clients || []).filter((c) => c.fails_30d > 0).length }]}
         tempo={{ rotulo: "Última resposta do cliente", rotuloDestaque: "Falha de entrega",
           itens: (clients || []).map((c) => ({ nome: c.name || "Sem nome", data: c.last_client_msg_at, destaque: c.fails_30d > 0 })) }} />
       <div className="flex items-start gap-2 rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
@@ -691,6 +692,7 @@ function BuybackTab({ dealership, antesDaLista }: { dealership?: string; antesDa
   return (
     <>
     <HeroiCompacto id="heroi-recompras" rotulo="Pedidos de recompra" textura="pontos" numero={reqs?.length || 0}
+      numeros={(["new", "contacted", "closed"] as const).map((k) => ({ rotulo: BUYBACK_STATUS[k].label, valor: (reqs || []).filter((r: BuybackRequest) => (BUYBACK_STATUS[r.status] ? r.status : "new") === k).length }))}
       tempo={{ rotulo: "Data do pedido", rotuloDestaque: BUYBACK_STATUS.new.label,
         itens: (reqs || []).map((r: BuybackRequest) => ({ nome: r.owner_name || "Cliente", data: r.created_at, destaque: (BUYBACK_STATUS[r.status] || BUYBACK_STATUS.new) === BUYBACK_STATUS.new })) }} />
     {antesDaLista}

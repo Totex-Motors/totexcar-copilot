@@ -88,10 +88,10 @@ function CarCard({ car }: { car: GaragemCar }) {
                   })}>
                   {sent ? <CheckCircle2 size={16} /> : <Heart size={16} />} {sent ? "Enviado" : "Tenho interesse"}
                 </button>
-                <a href={car.url} target="_blank" rel="noreferrer"><button className="sbtn" aria-label="Ver no site"><ExternalLink size={16} /></button></a>
+                <a href={car.url} target="_blank" rel="noreferrer"><button className="sbtn lap-meio-contorno" aria-label="Ver no site"><ExternalLink size={16} /></button></a>
               </div>
               {car.financing_enabled && car.financing_cnpj && (
-                <button className="sbtn" style={{ width: "100%", justifyContent: "center", background: "#2f80ed", color: "#fff", borderColor: "transparent" }} onClick={() => setFinOpen(true)}>
+                <button className="sbtn lap-tonal" style={{ width: "100%", justifyContent: "center" }} onClick={() => setFinOpen(true)}>
                   <Calculator size={16} /> Simular financiamento
                 </button>
               )}
