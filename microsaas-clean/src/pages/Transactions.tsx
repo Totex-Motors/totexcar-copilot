@@ -50,7 +50,7 @@ export default function Transactions() {
           <div className="card pad" style={{ textAlign: "center" }}>
             <Receipt size={34} style={{ opacity: .4, margin: "6px auto", color: "var(--brand)" }} />
             <div style={{ fontWeight: 700 }}>{q ? "Nada encontrado" : "Nenhum gasto ainda"}</div>
-            <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 6 }}>Manda a foto do cupom + o km no WhatsApp que o Co-pilot lança pra você.</p>
+            <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 6 }}>Mande a foto do cupom e o km no WhatsApp para o gasto ser lançado.</p>
           </div>
         ) : (
           <section className="card">

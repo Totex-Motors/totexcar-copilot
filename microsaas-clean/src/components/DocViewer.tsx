@@ -108,7 +108,7 @@ export function DocViewer({ arquivo, filename = "documento" }: { arquivo: any; f
 
       {!isImg && (
         <p style={{ fontSize: 11, color: "var(--faint)", marginTop: 8, display: "flex", alignItems: "center", gap: 5 }}>
-          <FileText size={12} /> {shared ? "Documento enviado pro leitor do seu aparelho." : "O documento aparece acima. \"Abrir\" manda pro leitor do aparelho; \"Baixar\" salva o PDF."}
+          <FileText size={12} /> {shared ? "Documento enviado para o leitor do seu aparelho." : "O documento aparece acima. \"Abrir\" envia para o leitor do aparelho; \"Baixar\" salva o PDF."}
         </p>
       )}
     </div>

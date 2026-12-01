@@ -39,7 +39,7 @@ export default function Analytics() {
           <div className="card pad" style={{ textAlign: "center" }}>
             <Receipt size={34} style={{ opacity: .4, margin: "6px auto", color: "var(--brand)" }} />
             <div style={{ fontWeight: 700 }}>Sem dados ainda</div>
-            <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 6 }}>Assim que você registrar alguns gastos, eu mostro pra onde vai o dinheiro do carro, mês a mês.</p>
+            <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 6 }}>Assim que você registrar alguns gastos, aparece aqui para onde vai o dinheiro do carro, mês a mês.</p>
           </div>
         ) : (
           <>
