@@ -23,6 +23,7 @@ export interface MarketplaceFeed {
   buyer_offer?: string | null;
   bonus_total?: number;    // bônus por venda indicada que a loja paga (dividido entre indicador e amigo)
   presente?: number;       // parte que o indicador escolheu dar de presente ao amigo
+  bonus_troca?: number;    // bônus fixo no carro da troca do amigo (exclusivo da indicação)
   cars: MarketplaceCar[];
   reason?: string;
 }
@@ -96,9 +97,14 @@ export const useUpdatePresente = () => {
 };
 
 // Frase do que o amigo ganha pela indicação
-export function presenteDoAmigo(presente: number): string {
+export function presenteDoAmigo(presente: number, bonusTroca = 0): string {
   const brl = (v: number) => `R$ ${Number(v).toLocaleString("pt-BR")}`;
-  return presente > 0 ? `${brl(presente)} de presente na compra e a primeira troca de óleo grátis` : "a primeira troca de óleo grátis";
+  const partes = [
+    presente > 0 ? `${brl(presente)} de presente na compra` : null,
+    bonusTroca > 0 ? `${brl(bonusTroca)} de bônus no carro da troca` : null,
+    "a primeira troca de óleo grátis",
+  ].filter(Boolean) as string[];
+  return partes.length > 1 ? `${partes.slice(0, -1).join(", ")} e ${partes[partes.length - 1]}` : partes[0];
 }
 
 // Link rastreável da página do carro no marketplace, com o código do dono

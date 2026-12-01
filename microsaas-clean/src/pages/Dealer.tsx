@@ -1178,7 +1178,7 @@ function ReferralTab() {
                     <div className="min-w-0">
                       <p className="font-medium truncate">{e.car_title || "Carro indicado"}</p>
                       <p className="text-xs text-muted-foreground">Indicado por <b className="text-foreground">{e.indicador}</b> · {new Date(e.created_at).toLocaleDateString("pt-BR")}</p>
-                      <p className="text-xs text-muted-foreground">Presente do amigo <b className="text-foreground">{brl(e.presente)}</b> (abater no fechamento) · comissão {brl(e.comissao_sugerida)} · troca de óleo grátis para os dois</p>
+                      <p className="text-xs text-muted-foreground">Presente do amigo <b className="text-foreground">{brl(e.presente)}</b> (abater no fechamento){Number(e.bonus_troca) > 0 ? <> · bônus de <b className="text-foreground">{brl(e.bonus_troca)}</b> no carro da troca</> : null} · comissão {brl(e.comissao_sugerida)} · troca de óleo grátis para os dois</p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <Input className="w-28" placeholder={brl(e.comissao_sugerida)} aria-label="Comissão do indicador (em branco usa a sugerida)" value={valores[e.id] || ""} onChange={(ev) => setValores((s) => ({ ...s, [e.id]: ev.target.value }))} />

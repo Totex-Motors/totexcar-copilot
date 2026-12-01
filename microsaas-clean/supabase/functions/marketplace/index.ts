@@ -75,10 +75,11 @@ Deno.serve(async (req) => {
 
     // bônus por indicação (a loja paga o total; o indicador escolhe quanto vira presente para o amigo)
     const configIndicacao = async () => {
-      const { data: cfg } = await admin.from("app_settings").select("referral_buyer_offer, referral_bonus_total").eq("id", 1).single();
+      const { data: cfg } = await admin.from("app_settings").select("referral_buyer_offer, referral_bonus_total, referral_bonus_troca").eq("id", 1).single();
       const total = Number(cfg?.referral_bonus_total) || 1000;
       const presente = Math.min(Math.max(Number(me.indicacao_presente ?? 500) || 0, 0), total);
-      return { buyer_offer: cfg?.referral_buyer_offer || "Transferência grátis", bonus_total: total, presente };
+      const bonusTroca = Number(cfg?.referral_bonus_troca ?? 2000) || 0;   // bônus fixo no carro da troca do indicado
+      return { buyer_offer: cfg?.referral_buyer_offer || "Transferência grátis", bonus_total: total, presente, bonus_troca: bonusTroca };
     };
 
     if (action === "feed") {
