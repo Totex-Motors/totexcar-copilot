@@ -29,14 +29,16 @@
 /* campos: rebaixados, canto 8 */
 .lap-painel :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select) { border-radius: 8px; box-shadow: var(--lap-sombra-campo); }
 /* botão principal: a marca chapada com aresta de luz; sem degradê e sem brilho em volta */
-.lap-painel :is(button, a).bg-primary { border-radius: 8px; background-image: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 1px 2px color-mix(in oklch, var(--lap-botao) 40%, transparent); }
+.lap-painel :is(button, a):is(.bg-primary, .bg-gradient-primary) { border-radius: 8px; background-image: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 1px 2px rgb(0 0 0 / .14); }
+.lap-painel :is(button, a).bg-gradient-primary { background-color: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.lap-painel :is(button, a).bg-gradient-primary:hover { background-color: hsl(var(--primary) / .9); }
 .lap-painel :is(button, a):focus-visible, .lap-painel :is(input, textarea, select):focus-visible { outline: 2px solid var(--cor-foco); outline-offset: 2px; }
 
 /* celular: título do cabeçalho numa linha, alvos de toque de 44 px */
 @media (max-width: 767px) {
   .mgpanel:has(.lap-painel) .mgp-title { font-size: 16px; }
   .lap-painel [role="tab"] { min-height: 44px; }
-  .lap-painel :is(button, [role="button"], a.inline-flex):not([role="tab"]) { min-height: 44px; }
+  .lap-painel :is(button, [role="button"], a.inline-flex):not([role="tab"]):not([role="radio"]):not([role="checkbox"]):not([role="switch"]) { min-height: 44px; }
   .lap-painel .lap-titulo-tela { font-size: 32px; line-height: 40px; }
 }
 /* cabeçalho no celular: o nome da loja numa linha só (o título grande da aba já diz onde a pessoa está);
@@ -48,4 +50,49 @@
   .mgpanel:has(.lap-painel) .mgp-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 600; color: hsl(var(--foreground)); }
   .mgpanel:has(.lap-painel) .mgp-actions { gap: 6px; }
   .mgpanel:has(.lap-painel) .mgp-actions a[title^="Abrir o CRM"] span { display: none; }
+}
+
+/* ---------- Abas de apoio: a lista no tempo na faixa do bloco compacto ---------- */
+/* muitos itens no mesmo período: o passo da pilha encolhe (o HeroiCompacto escreve --lap-passo) e a pilha vira
+   uma coluna com a altura proporcional à quantidade; o bloco não passa da altura do compacto */
+.lap-heroi--compacto .lap-heroi-faixa .lap-tempo-pontos { height: calc((var(--lap-pilha, 1) - 1) * var(--lap-passo, 10px) + 14px); min-height: 44px; }
+@media (max-width: 1279px) { .lap-heroi--compacto .lap-heroi-faixa .lap-tempo-pontos { min-height: 24px; } }
+/* complemento do rótulo de um número de apoio: no bloco estreito fica só para o leitor de tela (o bloco não passa de 280 px) */
+@container lap-heroi (max-width: 720px) { .lap-heroi-numeros .lap-dica-larga { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+.lap-heroi--compacto .lap-heroi-faixa .lap-tempo-ponto { bottom: calc(2px + var(--nivel) * var(--lap-passo, 10px)); }
+.lap-heroi--compacto .lap-tempo-denso .lap-tempo-ponto { animation-delay: .25s; }
+
+/* ---------- Aba Campanhas: formulário à esquerda, prévia da mensagem no bloco lateral ---------- */
+.lap-form-grade { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-6); align-items: stretch; }
+.lap-painel .lap-form-grade > .lap-heroi { margin-bottom: 0; }
+@media (min-width: 768px) {
+  .lap-form-grade { grid-template-columns: minmax(0, 1fr) 320px; }
+  /* a pré-visualização de dentro do formulário fica só para o leitor de tela: quem enxerga vê a do bloco lateral */
+  .lap-form-grade .lap-previa-no-formulario { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+}
+@media (min-width: 768px) and (max-width: 1023px) { .lap-form-grade [role="radiogroup"] { grid-template-columns: minmax(0, 1fr); } }
+.lap-form-grade [role="radiogroup"] label > span { min-width: 0; }
+@media (min-width: 1280px) { .lap-form-grade { grid-template-columns: minmax(0, 1fr) 380px; } }
+/* o bloco lateral tem a altura do formulário; o palco da placa acompanha a rolagem, para a prévia ficar à vista
+   enquanto a pessoa escreve a mensagem (o campo fica no fim do formulário) */
+.lap-heroi--previa:has(.lap-previa-palco) { overflow: clip; }
+.lap-heroi--previa:has(.lap-previa-palco) .lap-heroi-arte { min-height: 380px; perspective: none; }
+.lap-previa-palco { position: sticky; top: 88px; height: 380px; perspective: 1100px; perspective-origin: 45% 35%; }
+.lap-heroi--previa .lap-objeto--previa.lap-objeto--mensagem { --lap-escala: 1; --lap-x: 47%; --lap-y: 50%; }
+@container lap-heroi (max-width: 359px) { .lap-heroi--previa .lap-objeto--previa.lap-objeto--mensagem { --lap-escala: .9; } }
+/* a placa da mensagem: mais alta que a de um cartão, para o texto caber */
+.lap-objeto--mensagem .lap-placa { --lap-placa-l: 280px; --lap-placa-a: 288px; }
+.lap-objeto--mensagem .lap-placa--previa { --lap-placa-l: 280px; --lap-placa-a: 288px; grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; row-gap: var(--espaco-3); padding: var(--espaco-5); }
+.lap-previa-mensagem { margin: 0; align-self: start; font-size: var(--texto-sm); line-height: 18px; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 10; line-clamp: 10; overflow: hidden; }
+.lap-previa-mensagem--vazia { display: grid; row-gap: 10px; }
+.lap-previa-mensagem--vazia .lap-previa-vazio { display: block; min-width: 0; width: 92%; }
+.lap-previa-mensagem--vazia .lap-previa-vazio:nth-child(2) { width: 78%; }
+.lap-previa-mensagem--vazia .lap-previa-vazio:nth-child(3) { width: 54%; }
+
+/* ---------- Celular: alvos de toque de 44 px no cabeçalho, nas abas e nos campos ---------- */
+@media (max-width: 767px) {
+  .mgpanel:has(.lap-painel) .mgp-brand { display: inline-flex; align-items: center; min-height: 44px; }
+  .mgpanel:has(.lap-painel) .mgp-actions :is(a, button) { min-height: 44px; min-width: 44px; }
+  .lap-painel [role="tablist"] { height: auto; min-height: 52px; }
+  .lap-painel :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea) { min-height: 44px; font-size: 16px; }
 }

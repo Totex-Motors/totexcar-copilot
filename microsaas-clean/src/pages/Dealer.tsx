@@ -32,6 +32,7 @@ import { PreparacaoTab } from "@/components/dealer/PreparacaoTab";
 import { OrdensServico } from "@/components/oficina/OrdensServico";
 import { HeroiClientes } from "@/components/dealer/HeroiClientes";
 import { HeroiCompacto } from "@/components/dealer/HeroiCompacto";
+import { HeroiPreviaCampanha } from "@/components/dealer/HeroiPreviaCampanha";
 import { ScannerEntrada } from "@/components/oficina/Scanner";
 import { StandLeadsPanel } from "@/components/StandLeadsPanel";
 import { useSearchParams } from "react-router-dom";
@@ -292,14 +293,7 @@ export default function Dealer() {
           </TabsContent>
 
           <TabsContent value="campanhas" className="mt-6">
-            <Card className="border-0 shadow-premium-md">
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2"><Megaphone className="w-5 h-5" /> Nova campanha de WhatsApp</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CampaignComposer dealership={viewStore} />
-              </CardContent>
-            </Card>
+            <CampaignComposer dealership={viewStore} comHeroi />
           </TabsContent>
 
           <TabsContent value="recompras" className="mt-6 space-y-6">
@@ -382,7 +376,9 @@ function ConversasTab({ dealership }: { dealership?: string }) {
 
   return (
     <div className="space-y-4">
-      <HeroiCompacto id="heroi-conversas" rotulo="Conversas no WhatsApp" textura="ondas" numero={(clients || []).length} />
+      <HeroiCompacto id="heroi-conversas" rotulo="Conversas no WhatsApp" textura="ondas" numero={(clients || []).length}
+        tempo={{ rotulo: "Última resposta do cliente", rotuloDestaque: "Falha de entrega",
+          itens: (clients || []).map((c) => ({ nome: c.name || "Sem nome", data: c.last_client_msg_at, destaque: c.fails_30d > 0 })) }} />
       <div className="flex items-start gap-2 rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
         <ShieldCheck className="w-4 h-4 mt-0.5 flex-shrink-0" />
         <span>
@@ -694,7 +690,9 @@ function BuybackTab({ dealership, antesDaLista }: { dealership?: string; antesDa
 
   return (
     <>
-    <HeroiCompacto id="heroi-recompras" rotulo="Pedidos de recompra" textura="pontos" numero={reqs?.length || 0} />
+    <HeroiCompacto id="heroi-recompras" rotulo="Pedidos de recompra" textura="pontos" numero={reqs?.length || 0}
+      tempo={{ rotulo: "Data do pedido", rotuloDestaque: BUYBACK_STATUS.new.label,
+        itens: (reqs || []).map((r: BuybackRequest) => ({ nome: r.owner_name || "Cliente", data: r.created_at, destaque: (BUYBACK_STATUS[r.status] || BUYBACK_STATUS.new) === BUYBACK_STATUS.new })) }} />
     {antesDaLista}
     <Card className="border-0 shadow-premium-md">
       <CardHeader>
@@ -765,8 +763,10 @@ function BuybackTab({ dealership, antesDaLista }: { dealership?: string; antesDa
   );
 }
 
-function CampaignComposer({ fixedClient, dealership }: { fixedClient?: DealerClient; dealership?: string }) {
+// comHeroi (aba Campanhas): o formulário vai num cartão e, à direita, o bloco principal com a prévia da mensagem.
+function CampaignComposer({ fixedClient, dealership, comHeroi }: { fixedClient?: DealerClient; dealership?: string; comHeroi?: boolean }) {
   const single = !!fixedClient;
+  const [previaCortada, setPreviaCortada] = useState(false);
   const [audience, setAudience] = useState<CampaignAudience>(single ? "single" : "due_soon");
   const [message, setMessage] = useState("");
   const [brief, setBrief] = useState("");
@@ -822,7 +822,7 @@ function CampaignComposer({ fixedClient, dealership }: { fixedClient?: DealerCli
     });
   };
 
-  return (
+  const formulario = (
     <div className="space-y-5">
       {/* Público */}
       {!single && (
@@ -831,7 +831,7 @@ function CampaignComposer({ fixedClient, dealership }: { fixedClient?: DealerCli
           <RadioGroup value={audience} onValueChange={(v) => setAudience(v as CampaignAudience)} className="grid sm:grid-cols-3 gap-3">
             <label className="flex items-start gap-3 rounded-lg border p-3 cursor-pointer hover:bg-muted/40">
               <RadioGroupItem value="due_soon" className="mt-0.5" />
-              <span><span className="font-medium block">Vencimento próximo</span><span className="text-xs text-muted-foreground">Quem tem licenciamento/IPVA/seguro/CNH vencendo em até 30 dias</span></span>
+              <span><span className="font-medium block">Vencimento próximo</span><span className="text-xs text-muted-foreground">Quem tem licenciamento, IPVA, seguro ou CNH vencendo em até 30 dias</span></span>
             </label>
             <label className="flex items-start gap-3 rounded-lg border p-3 cursor-pointer hover:bg-muted/40">
               <RadioGroupItem value="all" className="mt-0.5" />
@@ -940,7 +940,7 @@ function CampaignComposer({ fixedClient, dealership }: { fixedClient?: DealerCli
 
       {/* Pré-visualização */}
       {preview && (
-        <div className="space-y-1">
+        <div className={`space-y-1${comHeroi && !previaCortada ? " lap-previa-no-formulario" : ""}`}>
           <Label className="text-xs">Pré-visualização {previewClient?.name ? `(${previewClient.name})` : ""}</Label>
           <div className="rounded-lg bg-[#075E54]/5 border border-[#075E54]/20 p-3 text-sm whitespace-pre-wrap">{preview}</div>
         </div>
@@ -970,6 +970,21 @@ function CampaignComposer({ fixedClient, dealership }: { fixedClient?: DealerCli
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  );
+  if (!comHeroi) return formulario;
+  const carroDaPrevia = previewClient?.vehicle
+    ? [[previewClient.vehicle.marca, previewClient.vehicle.modelo].filter(Boolean).join(" "), previewClient.vehicle.placa].filter(Boolean).join(" · ")
+    : "";
+  return (
+    <div className="lap-form-grade">
+      <Card className="border-0 shadow-premium-md">
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2"><Megaphone className="w-5 h-5" /> Nova campanha de WhatsApp</CardTitle>
+        </CardHeader>
+        <CardContent>{formulario}</CardContent>
+      </Card>
+      <HeroiPreviaCampanha texto={preview} para={previewClient?.name} detalhe={carroDaPrevia} aoCortar={setPreviaCortada} />
     </div>
   );
 }
@@ -1134,7 +1149,8 @@ function ReferralTab() {
   return (
     <div className="space-y-6">
       <HeroiCompacto id="heroi-indicacoes" rotulo="Leads por indicação" textura="pontos" numero={leads.length}
-        numeros={[{ rotulo: "Vendas indicadas", valor: vendas.length }, { rotulo: "A pagar", valor: brl(aReceber) }, { rotulo: "Já pago", valor: brl(pago) }]} />
+        numeros={[{ rotulo: "Vendas indicadas", valor: vendas.length }, { rotulo: "A pagar", valor: brl(aReceber) }, { rotulo: "Já pago", valor: brl(pago) }]}
+        tempo={{ rotulo: "Data da indicação", itens: leads.map((e) => ({ nome: e.car_title || "Carro indicado", data: e.created_at })) }} />
 
       {/* Leads por indicação → confirmar venda */}
       <Card className="border-0 shadow-premium-md">

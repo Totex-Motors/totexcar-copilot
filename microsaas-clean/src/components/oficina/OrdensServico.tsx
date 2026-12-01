@@ -131,7 +131,8 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
   return (
     <div className="space-y-6">
     <HeroiCompacto id="heroi-os" rotulo="Carros na oficina" textura="grade" numero={k.oficina}
-      numeros={[{ rotulo: "Prontos p/ buscar", valor: k.prontas }, { rotulo: "Extra p/ aprovar", valor: k.extra }, { rotulo: "Passou do prazo", valor: k.atrasadas }]} />
+      numeros={[{ rotulo: "Prontos p/ buscar", valor: k.prontas }, { rotulo: "Extra p/ aprovar", valor: k.extra }, { rotulo: "Passou do prazo", valor: k.atrasadas }]}
+      tempo={{ rotulo: "Saída para a oficina", rotuloDestaque: "Passou do prazo", itens: ordens.map((o) => ({ nome: `#${o.numero} · ${carroOS(o)}`, data: o.enviada_em, destaque: o.atrasada })) }} />
     {depoisDoBloco}
     <Card className="border-0 shadow-premium-md">
       <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2 flex-wrap">

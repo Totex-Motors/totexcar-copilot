@@ -98,7 +98,9 @@ export function AtendimentoTab({ dealership }: { dealership?: string }) {
       <HeroiCompacto id="heroi-atendimento" rotulo="Esperando alguém" textura="ondas"
         numero={filtro === "ativos" ? esperando : "—"}
         linha={<>Grupo da equipe: <strong>{cfg?.grupo_id ? (cfg.grupo_nome || "configurado") : "não configurado"}</strong></>}
-        numeros={[{ rotulo: "Em atendimento", valor: filtro === "ativos" ? ativos.length - esperando : "—" }, { rotulo: "Equipe ativa", valor: equipe.filter((m) => m.ativo).length }]} />
+        numeros={[{ rotulo: "Em atendimento", valor: filtro === "ativos" ? ativos.length - esperando : "—" }, { rotulo: "Equipe ativa", valor: equipe.filter((m) => m.ativo).length }]}
+        tempo={{ rotulo: "Abertura do atendimento", rotuloDestaque: STATUS.aberto.label,
+          itens: casos.map((c) => ({ nome: `#${c.numero} · ${c.customer_name || fmtTel(c.customer_phone)}`, data: c.created_at, destaque: c.status === "aberto" })) }} />
 
       <Indicadores dealership={dealership} />
 

@@ -117,7 +117,8 @@ export function StandLeadsPanel({ source, dealership }: { source: "admin" | "dea
       {source === "dealer" && <CanalLinksCard />}
 
       <HeroiCompacto id="heroi-stand" rotulo="Escaneios do QR do stand" textura="pontos" numero={totals.escaneios}
-        numeros={[{ rotulo: "Pessoas", valor: totals.pessoas }, { rotulo: "Ganharam presente", valor: totals.presentes }, { rotulo: "Ativaram 30 dias", valor: totals.ativacoes }]} />
+        numeros={[{ rotulo: "Pessoas", valor: totals.pessoas }, { rotulo: "Ganharam presente", valor: totals.presentes }, { rotulo: "Ativaram 30 dias", valor: totals.ativacoes }]}
+        tempo={{ rotulo: "Data do escaneio", itens: leads.map((l) => ({ nome: l.nome || fmtTel(l.telefone), data: l.quando })) }} />
 
       {loading ? (
         <div className="flex justify-center py-10"><div className="animate-spin rounded-full h-7 w-7 border-b-2 border-primary" /></div>

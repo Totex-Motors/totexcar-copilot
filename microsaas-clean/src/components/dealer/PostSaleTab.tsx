@@ -141,7 +141,9 @@ export function PostSaleTab({ dealership }: { dealership?: string }) {
     <div className="space-y-6">
       <HeroiCompacto id="heroi-nps" rotulo="NPS dos clientes" textura="aneis"
         numero={stats?.nps != null ? String(stats.nps) : "—"} linha={<><strong>{stats?.respondidos ?? 0}</strong> respostas</>}
-        numeros={[{ rotulo: "Promotores", valor: stats?.promotores ?? 0 }, { rotulo: "Neutros", valor: stats?.passivos ?? 0 }, { rotulo: "Detratores", valor: stats?.detratores ?? 0 }]} />
+        numeros={[{ rotulo: "Promotores", valor: stats?.promotores ?? 0 }, { rotulo: "Neutros", valor: stats?.passivos ?? 0 }, { rotulo: "Detratores", valor: stats?.detratores ?? 0 }]}
+        tempo={{ rotulo: "Data da compra", rotuloDestaque: STATUS.detrator.label,
+          itens: (list || []).map((j) => ({ nome: j.customer_name || j.customer_phone, data: j.purchase_date, destaque: j.status === "detrator" })) }} />
       {/* Selo Totex — adesão da loja + Central de Valor (Fase 4) */}
       <SeloLojaCard dealership={dealership} />
 
