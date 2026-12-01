@@ -171,7 +171,7 @@ export default function Cnh() {
   return (
     <MgShell tab="cnh">
       <div className="stack">
-        <div className="sec-title" style={{ fontSize: 20, marginTop: 2 }}>Minha CNH</div>
+        <h1 className="bar-title" style={{ margin: 0 }}>Minha CNH</h1>
 
         {/* cartão da habilitação: bloqueado até a consulta paga; depois fica preenchido */}
         <section className="doc-card">

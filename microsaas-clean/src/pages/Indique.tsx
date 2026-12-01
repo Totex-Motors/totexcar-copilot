@@ -72,28 +72,36 @@ export default function Indique() {
   return (
     <MgShell title="Indique e Ganhe" back="/">
       <div className="stack">
-        {/* bloco principal: o que há a receber, os números das indicações e cada indicação no tempo */}
-        <HeroiCliente
-          id="heroi-indique"
-          textura="ondas"
-          rotulo="A receber"
-          numero={<Reais valor={stats.aReceber} />}
-          numeros={[
-            { rotulo: "Vendas", valor: stats.vendas },
-            { rotulo: "Recebido", valor: brl(stats.pago) },
-            { rotulo: "Seu código", valor: code || "—" },
-          ]}
-          faixa={events && events.length > 0 ? (
-            <PecaMontada
-              desenhar={lapLinhaDoTempo}
-              dados={{
-                itens: events.map((e) => ({ nome: `${e.car_title || e.dealership || "Indicação"} (${e.type === "sale" ? "Venda" : e.type === "lead" ? "Lead" : "Clique"})`, data: String(e.created_at).split("T")[0], destaque: e.type === "sale" && e.status !== "paid" })),
-                rotulo: "Data da indicação", rotuloDestaque: "a receber",
-              }}
-              chave={events.map((e) => `${e.id}:${e.status}`).join("|")}
-            />
-          ) : undefined}
-        />
+        {/* bloco principal (quando já há indicações): o que há a receber, os números e cada indicação no tempo.
+            Sem indicações ainda, só o código, num cartão neutro (não há número para a vitrine). */}
+        {events && events.length > 0 ? (
+          <HeroiCliente
+            id="heroi-indique"
+            textura="ondas"
+            rotulo="A receber"
+            numero={<Reais valor={stats.aReceber} />}
+            numeros={[
+              { rotulo: "Vendas", valor: stats.vendas },
+              { rotulo: "Recebido", valor: brl(stats.pago) },
+              { rotulo: "Seu código", valor: code || "—" },
+            ]}
+            faixa={
+              <PecaMontada
+                desenhar={lapLinhaDoTempo}
+                dados={{
+                  itens: events.slice(0, 24).map((e) => ({ nome: `${e.car_title || e.dealership || "Indicação"} (${e.type === "sale" ? "Venda" : e.type === "lead" ? "Lead" : "Clique"})`, data: String(e.created_at).split("T")[0], destaque: e.type === "sale" && e.status !== "paid" })),
+                  rotulo: "Data da indicação", rotuloDestaque: "a receber",   // as 24 mais recentes (a lista já vem da mais nova para a mais antiga)
+                }}
+                chave={events.map((e) => `${e.id}:${e.status}`).join("|")}
+              />
+            }
+          />
+        ) : (
+          <div className="card pad">
+            <div className="eyebrow">Seu código</div>
+            <div className="mono" style={{ fontSize: 20, lineHeight: "24px", fontWeight: 600, marginTop: 4 }}>{code || "—"}</div>
+          </div>
+        )}
 
         <p style={{ fontSize: 12, color: "var(--muted)", margin: 0, lineHeight: "16px" }}>
           Compartilhe os carros da {storeName}: <b style={{ color: "var(--ink)", fontWeight: 600 }}>você ganha comissão em dinheiro</b> por venda e <b style={{ color: "var(--brand)", fontWeight: 600 }}>seu amigo ganha {offer}</b>.

@@ -4,6 +4,7 @@ import {
   MessageCircle, FileText, Copy, Download, CalendarClock, CheckCircle2, X, ChevronRight, Loader2, Search, CreditCard, Lock,
 } from "lucide-react";
 import { MgShell } from "@/components/mg/MgShell";
+import { Vazio } from "@/components/cliente/Pecas";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { useVehicle } from "@/hooks/useAccounts";
 import { useMultas, useUpdateMultaStatus, type Multa } from "@/hooks/useMultas";
@@ -214,9 +215,8 @@ export default function Multas() {
         {isLoading ? (
           <div className="card pad" style={{ textAlign: "center", color: "var(--muted)" }}>Carregando...</div>
         ) : !lista.length ? (
-          <div className="card pad" style={{ textAlign: "center", color: "var(--muted)" }}>
-            <FileText size={34} style={{ opacity: .4, margin: "6px auto" }} />
-            <div style={{ fontSize: 14 }}>Nenhuma multa registrada.</div>
+          <div className="card">
+            <Vazio icone={FileText} marca={false} titulo="Nenhuma multa registrada." />
           </div>
         ) : (
           lista.map((m) => {

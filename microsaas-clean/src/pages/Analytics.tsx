@@ -49,13 +49,13 @@ export default function Analytics() {
 
             {/* gasto por mês: a série dos últimos 6 meses, com o mês atual marcado */}
             {trend.length > 1 && (
-              <CartaoDado titulo="Gasto por mês" contexto="Últimos 6 meses">
+              <CartaoDado titulo="Gasto por mês" contexto="Últimos 6 meses · o ponto marca este mês">
                 <PecaMontada
                   className="lap-grafico"
                   desenhar={lapLinhaBrilho}
                   dados={{
                     rotulos: trend.map((m) => m.month), valores: trend.map((m) => m.expenses), formato: (v: number) => brl(v),
-                    destaque: trend.length - 1, rotuloDestaque: "este mês", espelho: false, altura: 220,
+                    destaque: trend.length - 1, espelho: false, altura: 220,
                     descricao: `Gasto por mês nos últimos 6 meses: ${trend.map((m) => `${m.month} ${brl(m.expenses)}`).join("; ")}`,
                   }}
                   chave={trend.map((m) => `${m.month}:${m.expenses}`).join("|")}

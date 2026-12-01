@@ -87,7 +87,7 @@ export default function Servicos() {
   return (
     <MgShell tab="servicos">
       <div className="stack">
-        <div className="sec-title" style={{ fontSize: 20, marginTop: 2 }}>Serviços</div>
+        <h1 className="bar-title" style={{ margin: 0 }}>Serviços</h1>
         <p className="s" style={{ color: "var(--muted)", fontSize: 13, margin: "-6px 2px 0" }}>Oficina, guincho, borracharia, chaveiro: veja e compare as opções perto de você.</p>
 
         {/* regra do topo: feedback do último resgate */}

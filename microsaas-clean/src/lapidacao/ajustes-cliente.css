@@ -134,7 +134,8 @@
 :root .mg .lap-heroi-numeros > div:first-child { padding-left: 0; }
 
 /* lista no tempo dentro do bloco principal: a faixa dos pontos com altura de peça (o desenho não fica espremido) */
-:root .mg .lap-tempo-pontos { min-height: 40px; }
+/* (até 4 pontos empilhados à vista: com mais do que isso no mesmo lugar, a pilha não estica o bloco principal) */
+:root .mg .lap-tempo-pontos { min-height: 40px; max-height: 44px; overflow-x: visible; overflow-y: clip; }
 :root .mg .lap-tempo-topo { margin-bottom: 4px; }
 
 /* "apagar" da linha do extrato: texto pequeno com área de toque de 44 px */
@@ -178,3 +179,18 @@
 :root .mg :is(b, strong) { font-weight: 600; }
 :root .mg .tab { font-size: 12px; font-weight: 500; }
 :root .mg .car-stage.empty b { font-size: 14px; }
+
+/* cartão de documento e grades de atalhos: espaços na escala; o botão laranja do aviso com letra legível */
+:root .mg .doc-card { padding: 16px; }
+:root .mg .doc-card .dh { gap: 12px; }
+:root .mg .doc-card .dcat { padding: 0 8px; }
+:root .mg .doc-card .dg { gap: 12px 16px; margin-top: 16px; }
+:root .mg .catgrid, :root .mg .svc-grid { gap: 12px; }
+:root .mg .cat { gap: 8px; }
+:root .mg[data-theme="light"] .chip-pay { background: color-mix(in oklch, var(--gain) 72%, black); }
+
+/* tema escuro: o botão principal usa a marca no tom em que a letra branca passa 4,5:1 */
+:root .mg[data-theme="dark"] :is(.btn-primary, .sbtn.brand) { background-color: var(--lap-botao); }
+
+/* linha com brilho dentro do cartão: folga à esquerda para os números do eixo ("1,5 mil") não saírem do cartão */
+:root .mg .cartao-dado .lap-grafico { margin-left: 20px; }
