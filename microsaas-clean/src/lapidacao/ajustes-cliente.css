@@ -1,0 +1,46 @@
+/* (seletores com ":root" na frente: o estilo base do app é injetado no <body>, depois deste arquivo, e venceria no empate)
+   APP DO CLIENTE (.mg) na direção "marca protagonista". Vem depois de tudo: só estilo, nenhuma função.
+   O estilo base do app mora em src/components/mg/MgShell.tsx; aqui ficam só as trocas da lapidação. */
+
+/* letra da direção; o cinza mais claro escurece para passar 4,5:1 sobre o fundo */
+:root .mg { font-family: var(--fonte); --faint: #62726C; }
+:root .mg[data-theme="dark"] { --faint: #8C9D97; }
+
+/* rótulos: caixa de frase (sem maiúsculas espaçadas); o rótulo pequeno em letra de máquina */
+:root .mg .eyebrow { font-family: var(--fonte-mono); font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+:root .mg .tag, :root .mg .badge-p, :root .mg .doc-card .dl, :root .mg .svc-hero .ht small { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; }
+:root .mg .tag, :root .mg .badge-p { padding: 2px 8px; }
+
+/* espaços na escala de 4 em 4 */
+:root .mg .stack { gap: 16px; }
+:root .mg .bar { padding: 12px 16px; margin-bottom: 8px; }
+:root .mg .hero-foot { margin-top: 16px; gap: 12px; }
+
+/* título da tela: grande e leve */
+:root .mg .bar-title { font-size: 24px; line-height: 32px; font-weight: 300; letter-spacing: -0.03em; }
+
+/* BLOCO PRINCIPAL: a marca como material (malha de luz só em tons da marca, grão, aresta de luz) */
+:root .mg .hero, :root .mg .doc-card {
+  --lap-foco: 82% 18%;
+  isolation: isolate; border-radius: 20px; color: var(--lap-h-texto);
+  background:
+    radial-gradient(36% 60% at var(--lap-foco), var(--lap-m-brilho-foco), transparent 72%),
+    radial-gradient(55% 85% at 102% -4%, color-mix(in oklch, var(--lap-m-luz) 85%, transparent), transparent 62%),
+    radial-gradient(60% 90% at 60% 122%, color-mix(in oklch, var(--lap-m-meio) 78%, transparent), transparent 66%),
+    radial-gradient(55% 95% at -8% 115%, color-mix(in oklch, var(--lap-m-vizinho) 88%, transparent), transparent 70%),
+    linear-gradient(135deg, var(--lap-m-fundo), var(--lap-m-vizinho));
+  background-color: var(--lap-m-fundo);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / .26), inset 0 0 0 1px oklch(1 0 0 / .08), 0 24px 48px -28px var(--lap-h-sombra-cor), 0 1px 2px oklch(0 0 0 / .2);
+}
+:root .mg .hero::after, :root .mg .doc-card::after {
+  content: ""; position: absolute; inset: 0; left: 0; bottom: 0; width: auto; height: auto; border-radius: 0; z-index: 3; pointer-events: none;
+  background: none; background-image: var(--lap-grao); background-size: var(--lap-grao-tam); opacity: var(--lap-grao-forca); mix-blend-mode: overlay;
+}
+:root .mg .doc-card::before { display: none; }
+:root .mg .hero .eyebrow { color: var(--lap-h-texto-2); }
+:root .mg .hero .val { font-weight: 300; font-size: 48px; letter-spacing: -0.03em; }
+
+/* um bloco na cor da marca por tela: o atalho do Co-pilot vira cartão neutro, sem brilho colorido */
+:root .mg .copilot { background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--lap-sombra-cartao); }
+:root .mg .copilot .s { color: var(--muted); }
+:root .mg .copilot .av { box-shadow: none; }
