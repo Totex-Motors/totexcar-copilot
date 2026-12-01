@@ -224,6 +224,11 @@
 :root .mg .brand-co .brand-sep { height: 22px; }
 :root .mg .brand-co .brand-loja { height: 15px; max-width: 64px; flex: none; }
 @media (max-width: 374px) {
+  :root .mg .brand-co { gap: 6px; }
   :root .mg .brand-co .brand-logo { height: 24px; }
-  :root .mg .brand-co .brand-by { display: none; }
+}
+@media (max-width: 340px) {
+  :root .mg .brand-co .brand-logo { height: 20px; }
+  :root .mg .brand-co .brand-loja { height: 13px; }
+  :root .mg .bar:has(.brand-co) .bar-actions { gap: 6px; }
 }
