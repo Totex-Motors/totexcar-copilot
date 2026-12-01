@@ -1,14 +1,16 @@
 /* COPILOTO: botão flutuante, chat e destaque na tela. Cores do app (.mg), letra Geist. */
-.mg .cop-flutua { position: fixed; z-index: 40; right: max(16px, calc((100vw - 460px) / 2 + 16px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-end; gap: 8px; pointer-events: none; }
-.mg .cop-flutua > * { pointer-events: auto; }
-.mg .cop-botao { position: relative; width: 64px; height: 64px; border-radius: 50%; padding: 0; border: 2px solid var(--card); background: var(--brand-soft); box-shadow: 0 8px 24px rgba(10, 83, 80, .28); cursor: pointer; overflow: visible; animation: cop-respira 4s ease-in-out infinite; }
-.mg .cop-botao img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 15%; display: block; transform-origin: 50% 90%; animation: cop-aceno 7s ease-in-out infinite; }
-.mg .cop-anel { position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--brand); opacity: 0; animation: cop-anel 3.5s ease-out infinite; }
-.mg .cop-botao:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
-.mg .cop-convite { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; border-bottom-right-radius: 4px; padding: 12px 16px; box-shadow: var(--shadow); font: inherit; cursor: pointer; margin-bottom: 40px; animation: cop-surge .35s ease-out both; max-width: 220px; }
-.mg .cop-convite span { font-size: 14px; }
-.mg .cop-convite b { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--brand-deep); }
-.mg[data-theme="dark"] .cop-convite b { color: var(--brand); }
+/* miniatura do personagem no canto de baixo, à esquerda, apontando para o balãozinho */
+.mg .cop-flutua { position: fixed; z-index: 40; left: max(8px, calc((100vw - 460px) / 2 + 8px)); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-start; gap: 0; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+.mg .cop-flutua:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; border-radius: 12px; }
+.mg .cop-mini { height: 112px; width: auto; display: block; filter: drop-shadow(0 6px 8px rgba(10, 30, 28, .28)); transform-origin: 50% 100%; animation: cop-balanca 4.5s ease-in-out infinite; }
+.mg .cop-balaozinho { position: relative; margin-top: 30px; margin-left: -2px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; border-bottom-left-radius: 4px; padding: 8px 12px; box-shadow: var(--shadow); white-space: nowrap; animation: cop-surge .35s ease-out both; }
+.mg .cop-balaozinho b { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--brand-deep); }
+.mg .cop-balaozinho span { font-size: 13px; }
+.mg[data-theme="dark"] .cop-balaozinho b { color: var(--brand); }
+.mg .cop-flutua--convite .cop-balaozinho { padding: 10px 14px; margin-top: 12px; }
+.mg .cop-flutua--convite .cop-balaozinho span { font-size: 14px; }
+.mg .cop-flutua--convite .cop-balaozinho b { font-size: 14px; }
+.mg .cop-flutua:active .cop-mini { transform: scale(.96); }
 
 .mg .cop-fundo { position: fixed; inset: 0; z-index: 60; background: rgba(8, 20, 18, .45); display: flex; align-items: flex-end; justify-content: center; animation: cop-esmaece .2s ease-out both; }
 .mg .cop-chat { width: 100%; max-width: 460px; height: min(88vh, 720px); background: var(--ground); border-radius: 20px 20px 0 0; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 -12px 40px rgba(0, 0, 0, .25); animation: cop-sobe .32s cubic-bezier(.2, .8, .2, 1) both; padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -80,6 +82,8 @@
 @keyframes cop-anel-holofote { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.12); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .mg [class^="cop-"], .mg [class*=" cop-"], .mg .cop-botao img, .mg .cop-passos li, .mg .cop-ex { animation: none !important; opacity: 1 !important; }
-  .mg .cop-anel { display: none; }
+  .mg [class^="cop-"], .mg [class*=" cop-"], .mg .cop-passos li, .mg .cop-ex { animation: none !important; opacity: 1 !important; }
 }
+
+/* espaço no fim de cada tela para o último item rolar acima da miniatura do Copiloto */
+.mg .phone { padding-bottom: calc(196px + env(safe-area-inset-bottom, 0px)); }

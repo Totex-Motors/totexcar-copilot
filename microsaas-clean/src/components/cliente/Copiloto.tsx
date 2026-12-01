@@ -132,18 +132,16 @@ export function Copiloto() {
     <>
       {/* botão flutuante */}
       {!aberto && (
-        <div className="cop-flutua">
-          {convite && (
-            <button type="button" className="cop-convite" onClick={abrir}>
-              <span>Precisa de ajuda?</span>
-              <b>Fale com o Copiloto <ChevronRight size={16} strokeWidth={1.75} /></b>
-            </button>
-          )}
-          <button type="button" className="cop-botao" onClick={abrir} aria-label="Abrir o Copiloto, ajuda do app">
-            <span className="cop-anel" aria-hidden="true" />
-            <img src="/copiloto/busto.webp" alt="" width={64} height={64} />
-          </button>
-        </div>
+        <button type="button" className={`cop-flutua${convite ? " cop-flutua--convite" : ""}`} onClick={abrir} aria-label="Abrir o Copiloto, ajuda do app">
+          <img className="cop-mini" src="/copiloto/corpo.webp" alt="" aria-hidden="true" />
+          <span className="cop-balaozinho" aria-hidden="true">
+            {convite ? (
+              <><span>Precisa de ajuda?</span><b>Fale com o Copiloto <ChevronRight size={16} strokeWidth={1.75} /></b></>
+            ) : (
+              <b><MessageCircle size={16} strokeWidth={1.75} /> Copiloto</b>
+            )}
+          </span>
+        </button>
       )}
 
       {/* chat */}
