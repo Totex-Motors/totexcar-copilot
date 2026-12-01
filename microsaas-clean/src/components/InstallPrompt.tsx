@@ -114,7 +114,7 @@ export function InstallPrompt() {
           <div className="mt-3 flex gap-2">
             <button
               onClick={install}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-primary py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
             >
               <Download className="h-4 w-4" /> Instalar
             </button>

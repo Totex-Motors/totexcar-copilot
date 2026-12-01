@@ -1,0 +1,49 @@
+/* degraus-3d.css · blocos 3D de pé num piso (precisa de cena-3d.css e lugares-3d.css, que dá a pose --chao).
+   Cada bloco é uma caixa de verdade (5 faces): a marca como material, luz por cima, lados mais escuros.
+   O maior tem o topo branco com a tinta da marca. */
+
+.lap-piso {
+  --lap-bloco: 46px; --lap-vao: 18px; --lap-margem: 24px;
+  --lap-piso-l: calc(var(--lap-n) * var(--lap-bloco) + (var(--lap-n) - 1) * var(--lap-vao) + 2 * var(--lap-margem));
+  --lap-piso-a: calc(var(--lap-bloco) + 2 * var(--lap-margem) + 26px);
+  position: absolute; left: calc(var(--lap-piso-l) / -2); top: calc(var(--lap-piso-a) / -2);
+  width: var(--lap-piso-l); height: var(--lap-piso-a);
+  border-radius: var(--lap-raio-placa); transform-style: preserve-3d;
+  background:
+    radial-gradient(110% 130% at 0% 0%, light-dark(oklch(1 0 0 / .95), oklch(1 0 0 / .1)), transparent 55%),
+    linear-gradient(150deg,
+      light-dark(oklch(from var(--cor-marca) .995 min(c, .004) h), oklch(from var(--cor-marca) .3 min(c, .025) h)) 0%,
+      light-dark(oklch(from var(--cor-marca) .955 min(c, .014) h), oklch(from var(--cor-marca) .2 min(c, .018) h)) 55%,
+      light-dark(oklch(from var(--cor-marca) .89 min(c, .03) h), oklch(from var(--cor-marca) .13 min(c, .012) h)) 100%);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / .4), inset 0 0 0 1px light-dark(oklch(0 0 0 / .05), oklch(1 0 0 / .08)), 0 50px 70px -30px var(--lap-m-sombra);
+}
+.lap-degraus { position: absolute; left: var(--lap-margem); top: var(--lap-margem); display: flex; gap: var(--lap-vao); transform-style: preserve-3d; }
+.lap-degrau { position: relative; width: var(--lap-bloco); height: var(--lap-bloco); transform-style: preserve-3d; animation: lap-degrau-sobe .9s var(--lap-ease) both; animation-delay: calc(var(--i) * 80ms + .2s); }
+/* só transform: opacidade animada num contêiner 3D achata a caixa (vale para toda peça 3D) */
+@keyframes lap-degrau-sobe { from { transform: scaleZ(.04); } }
+/* sombra no piso */
+.lap-degrau::before { content: ""; position: absolute; inset: 4px -2px -6px 4px; border-radius: 6px; background: var(--lap-m-sombra); filter: blur(6px); opacity: .45; }
+.lap-degrau-face { position: absolute; display: block; backface-visibility: visible; }
+.lap-degrau-cima {
+  inset: 0; border-radius: 4px; transform: translateZ(var(--h));
+  display: grid; place-items: center;
+  background:
+    radial-gradient(90% 90% at 20% 0%, color-mix(in oklch, var(--lap-m-brilho) 45%, transparent), transparent 60%),
+    linear-gradient(150deg, var(--lap-m-meio), var(--lap-m-fundo));
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / .25), inset 0 1px 0 oklch(1 0 0 / .4);
+  font: var(--peso-medio) var(--texto-xs)/1 var(--fonte-mono); color: var(--lap-branco); white-space: nowrap;
+}
+.lap-degrau-cima b { font-weight: inherit; transform: rotateZ(31deg) scale(.95); }
+/* frente (borda de baixo) e trás: de pé, girando 90° no eixo X */
+.lap-degrau-frente, .lap-degrau-tras { left: 0; width: var(--lap-bloco); height: var(--h); transform-origin: top; }
+.lap-degrau-frente { top: var(--lap-bloco); transform: rotateX(90deg); background: linear-gradient(0deg, var(--cor-marca), var(--lap-m-fundo)); }
+.lap-degrau-tras { top: 0; transform: rotateX(90deg); background: var(--lap-m-fundo); }
+/* lados: de pé, girando 90° no eixo Y */
+.lap-degrau-esq, .lap-degrau-dir { top: 0; height: var(--lap-bloco); width: var(--h); transform-origin: left; }
+.lap-degrau-esq { left: 0; transform: rotateY(-90deg); background: linear-gradient(90deg, var(--lap-m-sombra), var(--lap-m-fundo)); }
+.lap-degrau-dir { left: var(--lap-bloco); transform: rotateY(-90deg); background: linear-gradient(90deg, var(--lap-m-fundo), var(--lap-m-meio)); }
+/* o maior: topo branco com a tinta da marca */
+.lap-degrau--topo .lap-degrau-cima { background: var(--lap-branco); color: var(--lap-m-tinta); box-shadow: 0 0 18px oklch(1 0 0 / .5); }
+/* o nome (iniciais) no piso, na frente do bloco */
+.lap-degrau-nome { position: absolute; left: 0; right: 0; top: calc(var(--lap-bloco) + 8px); text-align: center; font: var(--peso-medio) var(--texto-xs)/1 var(--fonte-mono); color: light-dark(oklch(from var(--cor-marca) .36 min(c, .1) h), oklch(1 0 0 / .78)); transform: translateZ(.5px); }
+@media (prefers-reduced-motion: reduce) { .lap-degrau { animation: none; } }

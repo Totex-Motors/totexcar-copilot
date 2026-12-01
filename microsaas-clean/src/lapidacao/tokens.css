@@ -1,0 +1,171 @@
+/* Adaptado ao sistema: o tema do painel troca por data-theme="light|dark" (MgPanelShell, MgShell).
+   Tokens gerados por tokens.py em 01/12/2026
+   marca #14b8ad · tema claro · base neutra
+   Sem direção, a cor da marca é acento em no máximo 3 papéis por tela (ação principal, foco e a
+   seleção ou o balão da empresa) e o resto é neutro. COM DIREÇÃO (assets/direcao.css), vale o
+   direcao.md: os lugares da marca, a mono e as sombras (--sombra-1/2 são o padrão neutro).
+   Troque de tema com <html data-tema="claro"> ou <html data-tema="escuro">. */
+
+:root,
+[data-tema="claro"],
+[data-theme="light"] {
+  color-scheme: light;
+  /* base: fundo, superfícies (cartão, painel) e bordas */
+  --cor-fundo: #f7f7f7;
+  --cor-superficie: #fefefe;
+  --cor-superficie-2: #f0f0f0;
+  --cor-superficie-3: #e9e9e9;
+  --cor-borda: #e3e3e3;
+  --cor-borda-forte: #cfcfcf;
+  /* texto: principal, secundário, apagado (todos AA) */
+  --cor-texto: #1e1e1e;
+  --cor-texto-2: #545454;
+  --cor-texto-3: #696969;
+  /* marca com propósito: sem direção, no máximo 3 papéis por tela (ação principal, foco e a seleção ou o balão da empresa); com direção, os lugares que o direcao.md dá */
+  --cor-acento: #007f77;
+  --cor-acento-hover: #00726b;
+  --cor-acento-suave: #d2fff9;
+  --cor-acento-texto: #ffffff;
+  --cor-foco: #00766e;
+  /* marca original: logo e ilustração (fora da conta dos 3 papéis; na ilustração, um detalhe só); botão na cor original com --cor-marca-texto e, no hover, --cor-marca-hover (só existe quando o par passa 4,5:1) */
+  --cor-marca: #14b8ad;
+  --cor-marca-texto: #081413;
+  --cor-marca-hover: #00aaa0;
+  /* significado: variação, status (texto e fundo suave) */
+  --cor-sucesso: #007f39;
+  --cor-alerta: #956300;
+  --cor-perigo: #c92f33;
+  --cor-info: #0072b5;
+  --cor-sucesso-suave: #e0f7e4;
+  --cor-alerta-suave: #feedd7;
+  --cor-perigo-suave: #ffebe9;
+  --cor-info-suave: #e4f2ff;
+  /* categorias: use na ordem (1, 2, 3...), sem pular; a mesma cor para o mesmo dado no menu, na legenda, no gráfico e na tabela */
+  --cor-cat-1: #dea805;
+  --cor-cat-2: #df4e92;
+  --cor-cat-3: #e26b1b;
+  --cor-cat-4: #2279dc;
+  --cor-cat-5: #259f56;
+  --cor-cat-6: #7e4ed7;
+  --cor-cat-7: #7fb125;
+  --cor-cat-8: #0297aa;
+  /* escala de neutros: 1 a 3 fundos, 4 e 5 hover, 6 a 8 bordas, 9 e 10 sólidos, 11 e 12 texto */
+  --neutro-1: #fefefe;
+  --neutro-2: #f7f7f7;
+  --neutro-3: #f0f0f0;
+  --neutro-4: #e9e9e9;
+  --neutro-5: #e3e3e3;
+  --neutro-6: #dbdbdb;
+  --neutro-7: #cfcfcf;
+  --neutro-8: #bababa;
+  --neutro-9: #8d8d8d;
+  --neutro-10: #7f7f7f;
+  --neutro-11: #545454;
+  --neutro-12: #1e1e1e;
+  --sombra-1: 0 1px 2px rgb(0 0 0 / 0.06);
+  --sombra-2: 0 8px 24px rgb(0 0 0 / 0.08), 0 0 0 1px var(--cor-borda);
+}
+
+[data-tema="escuro"],
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+  /* base: fundo, superfícies (cartão, painel) e bordas */
+  --cor-fundo: #0e0e0e;
+  --cor-superficie: #151515;
+  --cor-superficie-2: #1c1c1c;
+  --cor-superficie-3: #232323;
+  --cor-borda: #2a2a2a;
+  --cor-borda-forte: #3e3e3e;
+  /* texto: principal, secundário, apagado (todos AA) */
+  --cor-texto: #f0f0f0;
+  --cor-texto-2: #b1b1b1;
+  --cor-texto-3: #8a8a8a;
+  /* marca com propósito: sem direção, no máximo 3 papéis por tela (ação principal, foco e a seleção ou o balão da empresa); com direção, os lugares que o direcao.md dá */
+  --cor-acento: #14b8ad;
+  --cor-acento-hover: #2fc5ba;
+  --cor-acento-suave: #032926;
+  --cor-acento-texto: #081413;
+  --cor-foco: #00c3b7;
+  /* marca original: logo e ilustração (fora da conta dos 3 papéis; na ilustração, um detalhe só); botão na cor original com --cor-marca-texto e, no hover, --cor-marca-hover (só existe quando o par passa 4,5:1) */
+  --cor-marca: #14b8ad;
+  --cor-marca-texto: #081413;
+  --cor-marca-hover: #2fc5ba;
+  /* significado: variação, status (texto e fundo suave) */
+  --cor-sucesso: #5ac576;
+  --cor-alerta: #e19b1b;
+  --cor-perigo: #ff7e77;
+  --cor-info: #54b3fd;
+  --cor-sucesso-suave: #122d19;
+  --cor-alerta-suave: #352206;
+  --cor-perigo-suave: #3b1c1a;
+  --cor-info-suave: #0e293d;
+  /* categorias: use na ordem (1, 2, 3...), sem pular; a mesma cor para o mesmo dado no menu, na legenda, no gráfico e na tabela */
+  --cor-cat-1: #ba8c01;
+  --cor-cat-2: #df5795;
+  --cor-cat-3: #de6e29;
+  --cor-cat-4: #468de5;
+  --cor-cat-5: #2ea55c;
+  --cor-cat-6: #8f6ce0;
+  --cor-cat-7: #75a322;
+  --cor-cat-8: #19a4b7;
+  /* escala de neutros: 1 a 3 fundos, 4 e 5 hover, 6 a 8 bordas, 9 e 10 sólidos, 11 e 12 texto */
+  --neutro-1: #0e0e0e;
+  --neutro-2: #151515;
+  --neutro-3: #1c1c1c;
+  --neutro-4: #232323;
+  --neutro-5: #2a2a2a;
+  --neutro-6: #313131;
+  --neutro-7: #3e3e3e;
+  --neutro-8: #525252;
+  --neutro-9: #737373;
+  --neutro-10: #808080;
+  --neutro-11: #b1b1b1;
+  --neutro-12: #f0f0f0;
+  --sombra-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --sombra-2: 0 8px 24px rgb(0 0 0 / 0.45), 0 0 0 1px var(--cor-borda);
+}
+
+:root {
+  /* espaço: só estes degraus (menor dentro do grupo, maior entre grupos) */
+  --espaco-1: 4px;
+  --espaco-2: 8px;
+  --espaco-3: 12px;
+  --espaco-4: 16px;
+  --espaco-5: 20px;
+  --espaco-6: 24px;
+  --espaco-8: 32px;
+  --espaco-10: 40px;
+  --espaco-12: 48px;
+  --espaco-16: 64px;
+  /* cantos: caixa dentro de caixa = raio de fora menos o recuo */
+  --raio-1: 6px;
+  --raio-2: 8px;
+  --raio-3: 12px;
+  --raio-4: 16px;
+  /* texto: tamanho e altura de linha */
+  --texto-xs: 12px;
+  --linha-xs: 16px;
+  --texto-sm: 13px;
+  --linha-sm: 18px;
+  --texto-base: 14px;
+  --linha-base: 20px;
+  --texto-md: 16px;
+  --linha-md: 24px;
+  --texto-lg: 20px;
+  --linha-lg: 28px;
+  --texto-xl: 24px;
+  --linha-xl: 32px;
+  --texto-2xl: 32px;
+  --linha-2xl: 40px;
+  --texto-3xl: 40px;
+  --linha-3xl: 48px;
+  --peso-normal: 400;
+  --peso-medio: 500;
+  --peso-forte: 600;
+  --fonte: Geist, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* mono só em texto pequeno secundário (até 13 px), em todos os lugares do mesmo tipo */
+  --fonte-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* números alinhados em tabela, valor e contador */

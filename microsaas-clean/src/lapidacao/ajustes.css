@@ -1,0 +1,51 @@
+/* Ajustes desta lapidação (vêm por último). Só valem dentro de .lap-painel: o resto do sistema não muda. */
+.lap-painel { font-family: var(--fonte); }
+.lap-painel .lap-topo-tela { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--espaco-4); margin-bottom: var(--espaco-4); }
+.lap-painel .lap-heroi { margin-bottom: var(--espaco-6); }
+/* linha da lista: o valor vira a peça desenhada da linha (barrinha neutra + número) */
+.lap-valor { display: grid; grid-template-columns: 96px auto; align-items: center; gap: var(--espaco-3); font-variant-numeric: tabular-nums; }
+.lap-valor-trilho { height: 6px; border-radius: 3px; background: var(--cor-superficie-3); overflow: hidden; }
+.lap-valor-barra { display: block; height: 100%; border-radius: 3px; background: var(--cor-texto-3); }
+.lap-valor-num { font-size: 14px; color: var(--cor-texto); min-width: 88px; text-align: right; }
+.lap-valor-meta { font-family: var(--fonte-mono); font-size: 12px; color: var(--cor-texto-3); text-align: right; }
+@media (max-width: 767px) { .lap-valor { grid-template-columns: auto; } .lap-valor-trilho { display: none; } }
+/* rótulos dos números de apoio: no celular quebram em duas linhas em vez de cortar com reticências */
+.lap-painel .lap-heroi-numeros dt { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* ---------- Painel inteiro no acabamento da direção (só onde existe .lap-painel) ---------- */
+.mgpanel:has(.lap-painel) { font-family: var(--fonte); }
+.mgpanel:has(.lap-painel) .mgp-title-wrap { min-width: 0; }
+.mgpanel:has(.lap-painel) .mgp-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* abas: a aberta com o fundo suave da marca, contorno fino e o ícone na cor da marca; a faixa avisa que há mais */
+.lap-painel [role="tablist"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); scrollbar-width: none; }
+.lap-painel [role="tablist"]::-webkit-scrollbar { display: none; }
+.lap-painel [role="tab"] { border-radius: 8px; }
+.lap-painel [role="tab"][data-state="active"] { background: var(--lap-selecao); color: var(--cor-texto); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--cor-acento) 18%, transparent), inset 0 1px 0 var(--lap-luz-aresta); }
+.lap-painel [role="tab"][data-state="active"] svg { color: var(--cor-acento); }
+
+/* cartões neutros: borda fina e sombra física de duas camadas */
+.lap-painel .shadow-premium-md { border: 1px solid var(--lap-borda-fina); box-shadow: var(--lap-sombra-cartao); border-radius: 16px; }
+/* campos: rebaixados, canto 8 */
+.lap-painel :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select) { border-radius: 8px; box-shadow: var(--lap-sombra-campo); }
+/* botão principal: a marca chapada com aresta de luz; sem degradê e sem brilho em volta */
+.lap-painel :is(button, a).bg-primary { border-radius: 8px; background-image: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 1px 2px color-mix(in oklch, var(--lap-botao) 40%, transparent); }
+.lap-painel :is(button, a):focus-visible, .lap-painel :is(input, textarea, select):focus-visible { outline: 2px solid var(--cor-foco); outline-offset: 2px; }
+
+/* celular: título do cabeçalho numa linha, alvos de toque de 44 px */
+@media (max-width: 767px) {
+  .mgpanel:has(.lap-painel) .mgp-title { font-size: 16px; }
+  .lap-painel [role="tab"] { min-height: 44px; }
+  .lap-painel :is(button, [role="button"], a.inline-flex):not([role="tab"]) { min-height: 44px; }
+  .lap-painel .lap-titulo-tela { font-size: 32px; line-height: 40px; }
+}
+/* cabeçalho no celular: o nome da loja numa linha só (o título grande da aba já diz onde a pessoa está);
+   "Painel do Lojista" continua para o leitor de tela; o botão do CRM fica só com os ícones (o nome está no title) */
+@media (max-width: 767px) {
+  .mgpanel:has(.lap-painel) .mgp-brand img { height: 28px; }
+  .mgpanel:has(.lap-painel) .mgp-bar-in { gap: 10px; padding-left: 16px; padding-right: 16px; }
+  .mgpanel:has(.lap-painel) .mgp-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .mgpanel:has(.lap-painel) .mgp-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 600; color: hsl(var(--foreground)); }
+  .mgpanel:has(.lap-painel) .mgp-actions { gap: 6px; }
+  .mgpanel:has(.lap-painel) .mgp-actions a[title^="Abrir o CRM"] span { display: none; }
+}

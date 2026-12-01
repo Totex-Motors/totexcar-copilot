@@ -1,0 +1,85 @@
+/* lugares-3d.css · a sala vista de cima (precisa de cena-3d.css; a placa usa as cores da pilha-3d).
+   A sala deita no chão (pose --chao) e balança de leve em volta do próprio eixo.
+   Lugar ocupado: um bloco na cor da marca, com espessura, e as iniciais de quem vem.
+   Lugar livre: tracejado no piso.
+   Variante RECURSOS (.lap-sala--recursos, lapRecursos): um bloco por sala/cadeira/profissional, com o
+   nome no piso e, em cima, as iniciais de quem é o próximo ali; o da próxima do dia aceso (branco). */
+
+.lap-objeto--chao {
+  --lap-pose-de:   rotateX(56deg) rotateZ(-36deg);
+  --lap-pose-meio: rotateX(54deg) rotateZ(-31deg);
+  --lap-pose-ate:  rotateX(52deg) rotateZ(-26deg);
+  --lap-x: 56%; --lap-y: 47%;
+}
+/* objeto deitado: a sombra de chão (um plano de pé) cortaria o piso numa linha reta; a sombra fica na própria placa */
+.lap-cena:has(.lap-objeto--chao) .lap-sombra-chao { display: none; }
+
+.lap-sala {
+  --lap-lugar: 56px; --lap-vao: 12px; --lap-margem: 22px;
+  --lap-sala-l: calc(var(--lap-cols) * var(--lap-lugar) + (var(--lap-cols) - 1) * var(--lap-vao) + 2 * var(--lap-margem));
+  --lap-sala-a: calc(var(--lap-linhas) * var(--lap-lugar) + (var(--lap-linhas) - 1) * var(--lap-vao) + var(--lap-margem) + var(--lap-margem-baixo, var(--lap-margem)) + 24px);
+  position: absolute; left: calc(var(--lap-sala-l) / -2); top: calc(var(--lap-sala-a) / -2);
+  width: var(--lap-sala-l); height: var(--lap-sala-a);
+  border-radius: var(--lap-raio-placa); transform-style: preserve-3d;
+  /* o piso: porcelana no claro, grafite no escuro (as mesmas cores da placa da frente) */
+  background:
+    radial-gradient(110% 130% at 0% 0%, light-dark(oklch(1 0 0 / .95), oklch(1 0 0 / .1)), transparent 55%),
+    linear-gradient(150deg,
+      light-dark(oklch(from var(--cor-marca) .995 min(c, .004) h), oklch(from var(--cor-marca) .3 min(c, .025) h)) 0%,
+      light-dark(oklch(from var(--cor-marca) .955 min(c, .014) h), oklch(from var(--cor-marca) .2 min(c, .018) h)) 55%,
+      light-dark(oklch(from var(--cor-marca) .89 min(c, .03) h), oklch(from var(--cor-marca) .13 min(c, .012) h)) 100%);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / .4),
+    inset 0 0 0 1px light-dark(oklch(0 0 0 / .05), oklch(1 0 0 / .08)),
+    0 50px 70px -30px var(--lap-m-sombra);
+}
+.lap-sala-rotulo {
+  position: absolute; left: var(--lap-margem); top: 14px;
+  font: var(--peso-medio) var(--texto-xs)/1 var(--fonte-mono); letter-spacing: .04em;
+  color: light-dark(oklch(from var(--cor-marca) .36 min(c, .1) h), oklch(1 0 0 / .78));
+  transform: translateZ(.5px);
+}
+.lap-sala-lugares {
+  position: absolute; left: var(--lap-margem); right: var(--lap-margem); bottom: var(--lap-margem-baixo, var(--lap-margem));
+  display: grid; grid-template-columns: repeat(var(--lap-cols), var(--lap-lugar)); gap: var(--lap-vao);
+  transform-style: preserve-3d;
+}
+.lap-lugar { position: relative; width: var(--lap-lugar); height: var(--lap-lugar); border-radius: 10px; transform-style: preserve-3d; }
+.lap-lugar--livre {
+  border: 1.5px dashed light-dark(oklch(from var(--cor-marca) .62 min(c, .12) h / .7), oklch(1 0 0 / .28));
+  background: light-dark(oklch(from var(--cor-marca) .5 min(c, .1) h / .04), oklch(1 0 0 / .03));
+}
+/* ocupado: três camadas (2 lados + topo) dão espessura vista de lado; a sombra fica no piso */
+.lap-lugar--ocupado::before {
+  content: ""; position: absolute; inset: 6px 2px -2px 6px; border-radius: 10px;
+  background: var(--lap-m-sombra); filter: blur(5px); opacity: .5;
+}
+.lap-lugar-lado, .lap-lugar-topo { position: absolute; inset: 0; border-radius: 10px; }
+.lap-lugar-lado { background: var(--lap-m-fundo); transform: translateZ(4px); }
+.lap-lugar-lado--2 { background: var(--lap-m-meio); transform: translateZ(8px); }
+.lap-lugar-topo {
+  display: grid; place-items: center; transform: translateZ(10px);
+  font: var(--peso-forte) 14px/1 var(--fonte); letter-spacing: .02em; color: var(--lap-branco);
+  background:
+    radial-gradient(90% 90% at 20% 0%, color-mix(in oklch, var(--lap-m-brilho) 55%, transparent), transparent 60%),
+    linear-gradient(150deg, var(--lap-m-meio), var(--lap-m-fundo));
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / .45), inset 0 0 0 1px oklch(1 0 0 / .14);
+}
+/* entrada: cada lugar ocupado desce no lugar, em cascata */
+.lap-lugar--ocupado :is(.lap-lugar-lado, .lap-lugar-topo) { animation: lap-lugar-desce .7s var(--lap-ease) both; animation-delay: calc(var(--i) * 70ms + .25s); }
+@keyframes lap-lugar-desce { from { opacity: 0; translate: 0 0 40px; } }
+
+/* recursos: blocos maiores, o nome no piso embaixo de cada um, o da próxima aceso */
+.lap-sala--recursos { --lap-lugar: 72px; --lap-vao: 20px; --lap-margem: 24px; --lap-margem-baixo: 48px; }
+.lap-lugar-nome {
+  position: absolute; left: -8px; right: -8px; top: calc(100% + 12px); text-align: center;
+  font: var(--peso-medio) var(--texto-xs)/1 var(--fonte-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: light-dark(oklch(from var(--cor-marca) .36 min(c, .1) h), oklch(1 0 0 / .78)); transform: translateZ(.5px);
+}
+.lap-sala--recursos .lap-lugar-topo { font-size: var(--texto-md); }
+.lap-lugar--aceso .lap-lugar-topo { background: var(--lap-branco); color: var(--lap-m-tinta); box-shadow: 0 0 18px oklch(1 0 0 / .55), inset 0 0 0 1px oklch(1 0 0 / .6); }
+.lap-lugar--aceso .lap-lugar-nome { color: light-dark(var(--lap-m-tinta), var(--lap-branco)); }
+
+@container lap-heroi (max-width: 980px) { .lap-objeto--chao, .lap-heroi:has(> .lap-heroi-faixa) .lap-objeto--chao { --lap-escala: .62; } }
+@container lap-heroi (max-width: 720px) { .lap-objeto--chao, .lap-heroi:has(> .lap-heroi-faixa) .lap-objeto--chao { --lap-escala: .4; --lap-x: 54%; --lap-y: 50%; } }
+@media (prefers-reduced-motion: reduce) { .lap-lugar--ocupado * { animation: none !important; } }
