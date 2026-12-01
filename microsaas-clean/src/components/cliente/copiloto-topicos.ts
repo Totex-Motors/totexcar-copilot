@@ -52,6 +52,48 @@ export const TOPICOS: Topico[] = [
     ],
   },
   {
+    id: "loja", titulo: "Falar com a loja",
+    palavras: ["falar com a loja", "loja", "atendimento", "atendente", "pos-venda", "pos venda", "posvenda", "reclamacao", "reclamar", "vendedor", "gerente", "pessoa", "humano", "responde", "retorno"],
+    resumo: "Precisa da loja onde comprou o carro? Me chame no WhatsApp que eu aviso a equipe, e a conversa com a loja acontece ali mesmo.",
+    passos: [
+      "No WhatsApp do Copiloto, conte o que aconteceu. Pode mandar foto, vídeo ou áudio.",
+      "Eu abro um atendimento com número e aviso a equipe da loja na hora.",
+      "Alguém da loja responde na mesma conversa, com o nome. Fora do horário da loja, a resposta vem no próximo expediente.",
+      "Se ninguém responder rápido, eu passo para o responsável seguinte, até o gerente.",
+      "Resolvido, você dá uma nota de 1 a 5 para o atendimento.",
+    ],
+    whats: "Oi! Preciso falar com a loja sobre o meu carro.",
+    exemplo: [
+      { de: "voce", texto: "Apareceu uma luz no painel do carro" },
+      { de: "copiloto", texto: "Abri o atendimento #12 e avisei a equipe da loja. Alguém vai falar com você aqui mesmo." },
+      { de: "copiloto", texto: "Equipe da loja: Oi! Consegue mandar uma foto do painel?" },
+      { de: "voce", texto: "", anexo: "Foto do painel" },
+    ],
+  },
+  {
+    id: "garantia", titulo: "Garantia e defeito",
+    palavras: ["garantia", "defeito", "problema", "barulho", "quebrou", "luz no painel", "vazamento", "conserto", "oficina"],
+    resumo: "Notou um problema no carro que comprou na loja? Mostre para a loja pelo WhatsApp do Copiloto: ela avalia e diz o que é coberto.",
+    passos: [
+      "Grave um vídeo curto ou tire foto do problema. Se for barulho, mande áudio ou vídeo.",
+      "Mande no WhatsApp do Copiloto e diga desde quando acontece.",
+      "Eu abro o atendimento com a loja e a equipe responde na mesma conversa.",
+      "A cobertura da garantia é avaliada pela loja, normalmente com o carro na oficina dela.",
+    ],
+    whats: "Oi! Meu carro está com um problema e quero ver a garantia com a loja.",
+  },
+  {
+    id: "transferencia", titulo: "Transferência e documentação",
+    palavras: ["transferencia", "transferir", "documentacao", "dut", "atpv", "detran", "cartorio", "recibo", "documento da compra", "placa"],
+    resumo: "A loja acompanha a transferência do carro para o seu nome e atualiza cada etapa. Você pergunta pelo WhatsApp quando quiser.",
+    passos: [
+      "Mande no WhatsApp do Copiloto: \"como está minha transferência?\"",
+      "Eu respondo com a etapa em que está, conforme a loja atualiza.",
+      "Ficou alguma pendência? Peça para falar com a loja que eu abro o atendimento.",
+    ],
+    whats: "Oi! Como está a transferência do meu carro?",
+  },
+  {
     id: "manutencao", titulo: "Troca de óleo e revisões",
     palavras: ["manutencao", "revisao", "oleo", "troca", "filtro", "pneu", "freio", "correia", "km"],
     resumo: "Em Manutenção você vê quando é a próxima troca de cada item, pelo km do carro.",
