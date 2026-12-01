@@ -1,3 +1,4 @@
+import { HeroiCompacto } from "@/components/dealer/HeroiCompacto";
 import { useEffect, useState } from "react";
 import { maskCpf, cpfValido } from "@/lib/cpf";
 import { useQueryClient } from "@tanstack/react-query";
@@ -138,6 +139,9 @@ export function PostSaleTab({ dealership }: { dealership?: string }) {
 
   return (
     <div className="space-y-6">
+      <HeroiCompacto id="heroi-nps" rotulo="NPS dos clientes" textura="aneis"
+        numero={stats?.nps != null ? String(stats.nps) : "—"} linha={<><strong>{stats?.respondidos ?? 0}</strong> respostas</>}
+        numeros={[{ rotulo: "Promotores", valor: stats?.promotores ?? 0 }, { rotulo: "Neutros", valor: stats?.passivos ?? 0 }, { rotulo: "Detratores", valor: stats?.detratores ?? 0 }]} />
       {/* Selo Totex — adesão da loja + Central de Valor (Fase 4) */}
       <SeloLojaCard dealership={dealership} />
 
@@ -148,12 +152,6 @@ export function PostSaleTab({ dealership }: { dealership?: string }) {
       <RoletaLojaCard dealership={dealership} />
 
       {/* KPIs de NPS */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Kpi label="NPS" value={stats?.nps != null ? String(stats.nps) : "—"} hint={`${stats?.respondidos ?? 0} respostas`} accent="text-primary" />
-        <Kpi label="Promotores" value={String(stats?.promotores ?? 0)} accent="text-green-600" />
-        <Kpi label="Neutros" value={String(stats?.passivos ?? 0)} accent="text-amber-600" />
-        <Kpi label="Detratores" value={String(stats?.detratores ?? 0)} accent="text-red-600" />
-      </div>
 
       {/* Cortesias patrocinadas pela loja (pós-pago) */}
       {(stats?.cortesias_ativas ?? 0) > 0 && (

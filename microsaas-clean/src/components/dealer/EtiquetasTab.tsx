@@ -1,3 +1,4 @@
+import { HeroiCompacto } from "@/components/dealer/HeroiCompacto";
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
@@ -251,13 +252,9 @@ export function EtiquetasTab({ dealership }: { dealership?: string }) {
   return (
     <div className="space-y-6">
       {/* KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <Kpi label="Etiquetas" value={String(resumo?.total ?? 0)} />
-        <Kpi label="Livres (na gaveta)" value={String(resumo?.livres ?? 0)} />
-        <Kpi label="Vinculadas" value={String(resumo?.vinculadas ?? 0)} accent="text-amber-600" hint="coladas, cliente ainda não confirmou" />
-        <Kpi label="Ativas" value={String(resumo?.ativas ?? 0)} accent="text-green-600" hint="cliente confirmou no WhatsApp" />
-        <Kpi label="Scans" value={String(resumo?.scans ?? 0)} accent="text-primary" />
-      </div>
+      <HeroiCompacto id="heroi-etiquetas" rotulo="Etiquetas" textura="pontos" numero={resumo?.total ?? 0}
+        linha="Vinculada: colada no carro, o cliente ainda não confirmou. Ativa: o cliente confirmou no WhatsApp."
+        numeros={[{ rotulo: "Livres (na gaveta)", valor: resumo?.livres ?? 0 }, { rotulo: "Vinculadas", valor: resumo?.vinculadas ?? 0 }, { rotulo: "Ativas", valor: resumo?.ativas ?? 0 }, { rotulo: "Scans", valor: resumo?.scans ?? 0 }]} />
 
       <Card className="border-0 shadow-premium-md bg-primary/5">
         <CardContent className="p-4 text-sm flex gap-3">

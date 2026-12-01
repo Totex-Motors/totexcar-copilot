@@ -1,3 +1,4 @@
+import { HeroiCompacto } from "@/components/dealer/HeroiCompacto";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -94,12 +95,10 @@ export function AtendimentoTab({ dealership }: { dealership?: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card className="border-0 shadow-premium-md"><CardContent className="p-4"><div className="text-xs text-muted-foreground">Esperando alguém</div><div className="text-2xl font-bold text-amber-600">{filtro === "ativos" ? esperando : "—"}</div></CardContent></Card>
-        <Card className="border-0 shadow-premium-md"><CardContent className="p-4"><div className="text-xs text-muted-foreground">Em atendimento</div><div className="text-2xl font-bold text-green-600">{filtro === "ativos" ? ativos.length - esperando : "—"}</div></CardContent></Card>
-        <Card className="border-0 shadow-premium-md"><CardContent className="p-4"><div className="text-xs text-muted-foreground">Equipe ativa</div><div className="text-2xl font-bold">{equipe.filter((m) => m.ativo).length}</div></CardContent></Card>
-        <Card className="border-0 shadow-premium-md"><CardContent className="p-4"><div className="text-xs text-muted-foreground">Grupo da equipe</div><div className="text-sm font-semibold truncate mt-1">{cfg?.grupo_id ? (cfg.grupo_nome || "Configurado") : "Não configurado"}</div></CardContent></Card>
-      </div>
+      <HeroiCompacto id="heroi-atendimento" rotulo="Esperando alguém" textura="ondas"
+        numero={filtro === "ativos" ? esperando : "—"}
+        linha={<>Grupo da equipe: <strong>{cfg?.grupo_id ? (cfg.grupo_nome || "configurado") : "não configurado"}</strong></>}
+        numeros={[{ rotulo: "Em atendimento", valor: filtro === "ativos" ? ativos.length - esperando : "—" }, { rotulo: "Equipe ativa", valor: equipe.filter((m) => m.ativo).length }]} />
 
       <Indicadores dealership={dealership} />
 

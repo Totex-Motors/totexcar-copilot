@@ -31,6 +31,7 @@ import { AtendimentoTab } from "@/components/dealer/AtendimentoTab";
 import { PreparacaoTab } from "@/components/dealer/PreparacaoTab";
 import { OrdensServico } from "@/components/oficina/OrdensServico";
 import { HeroiClientes } from "@/components/dealer/HeroiClientes";
+import { HeroiCompacto } from "@/components/dealer/HeroiCompacto";
 import { ScannerEntrada } from "@/components/oficina/Scanner";
 import { StandLeadsPanel } from "@/components/StandLeadsPanel";
 import { useSearchParams } from "react-router-dom";
@@ -302,8 +303,7 @@ export default function Dealer() {
           </TabsContent>
 
           <TabsContent value="recompras" className="mt-6 space-y-6">
-            <SellMarginsCard />
-            <BuybackTab dealership={viewStore} />
+            <BuybackTab dealership={viewStore} antesDaLista={<SellMarginsCard />} />
           </TabsContent>
 
           <TabsContent value="posvenda" className="mt-6">
@@ -382,6 +382,7 @@ function ConversasTab({ dealership }: { dealership?: string }) {
 
   return (
     <div className="space-y-4">
+      <HeroiCompacto id="heroi-conversas" rotulo="Conversas no WhatsApp" textura="ondas" numero={(clients || []).length} />
       <div className="flex items-start gap-2 rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
         <ShieldCheck className="w-4 h-4 mt-0.5 flex-shrink-0" />
         <span>
@@ -398,7 +399,7 @@ function ConversasTab({ dealership }: { dealership?: string }) {
 
       <Card className="border-0 shadow-premium-md">
         <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2"><MessagesSquare className="w-5 h-5" /> Conversas ({filtered.length})</CardTitle>
+          <CardTitle className="text-lg flex items-center gap-2"><MessagesSquare className="w-5 h-5" /> {q.trim() ? `${filtered.length} conversas na busca` : "Todas as conversas"}</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
@@ -682,7 +683,7 @@ function SellMarginsCard() {
   );
 }
 
-function BuybackTab({ dealership }: { dealership?: string }) {
+function BuybackTab({ dealership, antesDaLista }: { dealership?: string; antesDaLista?: React.ReactNode }) {
   const { data: reqs, isLoading } = useBuybackRequests(true, dealership);
   const update = useUpdateBuyback();
 
@@ -692,9 +693,12 @@ function BuybackTab({ dealership }: { dealership?: string }) {
     });
 
   return (
+    <>
+    <HeroiCompacto id="heroi-recompras" rotulo="Pedidos de recompra" textura="pontos" numero={reqs?.length || 0} />
+    {antesDaLista}
     <Card className="border-0 shadow-premium-md">
       <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2"><Banknote className="w-5 h-5" /> Pedidos de recompra ({reqs?.length || 0})
+        <CardTitle className="text-lg flex items-center gap-2"><Banknote className="w-5 h-5" /> Pedidos
           {!!reqs?.length && <span className="text-xs font-normal text-muted-foreground">· {reqs.filter((x: BuybackRequest) => x.qualificacao?.ficha?.completa && x.status !== "closed" && x.status !== "declined").length} com ficha completa, prontos pra publicar</span>}
         </CardTitle>
       </CardHeader>
@@ -757,6 +761,7 @@ function BuybackTab({ dealership }: { dealership?: string }) {
         )}
       </CardContent>
     </Card>
+    </>
   );
 }
 
@@ -1128,24 +1133,8 @@ function ReferralTab() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-0 shadow-premium-md"><CardContent className="p-5">
-          <div className="flex items-center gap-2 text-muted-foreground text-sm"><Users className="w-4 h-4" /> Leads por indicação</div>
-          <div className="text-3xl font-bold mt-1">{leads.length}</div>
-        </CardContent></Card>
-        <Card className="border-0 shadow-premium-md"><CardContent className="p-5">
-          <div className="flex items-center gap-2 text-muted-foreground text-sm"><Gift className="w-4 h-4" /> Vendas indicadas</div>
-          <div className="text-3xl font-bold mt-1">{vendas.length}</div>
-        </CardContent></Card>
-        <Card className="border-0 shadow-premium-md"><CardContent className="p-5">
-          <div className="flex items-center gap-2 text-muted-foreground text-sm"><Wallet className="w-4 h-4" /> A pagar</div>
-          <div className="text-3xl font-bold mt-1 text-warning">{brl(aReceber)}</div>
-        </CardContent></Card>
-        <Card className="border-0 shadow-premium-md"><CardContent className="p-5">
-          <div className="flex items-center gap-2 text-muted-foreground text-sm"><Wallet className="w-4 h-4" /> Já pago</div>
-          <div className="text-3xl font-bold mt-1 text-primary">{brl(pago)}</div>
-        </CardContent></Card>
-      </div>
+      <HeroiCompacto id="heroi-indicacoes" rotulo="Leads por indicação" textura="pontos" numero={leads.length}
+        numeros={[{ rotulo: "Vendas indicadas", valor: vendas.length }, { rotulo: "A pagar", valor: brl(aReceber) }, { rotulo: "Já pago", valor: brl(pago) }]} />
 
       {/* Leads por indicação → confirmar venda */}
       <Card className="border-0 shadow-premium-md">

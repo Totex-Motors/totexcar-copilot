@@ -1,3 +1,4 @@
+import { HeroiCompacto } from "@/components/dealer/HeroiCompacto";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
@@ -115,12 +116,8 @@ export function StandLeadsPanel({ source, dealership }: { source: "admin" | "dea
       {source === "dealer" && <StandQrKit />}
       {source === "dealer" && <CanalLinksCard />}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <KPI icon={<ScanLine className="w-4 h-4" />} label="Escaneios" value={totals.escaneios} />
-        <KPI icon={<Users className="w-4 h-4" />} label="Pessoas" value={totals.pessoas} />
-        <KPI icon={<Gift className="w-4 h-4" />} label="Ganharam presente" value={totals.presentes} tone="text-primary" />
-        <KPI icon={<UserCheck className="w-4 h-4" />} label="Ativaram 30 dias" value={totals.ativacoes} tone="text-success" />
-      </div>
+      <HeroiCompacto id="heroi-stand" rotulo="Escaneios do QR do stand" textura="pontos" numero={totals.escaneios}
+        numeros={[{ rotulo: "Pessoas", valor: totals.pessoas }, { rotulo: "Ganharam presente", valor: totals.presentes }, { rotulo: "Ativaram 30 dias", valor: totals.ativacoes }]} />
 
       {loading ? (
         <div className="flex justify-center py-10"><div className="animate-spin rounded-full h-7 w-7 border-b-2 border-primary" /></div>

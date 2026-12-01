@@ -1,3 +1,4 @@
+import { HeroiCompacto } from "@/components/dealer/HeroiCompacto";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -128,6 +129,9 @@ export function OrdensServico({ dealership, modo }: { dealership?: string; modo:
   };
 
   return (
+    <div className="space-y-6">
+    <HeroiCompacto id="heroi-os" rotulo="Carros na oficina" textura="grade" numero={k.oficina}
+      numeros={[{ rotulo: "Prontos p/ buscar", valor: k.prontas }, { rotulo: "Extra p/ aprovar", valor: k.extra }, { rotulo: "Passou do prazo", valor: k.atrasadas }]} />
     <Card className="border-0 shadow-premium-md">
       <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2 flex-wrap">
         <CardTitle className="text-base flex items-center gap-2"><Wrench className="w-4 h-4 text-primary" /> Oficinas parceiras · ordens de serviço</CardTitle>
@@ -139,11 +143,6 @@ export function OrdensServico({ dealership, modo }: { dealership?: string; modo:
           Algo além do pedido só com aprovação. Prazo: 1 dia. A troca registrada vira a preparação do carro e, na venda, o ponto de partida do Co-pilot do cliente.
           Se o carro já foi vendido, a troca vai direto pro Co-pilot do cliente.
         </p>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-          {([["Na oficina", k.oficina, ""], ["Prontos p/ buscar", k.prontas, "text-green-600"], ["Extra p/ aprovar", k.extra, k.extra ? "text-red-600" : ""], ["Passou do prazo", k.atrasadas, k.atrasadas ? "text-red-600" : ""]] as const).map(([l, v, c]) => (
-            <div key={l} className="rounded-lg bg-muted/50 p-2"><div className="text-[11px] text-muted-foreground">{l}</div><div className={`text-xl font-bold ${c}`}>{v}</div></div>
-          ))}
-        </div>
         <div className="flex gap-1">
           <Button size="sm" variant={aba === "abertas" ? "default" : "outline"} className="h-8" onClick={() => setAba("abertas")}>Em aberto ({abertas.length})</Button>
           <Button size="sm" variant={aba === "todas" ? "default" : "outline"} className="h-8" onClick={() => setAba("todas")}>Todas ({ordens.length})</Button>
@@ -328,6 +327,7 @@ export function OrdensServico({ dealership, modo }: { dealership?: string; modo:
         </DialogContent>
       </Dialog>
     </Card>
+    </div>
   );
 }
 
