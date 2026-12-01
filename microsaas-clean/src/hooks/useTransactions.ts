@@ -5,15 +5,12 @@ import { Tables } from '@/integrations/supabase/types';
 export type Transaction = Tables<'transactions'>;
 
 export const useTransactions = (userId?: string, limit?: number) => {
-  console.log('🔍 useTransactions - userId:', userId, 'limit:', limit);
   
   return useQuery({
     queryKey: ['transactions', userId, limit],
     queryFn: async () => {
-      console.log('🔍 Fetching transactions for userId:', userId);
       
       if (!userId) {
-        console.log('❌ No userId, returning empty array');
         return [];
       }
       
@@ -44,14 +41,12 @@ export const useTransactions = (userId?: string, limit?: number) => {
       
       const { data, error } = await query;
       
-      console.log('🔍 Supabase response:', { data, error, count: data?.length });
       
       if (error) {
-        console.error('❌ Error fetching transactions:', error);
+        console.error('Error fetching transactions:', error);
         throw error;
       }
       
-      console.log('✅ Transactions fetched:', data?.length || 0, 'items');
       return data || [];
     },
     enabled: !!userId,

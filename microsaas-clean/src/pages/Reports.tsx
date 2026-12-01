@@ -137,7 +137,7 @@ const Reports = () => {
           </>
         )}
 
-        <p className="foot-note">O custo por km usa o hodômetro dos seus lançamentos — registre o km junto dos gastos.</p>
+        <p className="foot-note">O custo por km usa o hodômetro dos seus lançamentos. Registre o km junto dos gastos.</p>
       </div>
     </MgShell>
   );

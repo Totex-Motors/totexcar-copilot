@@ -66,7 +66,7 @@ export default function Veiculo() {
       if (error || (data as any)?.error) throw new Error((data as any)?.error || error?.message);
       setFoto((data as any).foto_url);
       refetch?.();
-      toast({ title: "Foto do carro salva ✅" });
+      toast({ title: "Foto do carro salva" });
     } catch (e: any) {
       toast({ title: "Não consegui salvar a foto", description: String(e?.message || e), variant: "destructive" });
     } finally {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Plane, Loader2, Fuel, Wrench, RotateCcw, MessageCircle, Gauge, Route, Clock,
-  Coins, Ship, MapPin, Hotel, UtensilsCrossed, CheckCircle2, Sparkles, Globe,
+  Coins, Ship, MapPin, Hotel, UtensilsCrossed, CheckCircle2, Globe,
 } from "lucide-react";
 import { MgShell } from "@/components/mg/MgShell";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,16 +19,16 @@ const PERFIS = [
 
 // interesses do roteiro dia a dia (mesmas chaves do _shared/roteiro.ts)
 const INTERESSES: [string, string][] = [
-  ["praia", "🏖️ Praia e mar"],
-  ["natureza", "🌿 Natureza e cachoeira"],
-  ["serra", "⛰️ Serra e montanha"],
-  ["cultura", "🏛️ História e cultura"],
-  ["gastronomia", "🍷 Gastronomia e vinhos"],
-  ["aventura", "🧗 Aventura e esportes"],
-  ["familia", "👧 Com crianças"],
-  ["descanso", "🧘 Descanso e bem-estar"],
-  ["compras", "🛍️ Compras e vida noturna"],
-  ["religioso", "⛪ Turismo religioso"],
+  ["praia", "Praia e mar"],
+  ["natureza", "Natureza e cachoeira"],
+  ["serra", "Serra e montanha"],
+  ["cultura", "História e cultura"],
+  ["gastronomia", "Gastronomia e vinhos"],
+  ["aventura", "Aventura e esportes"],
+  ["familia", "Com crianças"],
+  ["descanso", "Descanso e bem-estar"],
+  ["compras", "Compras e vida noturna"],
+  ["religioso", "Turismo religioso"],
 ];
 
 const FAIXA_LABEL: Record<string, { label: string; color: string; soft: string }> = {
@@ -181,7 +181,7 @@ export default function Viagem() {
             <section className="card pad">
               <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 4 }}>Pra onde vamos?</div>
               <p style={{ fontSize: 12.5, color: "var(--muted)", marginBottom: 14, lineHeight: 1.4 }}>
-                Planejo com os dados <b>reais do seu carro</b> e pesquiso pedágio, balsa e hospedagem ao vivo. Nenhum app de viagem conhece seu carro — o Co-pilot conhece. 🚗
+                O plano usa os dados <b>reais do seu carro</b> e os valores atuais de pedágio, balsa e hospedagem.
               </p>
               <div className="formgrid">
                 <div><label className="lbl">Destino</label><input className="field" value={form.destino} onChange={(e) => setForm((p) => ({ ...p, destino: e.target.value }))} placeholder="Ubatuba, Gramado…" /></div>
@@ -206,20 +206,20 @@ export default function Viagem() {
                   );
                 })}
               </div>
-              <p style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 6 }}>Deixa em branco que eu escolho pelo destino.</p>
+              <p style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 6 }}>Em branco, a escolha é feita pelo destino.</p>
               <button onClick={montar} disabled={loading} className="btn-primary" style={{ marginTop: 16 }}>
                 {loading ? <Loader2 size={16} className="animate-spin" /> : <Plane size={16} />}
                 {loading ? "Pesquisando rota e lugares…" : "Montar meu plano de viagem"}
               </button>
               {loading && (
                 <p style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 10, display: "flex", alignItems: "center", gap: 6 }}>
-                  <Globe size={13} className="animate-pulse" /> Buscando valores atuais na web — leva ~30s, vale a pena. 😉
+                  <Globe size={13} className="animate-pulse" /> Buscando os valores atuais. Leva uns 30 segundos.
                 </p>
               )}
             </section>
             <div className="card list-row" style={{ opacity: .95 }}>
               <span className="offer-ico"><Plane size={19} /></span>
-              <div style={{ flex: 1 }}><div className="t">Deixa vazio que eu sugiro</div><div className="s">Sem destino? Eu escolho um bom pra você.</div></div>
+              <div style={{ flex: 1 }}><div className="t">Sem destino definido?</div><div className="s">Deixe em branco para receber uma sugestão.</div></div>
             </div>
           </>
         )}
@@ -229,7 +229,7 @@ export default function Viagem() {
             {planoSalvo && (
               <div className="card" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "11px 13px" }}>
                 <span style={{ fontSize: 12.5, color: "var(--muted)" }}>
-                  📌 Seu último plano{planoSalvo.origem_pedido === "whatsapp" ? ", feito no WhatsApp" : ""} em {new Date(planoSalvo.quando).toLocaleDateString("pt-BR")}.
+                  Seu último plano{planoSalvo.origem_pedido === "whatsapp" ? ", feito no WhatsApp" : ""} em {new Date(planoSalvo.quando).toLocaleDateString("pt-BR")}.
                 </span>
                 <button className="sbtn" style={{ flex: "none" }} onClick={() => { setPlano(null); setPlanoTexto(null); setPlanoSalvo(null); }}><RotateCcw size={13} /> Outro</button>
               </div>
@@ -237,7 +237,7 @@ export default function Viagem() {
 
             {/* Cabeçalho do plano */}
             <section className="hero">
-              <div className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 6 }}><Sparkles size={13} /> Seu plano{pesquisaWeb ? " · valores de agora" : ""}</div>
+              <div className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 6 }}><Route size={13} /> Seu plano{pesquisaWeb ? " · valores de agora" : ""}</div>
               <h2 style={{ fontSize: 22, fontWeight: 800, margin: "6px 0 0", letterSpacing: "-.01em" }}>{plano?.titulo || form.destino || "Sua viagem"}</h2>
               {plano?.resumo && <p style={{ fontSize: 13, color: "rgba(255,255,255,.9)", marginTop: 8, lineHeight: 1.4 }}>{plano.resumo}</p>}
               {dados && (
@@ -262,7 +262,7 @@ export default function Viagem() {
                 {plano.rota?.descricao && (
                   <Section icon={Route} title="Rota">
                     <p style={{ fontSize: 13.5, lineHeight: 1.45 }}>{plano.rota.descricao}</p>
-                    {plano.rota.condicoes && <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 8 }}>⚠️ {plano.rota.condicoes}</p>}
+                    {plano.rota.condicoes && <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 8 }}><b>Atenção:</b> {plano.rota.condicoes}</p>}
                   </Section>
                 )}
 
@@ -294,9 +294,9 @@ export default function Viagem() {
                 {plano.free_flow && (
                   <Section icon={Coins} title="Pedágio sem cancela (Free Flow)">
                     <div style={{ border: "1px solid #F5B54A", background: "#FFF7E8", borderRadius: 10, padding: 10, fontSize: 13.5, lineHeight: 1.45 }}>
-                      {(plano.free_flow.trechos || []).map((t, i) => <div key={i} style={{ fontWeight: 700 }}>🚧 {t}</div>)}
+                      {(plano.free_flow.trechos || []).map((t, i) => <div key={i} style={{ fontWeight: 700 }}>{t}</div>)}
                       <p style={{ marginTop: 6 }}>{plano.free_flow.orientacao}</p>
-                      <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 6 }}>Depois da viagem eu te lembro pelo WhatsApp de conferir. Recebeu a cobrança? Manda pra mim que eu aviso antes de vencer.
+                      <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 6 }}>Depois da viagem você recebe um lembrete no WhatsApp para conferir. Recebeu a cobrança? Mande no WhatsApp para ser avisado antes do vencimento.
                         {plano.free_flow.fonte && <> Fonte: <a href={plano.free_flow.fonte} target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>ANTT</a>.</>}</p>
                     </div>
                   </Section>
@@ -306,7 +306,7 @@ export default function Viagem() {
                   <Section icon={Ship} title="Balsa / travessia">
                     <p style={{ fontSize: 13.5, lineHeight: 1.45 }}>{plano.balsa.descricao}</p>
                     {plano.balsa.preco_carro != null && <span className="badge-p" style={{ display: "inline-block", marginTop: 8 }}>Carro: {brl(plano.balsa.preco_carro)}</span>}
-                    {plano.balsa.dica && <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 8 }}>💡 {plano.balsa.dica}</p>}
+                    {plano.balsa.dica && <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 8 }}><b>Dica:</b> {plano.balsa.dica}</p>}
                   </Section>
                 )}
 
@@ -325,9 +325,9 @@ export default function Viagem() {
                         ))}
                       </div>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginBottom: 12, fontSize: 12, color: "var(--muted)" }}>
-                        <span className="badge-p">🚗 {d.km_carro} km de carro</span>
-                        {d.combustivel != null && <span className="badge-p">⛽ {brl(d.combustivel)} no seu carro</span>}
-                        <span className="badge-p">📍 {d.paradas.length} paradas</span>
+                        <span className="badge-p">{d.km_carro} km de carro</span>
+                        {d.combustivel != null && <span className="badge-p">{brl(d.combustivel)} de combustível</span>}
+                        <span className="badge-p">{d.paradas.length} paradas</span>
                       </div>
                       <div className="stack" style={{ gap: 12 }}>
                         {d.paradas.map((s, i) => (
@@ -345,15 +345,15 @@ export default function Viagem() {
                               </div>
                               {s.descricao && <p style={{ fontSize: 12.5, marginTop: 6, lineHeight: 1.4 }}>{s.descricao}</p>}
                               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8, alignItems: "center", fontSize: 11.5, color: "var(--muted)" }}>
-                                {s.km_do_anterior != null && s.km_do_anterior > 0 && <span>🚗 {s.km_do_anterior} km da parada anterior</span>}
-                                {s.horario && <span>🕒 {s.horario}</span>}
+                                {s.km_do_anterior != null && s.km_do_anterior > 0 && <span>{s.km_do_anterior} km da parada anterior</span>}
+                                {s.horario && <span>{s.horario}</span>}
                                 {s.maps_url && <a href={s.maps_url} target="_blank" rel="noreferrer" style={{ color: "var(--brand)", fontWeight: 700 }}>Abrir no Maps ↗</a>}
                               </div>
                             </div>
                           </div>
                         ))}
                       </div>
-                      {d.dica && <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 10 }}>💡 {d.dica}</p>}
+                      {d.dica && <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 10 }}><b>Dica:</b> {d.dica}</p>}
                       <p style={{ fontSize: 11, color: "var(--faint)", marginTop: 10 }}>Lugares com nota 4+ no Google. Km e combustível estimados com o consumo do seu carro.</p>
                     </Section>
                   );
@@ -395,7 +395,7 @@ export default function Viagem() {
                         );
                       })}
                     </div>
-                    <p style={{ fontSize: 11, color: "var(--faint)", marginTop: 10 }}>Sugestões da pesquisa ao vivo — confirme disponibilidade e valores na reserva.</p>
+                    <p style={{ fontSize: 11, color: "var(--faint)", marginTop: 10 }}>Sugestões da pesquisa de hoje. Confirme disponibilidade e valores na reserva.</p>
                   </Section>
                 )}
 
@@ -415,7 +415,7 @@ export default function Viagem() {
                     </div>
                     {(plano.passeios?.length || 0) > 0 && (
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginTop: 12 }}>
-                        {plano.passeios!.map((p, i) => <span key={i} className="badge-p">🎯 {p}</span>)}
+                        {plano.passeios!.map((p, i) => <span key={i} className="badge-p">{p}</span>)}
                       </div>
                     )}
                   </Section>
@@ -457,7 +457,7 @@ export default function Viagem() {
           </>
         )}
 
-        <p className="foot-note">O Modo Viagem usa o consumo real do seu carro pra estimar o combustível — registre abastecimentos pra ficar mais preciso.</p>
+        <p className="foot-note">O combustível é estimado pelo consumo real do seu carro. Quanto mais abastecimentos registrados, mais preciso fica.</p>
       </div>
     </MgShell>
   );

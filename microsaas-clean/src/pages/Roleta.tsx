@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Disc3, CheckCircle2, Clock, Sparkles, Gift, Ticket } from "lucide-react";
+import { Loader2, Disc3, CheckCircle2, Clock, Gift, Ticket } from "lucide-react";
 import { MgShell } from "@/components/mg/MgShell";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
@@ -62,7 +62,7 @@ export default function Roleta() {
           <Disc3 size={52} style={{ color: "var(--faint)", margin: "0 auto" }} />
           <div style={{ fontWeight: 800, fontSize: 18 }}>Roleta Totex</div>
           <p style={{ fontSize: 13.5, color: "var(--muted)", lineHeight: 1.5 }}>
-            A Roleta de prêmios é um <b style={{ color: "var(--ink)" }}>benefício das lojas parceiras</b>.{st?.loja ? " A sua loja ainda não ativou a roleta — fique de olho!" : " Ela aparece aqui quando a sua loja ativar."}
+            A Roleta de prêmios é um <b style={{ color: "var(--ink)" }}>benefício das lojas parceiras</b>.{st?.loja ? " A sua loja ainda não ativou a roleta." : " Ela aparece aqui quando a sua loja ativar."}
           </p>
         </div>
       </MgShell>
@@ -77,7 +77,7 @@ export default function Roleta() {
   return (
     <MgShell title={`Roleta ${st.loja || ""}`.trim()} back="/">
       <div className="stack">
-        <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 2px" }}>Cumpra missões, ganhe giros, leve prêmios de verdade da sua loja. 🎁</p>
+        <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 2px" }}>Cumpra missões, ganhe giros e resgate prêmios na sua loja.</p>
 
         {/* roleta */}
         <section className="card pad" style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
@@ -95,19 +95,19 @@ export default function Roleta() {
                   }}>{f.rotulo}</span>
                 );
               })}
-              <div style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", width: 54, height: 54, borderRadius: "50%", background: "var(--card)", boxShadow: "var(--shadow)", display: "grid", placeItems: "center", fontSize: 20 }}>🎡</div>
+              <div style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", width: 54, height: 54, borderRadius: "50%", background: "var(--card)", boxShadow: "var(--shadow)", display: "grid", placeItems: "center", color: "var(--brand)" }}><Gift size={22} /></div>
             </div>
           </div>
 
           <button className="btn-primary" style={{ marginTop: 22, width: "auto", padding: "0 32px" }} disabled={!disponiveis.length || girando} onClick={girar}>
-            {girando ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} />}
+            {girando ? <Loader2 size={18} className="animate-spin" /> : <Disc3 size={18} />}
             {girando ? "Girando…" : disponiveis.length ? `GIRAR (${disponiveis.length} giro${disponiveis.length > 1 ? "s" : ""})` : "Complete uma missão"}
           </button>
 
           {resultado && (
             <div style={{ marginTop: 18, width: "100%", maxWidth: 340, borderRadius: 14, border: "2px solid var(--gain)", background: "var(--gain-soft)", padding: 16, textAlign: "center" }}>
-              <div style={{ fontWeight: 800, fontSize: 17 }}>🎉 Você ganhou: {resultado.premio}</div>
-              <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 4 }}>Código de resgate — apresente na loja:</div>
+              <div style={{ fontWeight: 800, fontSize: 17 }}>Você ganhou: {resultado.premio}</div>
+              <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 4 }}>Código de resgate (apresente na loja):</div>
               <div className="mono" style={{ fontSize: 22, fontWeight: 800, letterSpacing: ".08em", color: "var(--brand)" }}>{resultado.codigo}</div>
             </div>
           )}
@@ -137,7 +137,7 @@ export default function Roleta() {
               {premios.map((g, i) => (
                 <div key={g.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "12px 0", borderTop: i ? "1px solid var(--line)" : "none" }}>
                   <div style={{ minWidth: 0 }}><div style={{ fontWeight: 700, fontSize: 13.5 }}>{g.premio}</div><div style={{ fontSize: 11.5, color: "var(--muted)", display: "flex", alignItems: "center", gap: 4 }}><Ticket size={11} /> Código: <b>{g.codigo}</b></div></div>
-                  {g.status === "entregue" ? <span className="tag ok" style={{ flex: "none" }}>Resgatado ✅</span> : <span className="tag due" style={{ flex: "none" }}>Apresente na loja</span>}
+                  {g.status === "entregue" ? <span className="tag ok" style={{ flex: "none" }}>Resgatado</span> : <span className="tag due" style={{ flex: "none" }}>Apresente na loja</span>}
                 </div>
               ))}
             </div>

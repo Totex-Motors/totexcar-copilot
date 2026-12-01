@@ -92,12 +92,12 @@ export default function Transactions() {
           <span className="av"><MessageCircle size={22} /></span>
           <div>
             <div className="t">Registrar gasto no WhatsApp</div>
-            <div className="s">Manda a foto do cupom + o km — o Co-pilot lança e categoriza na hora.</div>
+            <div className="s">Mande a foto do cupom e o km. O gasto é lançado e categorizado na hora.</div>
           </div>
           <span className="go"><ChevronRight size={18} /></span>
         </a>
 
-        <p className="foot-note">Combustível, peças, revisão, seguro, IPVA, multas — tudo num lugar só.</p>
+        <p className="foot-note">Combustível, peças, revisão, seguro, IPVA e multas em um só lugar.</p>
       </div>
     </MgShell>
   );

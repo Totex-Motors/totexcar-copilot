@@ -94,7 +94,7 @@ export default function Analytics() {
           <span className="av"><MessageCircle size={22} /></span>
           <div>
             <div className="t">Pergunte ao Co-pilot</div>
-            <div className="s">"Onde eu tô gastando demais?" · "Vale a pena trocar?" — ele analisa e responde.</div>
+            <div className="s">"Onde estou gastando demais?" · "Vale a pena trocar?" Pergunte no WhatsApp.</div>
           </div>
           <span className="go"><ChevronRight size={18} /></span>
         </a>

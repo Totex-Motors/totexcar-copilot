@@ -144,7 +144,7 @@ export default function Index() {
           <span className="av"><MessageCircle size={22} /></span>
           <div>
             <div className="t">Pergunte ao Co-pilot</div>
-            <div className="s">"Vale a pena trocar meu carro?" · "Achei um barulho" — responde na hora, no WhatsApp.</div>
+            <div className="s">"Vale a pena trocar meu carro?" · "Achei um barulho". Resposta na hora, no WhatsApp.</div>
           </div>
           <span className="go"><ChevronRight size={18} /></span>
         </a>
@@ -189,7 +189,7 @@ export default function Index() {
               { to: "/reports", ic: FileText, t: "Relatórios", s: "Gastos por período" },
               { to: "/categories", ic: Tag, t: "Categorias", s: "Organize seus gastos" },
               { to: "/roleta", ic: Disc3, t: "Roleta Totex", s: "Missões e prêmios da loja" },
-              { to: "/suporte", ic: LifeBuoy, t: "Suporte", s: "Ajuda na hora, com IA" },
+              { to: "/suporte", ic: LifeBuoy, t: "Suporte", s: "Ajuda na hora" },
             ].map((o) => {
               const Ic = o.ic;
               return (

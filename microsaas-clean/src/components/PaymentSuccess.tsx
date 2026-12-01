@@ -9,7 +9,7 @@ import {
   Copy,
   Check,
   ExternalLink,
-  Sparkles,
+  ListChecks,
   Globe,
 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -25,13 +25,13 @@ const STEPS = [
   {
     icon: Camera,
     title: "Tire uma foto do gasto",
-    desc: "Cupom de combustível, nota da revisão, multa, IPVA… Nos abastecimentos, mande também a foto do hodômetro: é assim que eu meço seu consumo (km/L)!",
+    desc: "Cupom de combustível, nota da revisão, multa, IPVA… Nos abastecimentos, mande também a foto do hodômetro: é com ela que o consumo (km/L) é calculado.",
     color: "text-teal-600 bg-teal-500/10",
   },
   {
     icon: MessageCircle,
     title: "Envie no WhatsApp",
-    desc: "Mande a foto, um áudio ou um texto neste chat. A IA lê, categoriza e registra o gasto pra você.",
+    desc: "Mande a foto, um áudio ou um texto neste chat. O Co-pilot lê, categoriza e registra o gasto.",
     color: "text-blue-600 bg-blue-500/10",
   },
   {
@@ -43,7 +43,7 @@ const STEPS = [
   {
     icon: Bell,
     title: "Receba alertas de vencimento",
-    desc: "Eu aviso antes de vencer IPVA, licenciamento, seguro e CNH. Nunca mais pague multa por esquecimento!",
+    desc: "Você recebe aviso antes de vencer IPVA, licenciamento, seguro e CNH.",
     color: "text-amber-600 bg-amber-500/10",
   },
 ];
@@ -70,7 +70,7 @@ export function PaymentSuccess({ planName = "Totex Care" }: { planName?: string 
             <CheckCircle2 className="w-11 h-11 text-green-600" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold">Pagamento confirmado!</h1>
+            <h1 className="text-2xl font-bold">Pagamento confirmado</h1>
             <p className="text-muted-foreground mt-1">
               Seu plano <span className="font-semibold text-primary">{planName}</span> já está ativo.
             </p>
@@ -84,7 +84,7 @@ export function PaymentSuccess({ planName = "Totex Care" }: { planName?: string 
               <MessageCircle className="w-5 h-5 text-green-600" />
             </div>
             <div>
-              <h2 className="font-bold leading-tight">Fale com o TotexCar Co-pilot no WhatsApp!</h2>
+              <h2 className="font-bold leading-tight">Fale com o TotexCar Co-pilot no WhatsApp</h2>
               <p className="text-sm text-muted-foreground mt-1">
                 Abra o WhatsApp e mande sua primeira mensagem pro <strong>TotexCar Co-pilot</strong>. É por lá
                 que você registra gastos, mede o consumo e analisa multas.
@@ -113,7 +113,7 @@ export function PaymentSuccess({ planName = "Totex Care" }: { planName?: string 
         {/* Como começar */}
         <div className="space-y-4">
           <h3 className="flex items-center gap-2 font-bold">
-            <Sparkles className="w-5 h-5 text-primary" /> Como começar a usar
+            <ListChecks className="w-5 h-5 text-primary" /> Como começar a usar
           </h3>
           <div className="space-y-3">
             {STEPS.map((s, i) => (

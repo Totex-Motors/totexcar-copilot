@@ -121,7 +121,7 @@ export default function Manutencao() {
           <div className="card pad" style={{ textAlign: "center" }}>
             <Wrench size={34} style={{ opacity: .4, margin: "6px auto", color: "var(--brand)" }} />
             <div style={{ fontWeight: 700 }}>Nenhum lembrete ainda</div>
-            <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 6 }}>Adicione "Troca de óleo a cada 10.000 km" pra eu avisar na hora certa, pelo km rodado.</p>
+            <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 6 }}>Adicione "Troca de óleo a cada 10.000 km" para receber o aviso pelo km rodado.</p>
           </div>
         )}
 
@@ -159,12 +159,12 @@ export default function Manutencao() {
           <span className="av"><MessageCircle size={22} /></span>
           <div>
             <div className="t">Registrar no WhatsApp</div>
-            <div className="s">Fez a revisão? Manda pro Co-pilot com o km — ele atualiza os lembretes sozinho.</div>
+            <div className="s">Fez a revisão? Mande para o Co-pilot com o km e os lembretes são atualizados.</div>
           </div>
           <span className="go"><ChevronRight size={18} /></span>
         </a>
 
-        <p className="foot-note">Os lembretes usam o km do hodômetro — quanto mais você registra, mais certeiros eles ficam.</p>
+        <p className="foot-note">Os lembretes usam o km do hodômetro. Quanto mais você registra, mais precisos ficam.</p>
       </div>
     </MgShell>
   );

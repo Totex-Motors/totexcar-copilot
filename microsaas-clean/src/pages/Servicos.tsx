@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Wrench, Truck, CircleDot, KeyRound, LifeBuoy, Disc3, Zap, BatteryCharging, Wind, SprayCan,
-  Sparkles, ClipboardCheck, PlugZap, Frame, MapPin, Phone, MessageCircle, Star, Clock, Loader2,
+  Droplets, ClipboardCheck, PlugZap, Frame, MapPin, Phone, MessageCircle, Star, Clock, Loader2,
   Navigation, ShieldCheck, Stamp, Ticket, Gift, Handshake, ChevronRight,
 } from "lucide-react";
 import { MgShell } from "@/components/mg/MgShell";
@@ -13,7 +13,7 @@ const WA = "5511963786699";
 const ICONS: Record<string, any> = {
   oficina: Wrench, guincho: Truck, borracharia: CircleDot, chaveiro: KeyRound, socorro: LifeBuoy,
   freios: Disc3, autoeletrica: Zap, bateria: BatteryCharging, pneus: CircleDot, vidros: Frame,
-  ar_condicionado: Wind, funilaria: SprayCan, estetica: Sparkles, vistoria: ClipboardCheck, eletrico_hibrido: PlugZap,
+  ar_condicionado: Wind, funilaria: SprayCan, estetica: Droplets, vistoria: ClipboardCheck, eletrico_hibrido: PlugZap,
 };
 const EMERG = ["guincho", "borracharia", "chaveiro", "socorro"];
 
@@ -37,7 +37,7 @@ export default function Servicos() {
   const usarLocal = () => {
     if (!navigator.geolocation) { toast({ title: "Localização indisponível", description: "Digite o bairro ou cidade." }); return; }
     navigator.geolocation.getCurrentPosition(
-      (p) => { setCoords({ lat: p.coords.latitude, lng: p.coords.longitude }); toast({ title: "Localização pega ✅" }); },
+      (p) => { setCoords({ lat: p.coords.latitude, lng: p.coords.longitude }); toast({ title: "Localização encontrada" }); },
       () => toast({ title: "Não consegui a localização", description: "Digite o bairro ou cidade." }),
     );
   };
@@ -88,13 +88,13 @@ export default function Servicos() {
     <MgShell tab="servicos">
       <div className="stack">
         <div className="sec-title" style={{ fontSize: 20, marginTop: 2 }}>Serviços</div>
-        <p className="s" style={{ color: "var(--muted)", fontSize: 13, margin: "-6px 2px 0" }}>Oficina, guincho, borracharia, chaveiro — a gente acha, compara e mostra as opções perto de você.</p>
+        <p className="s" style={{ color: "var(--muted)", fontSize: 13, margin: "-6px 2px 0" }}>Oficina, guincho, borracharia, chaveiro: veja e compare as opções perto de você.</p>
 
         {/* regra do topo: feedback do último resgate */}
         {pendHonra && (
           <div className="card pad" style={{ borderLeft: "4px solid var(--brand)" }}>
             <div style={{ fontSize: 13.5, fontWeight: 700 }}>Você resgatou um benefício em {pendHonra.name}.</div>
-            <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 2 }}>{pendHonra.benefit ? `"${pendHonra.benefit}" — ` : ""}foi aplicado? Sua resposta decide quem fica no topo.</div>
+            <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 2 }}>{pendHonra.benefit ? `"${pendHonra.benefit}": ` : ""}foi aplicado? Sua resposta decide quem fica no topo.</div>
             <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
               <button className="btn-primary" style={{ height: 38, fontSize: 14, flex: 1 }} onClick={() => responderHonra(true)}>Sim, foi aplicado</button>
               <button className="sbtn" style={{ height: 38, flex: 1, justifyContent: "center" }} onClick={() => responderHonra(false)}>Não foi</button>

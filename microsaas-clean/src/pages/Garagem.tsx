@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Navigate } from "react-router-dom";
 import {
-  Warehouse, Search, Sparkles, RadarIcon, Banknote, Loader2, ExternalLink,
+  Warehouse, Search, Tag, RadarIcon, Banknote, Loader2, ExternalLink,
   Heart, Car, Trash2, CheckCircle2, Gauge, CalendarDays, ChevronDown, Calculator, X,
 } from "lucide-react";
 import { MgShell } from "@/components/mg/MgShell";
@@ -83,7 +83,7 @@ function CarCard({ car }: { car: GaragemCar }) {
               <div style={{ display: "flex", gap: 8 }}>
                 <button className="sbtn brand" style={{ flex: 1, justifyContent: "center" }} disabled={interesse.isPending || sent}
                   onClick={() => interesse.mutate({ vehicle_id: car.id }, {
-                    onSuccess: () => { setSent(true); toast({ title: "Interesse enviado! 🎉", description: "A loja vai entrar em contato com você." }); },
+                    onSuccess: () => { setSent(true); toast({ title: "Interesse enviado", description: "A loja vai entrar em contato com você." }); },
                     onError: (e: any) => toast({ title: "Não foi possível enviar", description: String(e?.message || e), variant: "destructive" }),
                   })}>
                   {sent ? <CheckCircle2 size={15} /> : <Heart size={15} />} {sent ? "Enviado" : "Tenho interesse"}
@@ -112,7 +112,7 @@ function CarGrid({ cars, loading, empty }: { cars?: GaragemCar[]; loading: boole
 
 const TABS = [
   { v: "buscar", icon: Search, label: "Buscar", sub: "Todo o estoque" },
-  { v: "oportunidades", icon: Sparkles, label: "Oportunidades", sub: "Pro seu perfil" },
+  { v: "oportunidades", icon: Tag, label: "Oportunidades", sub: "Pro seu perfil" },
   { v: "radar", icon: RadarIcon, label: "Ofertas pra mim", sub: "Deixe no radar" },
   { v: "vender", icon: Banknote, label: "Vender / Avaliar", sub: "Vistoria grátis" },
 ] as const;
@@ -171,7 +171,7 @@ export default function Garagem() {
       max_km: Number(radarForm.max_km) || undefined, notes: radarForm.notes || undefined,
     }, {
       onSuccess: (r) => {
-        toast({ title: "Radar ativado! 📡", description: r.matches.length ? `Já achamos ${r.matches.length} carro(s) parecidos!` : "A loja foi avisada — te chamamos quando aparecer." });
+        toast({ title: "Radar ativado", description: r.matches.length ? `Já há ${r.matches.length} carro(s) parecidos no estoque.` : "A loja foi avisada e chama você quando aparecer." });
         setRadarForm({ brand: "", model: "", color: "", max_price: "", min_year: "", max_km: "", notes: "" });
       },
       onError: (e: any) => toast({ title: "Não foi possível salvar", description: e?.message === "informe_marca_modelo_ou_preco" ? "Informe pelo menos marca, modelo ou preço máximo." : String(e?.message || e), variant: "destructive" }),
@@ -180,7 +180,7 @@ export default function Garagem() {
 
   const enviarVenda = () => {
     vender.mutate({ modo: sellForm.modo, data: sellForm.data || undefined, horario: sellForm.horario || undefined }, {
-      onSuccess: () => { setSellOk(true); toast({ title: sellForm.modo === "vender" ? "Pedido de venda enviado! 🎉" : "Avaliação agendada! 🎉", description: "A loja entra em contato pra confirmar." }); },
+      onSuccess: () => { setSellOk(true); toast({ title: sellForm.modo === "vender" ? "Pedido de venda enviado" : "Avaliação agendada", description: "A loja entra em contato pra confirmar." }); },
       onError: (e: any) => toast({ title: "Não foi possível enviar", description: String(e?.message || e), variant: "destructive" }),
     });
   };
@@ -243,7 +243,7 @@ export default function Garagem() {
                 <button className="sbtn" onClick={() => search.refetch()}><Search size={14} /> Tentar de novo</button>
               </div>
             ) : (
-              <CarGrid cars={displayCars} loading={search.isLoading && (applied.page || 1) === 1} empty="Nenhum carro com esses filtros. Amplie a busca — ou deixe um radar em 'Ofertas pra mim'. 😉" />
+              <CarGrid cars={displayCars} loading={search.isLoading && (applied.page || 1) === 1} empty="Nenhum carro com esses filtros. Amplie a busca ou deixe um radar em 'Ofertas pra mim'." />
             )}
             {temMais && (
               <div style={{ display: "flex", justifyContent: "center", paddingTop: 4 }}>
@@ -259,14 +259,14 @@ export default function Garagem() {
         {tab === "oportunidades" && (
           <>
             <div className="card pad" style={{ display: "flex", gap: 10, fontSize: 13, color: "var(--muted)" }}>
-              <Sparkles size={16} style={{ color: "var(--brand)", flex: "none", marginTop: 1 }} />
+              <Tag size={16} style={{ color: "var(--brand)", flex: "none", marginTop: 1 }} />
               {oport.data?.base?.tipo === "valor_compra" ? (
                 <span>Selecionadas pelo Co-pilot com base no seu <b style={{ color: "var(--ink)" }}>{oport.data.base.carro}</b>{oport.data.base.ano ? ` ${oport.data.base.ano}` : ""} (ref. {brl(oport.data.base.valor)}): upgrades que cabem no seu momento.</span>
               ) : (
-                <span>Destaques do estoque. 💡 Preencha o <b style={{ color: "var(--ink)" }}>valor pago no seu carro</b> em Meu veículo pra eu personalizar.</span>
+                <span>Destaques do estoque. Preencha o <b style={{ color: "var(--ink)" }}>valor pago no seu carro</b> em Meu veículo para ver ofertas do seu perfil.</span>
               )}
             </div>
-            <CarGrid cars={oport.data?.cars} loading={oport.isLoading} empty="Sem oportunidades agora — o estoque muda todo dia, volte em breve!" />
+            <CarGrid cars={oport.data?.cars} loading={oport.isLoading} empty="Sem oportunidades agora. O estoque muda todo dia." />
           </>
         )}
 
@@ -303,8 +303,8 @@ export default function Garagem() {
                 </div>
                 <div style={{ marginTop: 12 }}>
                   {r.matches?.length
-                    ? <><p style={{ fontSize: 13, fontWeight: 700, color: "var(--brand)", marginBottom: 10 }}>🎯 {r.matches.length} carro(s) no estoque agora:</p><CarGrid cars={r.matches} loading={false} empty="" /></>
-                    : <p style={{ fontSize: 13, color: "var(--muted)" }}>Nenhum carro assim no estoque ainda — seguimos de olho. 👀</p>}
+                    ? <><p style={{ fontSize: 13, fontWeight: 700, color: "var(--brand)", marginBottom: 10 }}>{r.matches.length} carro(s) no estoque agora:</p><CarGrid cars={r.matches} loading={false} empty="" /></>
+                    : <p style={{ fontSize: 13, color: "var(--muted)" }}>Nenhum carro assim no estoque ainda. O radar continua ativo.</p>}
                 </div>
               </section>
             ))}
@@ -323,7 +323,7 @@ export default function Garagem() {
             ) : (
               <>
                 <p style={{ fontSize: 13, color: "var(--muted)", marginBottom: 12, lineHeight: 1.4 }}>
-                  Agende uma <b style={{ color: "var(--ink)" }}>vistoria gratuita</b>: a loja avalia seu carro{vehicle?.hodometro ? ` (km atual: ${Number(vehicle.hodometro).toLocaleString("pt-BR")})` : ""} e faz uma proposta — pra vender ou dar de entrada na troca.
+                  Agende uma <b style={{ color: "var(--ink)" }}>vistoria gratuita</b>: a loja avalia seu carro{vehicle?.hodometro ? ` (km atual: ${Number(vehicle.hodometro).toLocaleString("pt-BR")})` : ""} e faz uma proposta, para vender ou dar de entrada na troca.
                 </p>
                 <div className="formgrid">
                   <div><label className="lbl">Quero…</label>
@@ -343,13 +343,13 @@ export default function Garagem() {
                   </div>
                 </div>
                 {!vehicle && <p style={{ fontSize: 11.5, color: "var(--warn)", marginTop: 10 }}>Cadastre seu veículo em "Meu veículo" primeiro.</p>}
-                <p style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 10 }}>💡 Quer só uma referência rápida? Veja também <a href="/recompra" style={{ color: "var(--brand)", textDecoration: "underline" }}>Recompra FIPE</a>.</p>
+                <p style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 10 }}>Quer só uma referência rápida? Veja também <a href="/recompra" style={{ color: "var(--brand)", textDecoration: "underline" }}>Recompra FIPE</a>.</p>
               </>
             )}
           </section>
         )}
 
-        <p className="foot-note">Estoque real da Totexmotors + carros de particulares — atualiza todo dia.</p>
+        <p className="foot-note">Estoque da Totexmotors e carros de particulares, atualizado todo dia.</p>
       </div>
     </MgShell>
   );

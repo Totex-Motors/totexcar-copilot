@@ -73,7 +73,7 @@ export default function Seguro() {
         </a>
 
         {venc && <Link to="/settings" className="foot-note" style={{ display: "block" }}>Atualizar a data do seguro no cadastro</Link>}
-        <p className="foot-note">Cotação feita por corretor/parceiro. Você decide se contrata — sem compromisso.</p>
+        <p className="foot-note">Cotação feita por corretor/parceiro. Você decide se contrata, sem compromisso.</p>
       </div>
     </MgShell>
   );

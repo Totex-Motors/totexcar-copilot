@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Navigate, Link, useSearchParams } from "react-router-dom";
-import { FileCheck2, ShieldAlert, Gavel, AlertTriangle, MessageCircle, ChevronRight, Check, Loader2, Sparkles, Search, Car, FileText } from "lucide-react";
+import { FileCheck2, ShieldAlert, Gavel, AlertTriangle, MessageCircle, ChevronRight, Check, Loader2, CreditCard, Lock, Search, Car, FileText } from "lucide-react";
 import { MgShell } from "@/components/mg/MgShell";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { useVehicle } from "@/hooks/useAccounts";
@@ -117,7 +117,7 @@ export default function Historico() {
             <>
               <div style={{ height: 34 }} />
               <div className="lock">
-                <div className="lt">🔒 Descubra a ficha do seu carro</div>
+                <div className="lt" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}><Lock size={14} /> Veja a ficha do seu carro</div>
                 <div className="ls">Leilão, sinistro, roubo/furto, gravame e procedência, em uma consulta.</div>
                 <button onClick={consultar} disabled={busy || !placa}>{busy ? "Consultando… (até 2 min)" : `Desbloquear por R$ ${PRECO}`}</button>
               </div>
@@ -137,7 +137,7 @@ export default function Historico() {
         {res?.ok && (
           <section className="card pad">
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-              <span className="badge-p" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Sparkles size={12} /> Resultado</span>
+              <span className="badge-p" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Check size={12} /> Resultado</span>
               {res.cached && <span className="tag mut">de consulta recente</span>}
             </div>
             {basicos && (
@@ -181,7 +181,7 @@ export default function Historico() {
             <div style={{ fontWeight: 800, fontSize: 15 }}>Raio-X completo por {res.preco ? `R$ ${res.preco}` : `R$ ${PRECO}`}</div>
             <p style={{ fontSize: 13, color: "var(--muted)", margin: "6px 0 12px" }}>Pague no Pix ou cartão e o resultado aparece aqui na hora.</p>
             <button className="btn-primary" disabled={busy} onClick={async () => { setBusy(true); const r = await startGptCheckout("raiox", placa); if (!r.ok) { setBusy(false); alert("Não consegui abrir o pagamento: " + (r.error || "")); } }}>
-              {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />} Pagar {res.preco ? `R$ ${res.preco}` : `R$ ${PRECO}`}
+              {busy ? <Loader2 size={16} className="animate-spin" /> : <CreditCard size={16} />} Pagar {res.preco ? `R$ ${res.preco}` : `R$ ${PRECO}`}
             </button>
             <a style={{ display: "block", marginTop: 10, fontSize: 12.5, color: "var(--muted)" }} href={wa} target="_blank" rel="noreferrer">ou falar com o Co-pilot no WhatsApp</a>
           </section>

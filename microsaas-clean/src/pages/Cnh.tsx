@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Navigate, Link, useSearchParams } from "react-router-dom";
-import { CalendarDays, ChevronRight, MessageCircle, ShieldAlert, Pencil, Info, Loader2, Sparkles, IdCard, FileUp, FileText, Trash2 } from "lucide-react";
+import { CalendarDays, ChevronRight, MessageCircle, ShieldAlert, Pencil, Info, Loader2, CreditCard, Lock, CheckCircle2, IdCard, FileUp, FileText, Trash2 } from "lucide-react";
 import { MgShell } from "@/components/mg/MgShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/useAuth";
@@ -193,7 +193,7 @@ export default function Cnh() {
             <>
               <div style={{ height: 62 }} />
               <div className="lock">
-                <div className="lt">🔒 Veja sua CNH completa</div>
+                <div className="lt" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}><Lock size={14} /> Veja sua CNH completa</div>
                 <div className="ls">Categoria, registro, validade oficial, pontos e situação, direto do Detran.</div>
                 <button onClick={irParaConsulta}>Desbloquear por R$ {PRECO_CNH.toFixed(2).replace(".", ",")}</button>
                 <button className="alt" onClick={irParaImport}>ou importe grátis da CNH digital</button>
@@ -209,7 +209,7 @@ export default function Cnh() {
             <>
               <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, fontSize: 14 }}><FileText size={16} style={{ color: "var(--brand)" }} /> CNH importada</div>
               <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "4px 0 10px" }}>
-                {imp.digital ? "Da CNH digital" : "Da foto da CNH"} · {new Date(imp.importada_em).toLocaleDateString("pt-BR")}{imp.observacoes ? ` · Obs.: ${imp.observacoes}` : ""}. Guardada só pra você no ArquivoZap; te aviso antes de vencer.
+                {imp.digital ? "Da CNH digital" : "Da foto da CNH"} · {new Date(imp.importada_em).toLocaleDateString("pt-BR")}{imp.observacoes ? ` · Obs.: ${imp.observacoes}` : ""}. Guardada só para você no ArquivoZap, com aviso antes do vencimento.
               </p>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 {imp.url && <a className="sbtn" href={imp.url} target="_blank" rel="noreferrer"><FileText size={14} /> Ver arquivo</a>}
@@ -250,7 +250,7 @@ export default function Cnh() {
 
           {res?.ok ? (
             <div style={{ marginBottom: 8 }}>
-              <span className="badge-p" style={{ display: "inline-flex", alignItems: "center", gap: 5, marginBottom: 8 }}><Sparkles size={12} /> Resultado{res.cached ? " (recente)" : ""}</span>
+              <span className="badge-p" style={{ display: "inline-flex", alignItems: "center", gap: 5, marginBottom: 8 }}><CheckCircle2 size={12} /> Resultado{res.cached ? " (recente)" : ""}</span>
               {res.analiseIA
                 ? <p style={{ fontSize: 13.5, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>{res.analiseIA}</p>
                 : <p style={{ fontSize: 13, color: "var(--muted)" }}>Consulta concluída. Veja os detalhes com o Co-pilot.</p>}
@@ -260,7 +260,7 @@ export default function Cnh() {
               <div style={{ fontWeight: 800, fontSize: 15 }}>Consulta por {res.preco ? `R$ ${res.preco}` : `R$ ${PRECO_CNH.toFixed(2).replace(".", ",")}`}</div>
               <p style={{ fontSize: 13, color: "var(--muted)", margin: "6px 0 10px" }}>Pague no Pix ou cartão e o resultado aparece aqui.</p>
               <button className="btn-primary" disabled={busy} onClick={async () => { setBusy(true); const r = await startGptCheckout("cnh", cpfLimpo); if (!r.ok) { setBusy(false); alert("Não consegui abrir o pagamento: " + (r.error || "")); } }}>
-                {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />} Pagar {res.preco ? `R$ ${res.preco}` : `R$ ${PRECO_CNH.toFixed(2).replace(".", ",")}`}
+                {busy ? <Loader2 size={16} className="animate-spin" /> : <CreditCard size={16} />} Pagar {res.preco ? `R$ ${res.preco}` : `R$ ${PRECO_CNH.toFixed(2).replace(".", ",")}`}
               </button>
             </div>
           ) : res && !res.ok ? (
@@ -327,7 +327,7 @@ export default function Cnh() {
           <span className="av"><MessageCircle size={22} /></span>
           <div>
             <div className="t">Dúvida sobre a CNH?</div>
-            <div className="s">"Quando renovo?" · "Como faço o toxicológico?" — pergunta no WhatsApp.</div>
+            <div className="s">"Quando renovo?" · "Como faço o toxicológico?" Pergunte no WhatsApp.</div>
           </div>
           <span className="go"><ChevronRight size={18} /></span>
         </a>
