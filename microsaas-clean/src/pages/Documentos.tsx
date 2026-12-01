@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { FileCheck2, Search, IdCard, X, FolderLock, MessageCircle, ChevronRight } from "lucide-react";
 import { MgShell } from "@/components/mg/MgShell";
+import { Vazio } from "@/components/cliente/Pecas";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { useMinhasConsultas, fetchConsultaById, fetchLaudoRaiox, docFileUrl, type GptResult, type GptProduto } from "@/hooks/useGptMotors";
 import { DocViewer } from "@/components/DocViewer";
@@ -39,15 +40,13 @@ export default function Documentos() {
   return (
     <MgShell title="Meus documentos" back="/">
       <div className="stack">
-        <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 2px" }}>Tudo que você já consultou ou emitiu, guardado e clicável pra rever quando quiser.</p>
+        <p style={{ fontSize: 12, lineHeight: "16px", color: "var(--muted)", margin: 0 }}>Tudo que você já consultou ou emitiu, guardado e clicável pra rever quando quiser.</p>
 
         {isLoading ? (
           <div className="card pad" style={{ textAlign: "center", color: "var(--muted)" }}>Carregando...</div>
         ) : !docs || docs.length === 0 ? (
-          <div className="card pad" style={{ textAlign: "center" }}>
-            <FolderLock size={34} style={{ opacity: .4, margin: "6px auto", color: "var(--brand)" }} />
-            <div style={{ fontWeight: 700 }}>Nada guardado ainda</div>
-            <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 6 }}>Suas consultas (Raio-X, CRLV-e, Débitos, CNH) aparecem aqui automaticamente.</p>
+          <div className="card">
+            <Vazio icone={FolderLock} titulo="Nada guardado ainda" texto="Suas consultas (Raio-X, CRLV-e, Débitos, CNH) aparecem aqui automaticamente." />
           </div>
         ) : (
           <section className="card">
@@ -56,12 +55,12 @@ export default function Documentos() {
               const Ic = m.icon;
               return (
                 <button key={d.id} className="list-row" style={{ width: "100%", background: "none", border: "none", textAlign: "left", cursor: "pointer" }} onClick={() => abrir(d.id)}>
-                  <span className="offer-ico"><Ic size={18} /></span>
+                  <span className="offer-ico"><Ic size={20} /></span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="t">{m.label}</div>
                     <div className="s">{d.placa || (d.cpf ? `CPF ••••${String(d.cpf).slice(-4)}` : "")} · {fmtDT(d.created_at)}</div>
                   </div>
-                  <ChevronRight size={18} style={{ color: "var(--faint)" }} />
+                  <ChevronRight size={16} style={{ color: "var(--faint)" }} />
                 </button>
               );
             })}
@@ -77,12 +76,12 @@ export default function Documentos() {
           <div className="sheet2" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
               <div style={{ fontWeight: 800, fontSize: 16 }}>{META[aberto.produto as GptProduto]?.label || "Documento"}</div>
-              <button className="icon-btn" onClick={() => setAberto(null)} aria-label="Fechar"><X size={18} /></button>
+              <button className="icon-btn" onClick={() => setAberto(null)} aria-label="Fechar"><X size={20} /></button>
             </div>
             {aberto.produto === "crlv" ? (
               aberto.dados?.arquivo
                 ? <DocViewer arquivo={{ ...(aberto.dados.arquivo as any), url: fileUrl || undefined }} filename={`CRLV-${aberto.placa || ""}`} />
-                : <a className="sbtn wa" style={{ width: "100%", justifyContent: "center" }} href={`https://wa.me/${WA}?text=${encodeURIComponent("Quero receber meu CRLV-e")}`} target="_blank" rel="noreferrer"><MessageCircle size={14} /> Receber o arquivo pelo Co-pilot</a>
+                : <a className="sbtn wa" style={{ width: "100%", justifyContent: "center" }} href={`https://wa.me/${WA}?text=${encodeURIComponent("Quero receber meu CRLV-e")}`} target="_blank" rel="noreferrer"><MessageCircle size={16} /> Receber o arquivo pelo Co-pilot</a>
             ) : aberto.produto === "raiox" ? (
               <>
                 {laudo

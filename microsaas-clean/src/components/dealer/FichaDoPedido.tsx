@@ -62,7 +62,7 @@ function ConversaFicha({ r, completa }: { r: BuybackRequest; completa: boolean }
           )}
           <Button size="sm" variant="outline" disabled={finalizar.isPending}
             onClick={() => finalizar.mutate({ id: r.id }, {
-              onSuccess: () => toast({ title: "Ficha finalizada ✅", description: "O pedido ficou completo com as fotos recebidas." }),
+              onSuccess: () => toast({ title: "Ficha finalizada", description: "O pedido ficou completo com as fotos recebidas." }),
               onError: (e: any) => toast({ title: "Não deu certo", description: String(e?.message || e), variant: "destructive" }),
             })}>
             {finalizar.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : `Finalizar ficha com ${guardadas.length === 1 ? "essa foto" : `essas ${guardadas.length} fotos`}`}
@@ -95,18 +95,18 @@ export function FichaDoPedido({ r }: { r: BuybackRequest }) {
   const fechado = r.status === "closed" || r.status === "declined";
 
   const copiar = () => navigator.clipboard?.writeText(anuncioRepasse(r))
-    .then(() => toast({ title: "Anúncio copiado ✅", description: "Cole no grupo de repasse e complete o valor." }))
-    .catch(() => toast({ title: "Não consegui copiar", variant: "destructive" }));
+    .then(() => toast({ title: "Anúncio copiado", description: "Cole no grupo de repasse e complete o valor." }))
+    .catch(() => toast({ title: "Não foi possível copiar", variant: "destructive" }));
   const cobrar = () => pedir.mutate({ id: r.id }, {
-    onSuccess: () => toast({ title: "Ficha pedida ✅", description: "Mensagem enviada. O status (entregue, lida ou falhou) aparece aqui no pedido: atualize a página em alguns segundos." }),
-    onError: (e: any) => toast({ title: "Não consegui pedir", description: e?.message === "whatsapp_falhou" ? "O WhatsApp não aceitou o envio. Tente de novo mais tarde." : String(e?.message || e), variant: "destructive" }),
+    onSuccess: () => toast({ title: "Ficha pedida", description: "Mensagem enviada. O status (entregue, lida ou falhou) aparece aqui no pedido: atualize a página em alguns segundos." }),
+    onError: (e: any) => toast({ title: "Não foi possível pedir", description: e?.message === "whatsapp_falhou" ? "O WhatsApp não aceitou o envio. Tente de novo mais tarde." : String(e?.message || e), variant: "destructive" }),
   });
 
   return (
     <div className="mt-2 space-y-2">
       <div className="flex items-center gap-2 flex-wrap text-xs">
         {completa
-          ? <Badge className="border-0 bg-green-500/15 text-green-700">Ficha completa ✅</Badge>
+          ? <Badge className="border-0 bg-green-500/15 text-green-700 gap-1"><Check className="w-3.5 h-3.5" /> Ficha completa</Badge>
           : f?.iniciada_em || f?.pedida_em
             ? <Badge className="border-0 bg-amber-500/15 text-amber-700">Ficha em andamento</Badge>
             : <Badge className="border-0 bg-muted text-muted-foreground">Sem ficha</Badge>}

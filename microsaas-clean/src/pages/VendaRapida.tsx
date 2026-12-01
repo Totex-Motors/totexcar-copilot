@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, CheckCircle2, Search, Car, Tag, ChevronLeft } from "lucide-react";
+import { Loader2, CheckCircle2, Search, Car, Tag, ChevronLeft, Lock, Check, X, AlertTriangle, Wrench } from "lucide-react";
 import { maskCpf, cpfValido } from "@/lib/cpf";
 import { textoOsCarro } from "@/components/oficina/comum";
 
@@ -55,7 +55,7 @@ export default function VendaRapida() {
 
   const carregar = async () => {
     try { setInfo(await chamar({ action: "venda_info", t: token })); }
-    catch (e: any) { setErro(ERROS[e?.message] || "Não consegui abrir agora. Confira a internet e tente de novo."); }
+    catch (e: any) { setErro(ERROS[e?.message] || "Não foi possível abrir agora. Confira a internet e tente de novo."); }
   };
   useEffect(() => { carregar(); }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -89,13 +89,13 @@ export default function VendaRapida() {
       setOk({ ...r, cliente: f.nome.trim().split(" ")[0], carro: fora ? f.carro.trim() : carro!.desc, semPrep: !fora && !carro?.preparacao, etiquetaDigitada: f.etiqueta.trim() });
       window.scrollTo(0, 0);
     } catch (e: any) {
-      setFalha(ERROS[e?.message] || `Não consegui registrar: ${e?.message || "erro"}. Tente de novo.`);
+      setFalha(ERROS[e?.message] || `Não foi possível registrar: ${e?.message || "erro"}. Tente de novo.`);
     } finally { setEnviando(false); }
   };
 
   if (erro) return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50">
-      <div className="text-center max-w-sm space-y-3"><p className="text-3xl">🔒</p><h1 className="text-lg font-semibold">{erro}</h1></div>
+      <div className="text-center max-w-sm space-y-3"><Lock className="w-8 h-8 mx-auto text-muted-foreground" aria-hidden="true" /><h1 className="text-lg font-semibold">{erro}</h1></div>
     </div>
   );
   if (!info) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-7 h-7 animate-spin text-primary" /></div>;
@@ -117,12 +117,12 @@ export default function VendaRapida() {
               <div className="flex items-center gap-2 text-green-700 font-bold text-lg"><CheckCircle2 className="w-6 h-6" /> Venda registrada</div>
               <p className="text-sm"><b>{ok.cliente}</b> · {ok.carro}</p>
               <ul className="text-sm space-y-1.5">
-                <li>{ok.welcome_sent ? "✅ O cliente recebeu a mensagem de boas-vindas no WhatsApp." : "⚠️ A mensagem de boas-vindas não saiu. Avise o gerente."}</li>
-                {ok.tag ? <li>✅ Etiqueta <b>{ok.tag.label}</b> vinculada a este cliente.</li>
-                  : ok.tag_error ? <li className="text-red-700">❌ Etiqueta {ok.etiquetaDigitada} não vinculada: {ERRO_ETIQUETA[ok.tag_error] || ok.tag_error}. Confira o número.</li>
-                  : <li className="text-amber-700">⚠️ Sem etiqueta informada. Vincule no painel antes da entrega.</li>}
-                {ok.revisado ? <li>🛠️ Troca de óleo da preparação ligada ao Co-pilot do cliente.</li>
-                  : ok.semPrep ? <li className="text-amber-700">⚠️ Este carro está sem troca de óleo registrada. Avise o gerente de manutenção antes da entrega.</li> : null}
+                <li>{ok.welcome_sent ? <><Check className="inline w-3.5 h-3.5 mr-1 align-text-bottom text-green-600" />O cliente recebeu a mensagem de boas-vindas no WhatsApp.</> : <><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom text-amber-600" />A mensagem de boas-vindas não saiu. Avise o gerente.</>}</li>
+                {ok.tag ? <li><Check className="inline w-3.5 h-3.5 mr-1 align-text-bottom text-green-600" />Etiqueta <b>{ok.tag.label}</b> vinculada a este cliente.</li>
+                  : ok.tag_error ? <li className="text-red-700"><X className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Etiqueta {ok.etiquetaDigitada} não vinculada: {ERRO_ETIQUETA[ok.tag_error] || ok.tag_error}. Confira o número.</li>
+                  : <li className="text-amber-700"><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Sem etiqueta informada. Vincule no painel antes da entrega.</li>}
+                {ok.revisado ? <li><Wrench className="inline w-3.5 h-3.5 mr-1 align-text-bottom text-green-600" />Troca de óleo da preparação ligada ao Co-pilot do cliente.</li>
+                  : ok.semPrep ? <li className="text-amber-700"><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Este carro está sem troca de óleo registrada. Avise o gerente de manutenção antes da entrega.</li> : null}
               </ul>
               <div className="rounded-lg bg-teal-50 border border-teal-200 p-3 text-sm">
                 <b>Agora, na entrega:</b> cole a etiqueta no para-brisa e peça pro cliente escanear. O Co-pilot faz o <b>checklist de entrega</b> com ele (foto do painel e “Tudo certo”). Só libere o carro depois do OK.
@@ -142,9 +142,9 @@ export default function VendaRapida() {
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium">{carro.desc}</div>
                       <div className="text-xs text-muted-foreground">{[carro.versao, carro.cor].filter(Boolean).join(" · ")}{carro.placa && <b className="ml-1.5 tracking-wider text-foreground">{carro.placa}</b>}</div>
-                      {carro.preparacao ? <div className="text-xs text-green-700 font-medium">🛠️ Revisado em {dataBR(carro.preparacao.data)} · {kmBR(carro.preparacao.km)}</div>
+                      {carro.preparacao ? <div className="text-xs text-green-700 font-medium"><Wrench className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Revisado em {dataBR(carro.preparacao.data)} · {kmBR(carro.preparacao.km)}</div>
                         : carro.os ? <div className="text-xs text-sky-700 font-medium">{textoOsCarro(carro.os)}. A revisão é antes da entrega: combine com o Lucas.</div>
-                        : <div className="text-xs text-amber-700 font-medium">⚠️ Sem revisão registrada. A revisão é antes da venda: avise o Lucas.</div>}
+                        : <div className="text-xs text-amber-700 font-medium"><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Sem revisão registrada. A revisão é antes da venda: avise o Lucas.</div>}
                     </div>
                     <Button size="sm" variant="ghost" onClick={() => { setCarro(null); set("placa", ""); }}><ChevronLeft className="w-4 h-4" /> Trocar</Button>
                   </div>
@@ -160,7 +160,7 @@ export default function VendaRapida() {
                           <span className="min-w-0">
                             <span className="block text-sm truncate">{c.desc}</span>
                             <span className="block text-[11.5px] text-muted-foreground truncate">{[c.versao, c.cor].filter(Boolean).join(" · ")}{c.placa && <b className="ml-1.5 tracking-wider text-foreground">{c.placa}</b>}</span>
-                            <span className={`block text-[11px] font-medium ${c.preparacao ? "text-green-700" : c.os ? "text-sky-700" : "text-amber-700"}`}>{c.preparacao ? "🛠️ Revisado" : c.os ? textoOsCarro(c.os) : "⚠️ Sem revisão registrada"}</span>
+                            <span className={`block text-[11px] font-medium ${c.preparacao ? "text-green-700" : c.os ? "text-sky-700" : "text-amber-700"}`}>{c.preparacao ? <><Wrench className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Revisado</> : c.os ? textoOsCarro(c.os) : <><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Sem revisão registrada</>}</span>
                           </span>
                         </button>
                       ))}

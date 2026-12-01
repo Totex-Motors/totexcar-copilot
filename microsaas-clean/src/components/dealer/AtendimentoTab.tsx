@@ -1,3 +1,4 @@
+import { HeroiCompacto } from "@/components/dealer/HeroiCompacto";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, Headset, Users, Trash2, Plus, Search, Send, MessageCircle, Clock, Star, CheckCircle2, Link2, Copy } from "lucide-react";
+import { Loader2, Headset, Users, Trash2, Plus, Search, Send, MessageCircle, Clock, Star, CheckCircle2, Link2, Copy, User, FileText, Lightbulb } from "lucide-react";
 import { usePosvenda, usePosvendaCasos, usePosvendaCaso, usePosvendaAcao, usePosvendaStats, usePosvendaOportunidades, usePosvendaRespostas, type PapelEquipe, type PosvendaCaso } from "@/hooks/useDealer";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -80,7 +81,7 @@ export function AtendimentoTab({ dealership }: { dealership?: string }) {
       onSuccess: (r: any) => { if (!r?.link) { toast({ title: "Não deu certo", description: r?.error || "", variant: "destructive" }); return; } setLinkDlg({ nome: r.nome, phone: r.phone, link: r.link, papel: r.papel }); if (trocar) toast({ title: "Link trocado", description: "O link anterior parou de funcionar." }); },
       onError: (e: any) => toast({ title: "Erro", description: String(e?.message || e), variant: "destructive" }),
     });
-  const copiar = (t: string) => { navigator.clipboard?.writeText(t).then(() => toast({ title: "Link copiado ✅" })).catch(() => toast({ title: "Copie o link manualmente", variant: "destructive" })); };
+  const copiar = (t: string) => { navigator.clipboard?.writeText(t).then(() => toast({ title: "Link copiado" })).catch(() => toast({ title: "Copie o link manualmente", variant: "destructive" })); };
 
   const resumoEscada = useMemo(() => {
     const g = (p: PapelEquipe) => equipe.filter((m) => m.ativo && m.papel === p).map((m) => m.nome.split(" ")[0]).join(", ");
@@ -94,12 +95,12 @@ export function AtendimentoTab({ dealership }: { dealership?: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card className="border-0 shadow-premium-md"><CardContent className="p-4"><div className="text-xs text-muted-foreground">Esperando alguém</div><div className="text-2xl font-bold text-amber-600">{filtro === "ativos" ? esperando : "—"}</div></CardContent></Card>
-        <Card className="border-0 shadow-premium-md"><CardContent className="p-4"><div className="text-xs text-muted-foreground">Em atendimento</div><div className="text-2xl font-bold text-green-600">{filtro === "ativos" ? ativos.length - esperando : "—"}</div></CardContent></Card>
-        <Card className="border-0 shadow-premium-md"><CardContent className="p-4"><div className="text-xs text-muted-foreground">Equipe ativa</div><div className="text-2xl font-bold">{equipe.filter((m) => m.ativo).length}</div></CardContent></Card>
-        <Card className="border-0 shadow-premium-md"><CardContent className="p-4"><div className="text-xs text-muted-foreground">Grupo da equipe</div><div className="text-sm font-semibold truncate mt-1">{cfg?.grupo_id ? (cfg.grupo_nome || "Configurado") : "Não configurado"}</div></CardContent></Card>
-      </div>
+      <HeroiCompacto id="heroi-atendimento" rotulo="Esperando alguém" textura="ondas"
+        numero={filtro === "ativos" ? esperando : "—"}
+        linha={<>Grupo da equipe: <strong>{cfg?.grupo_id ? (cfg.grupo_nome || "configurado") : "não configurado"}</strong></>}
+        numeros={[{ rotulo: "Em atendimento", valor: filtro === "ativos" ? ativos.length - esperando : "—" }, { rotulo: "Equipe ativa", valor: equipe.filter((m) => m.ativo).length }]}
+        tempo={{ rotulo: "Abertura do atendimento", rotuloDestaque: STATUS.aberto.label,
+          itens: casos.map((c) => ({ nome: `#${c.numero} · ${c.customer_name || fmtTel(c.customer_phone)}`, data: c.created_at, destaque: c.status === "aberto" })) }} />
 
       <Indicadores dealership={dealership} />
 
@@ -272,7 +273,7 @@ export function AtendimentoTab({ dealership }: { dealership?: string }) {
                   onSuccess: (r: any) => {
                     if (r?.ok === false || r?.error) { toast({ title: "Não deu certo", description: r?.error === "rode_o_sql_da_nina_no_grupo" ? "Falta rodar o SQL da Nina no grupo (peça ao suporte). O grupo de atendimento já funciona sem ele." : r?.error || "", variant: "destructive" }); return; }
                     const w = r?.nina_webhook;
-                    toast(w?.ok ? { title: "Nina ligada nos grupos ✅", description: "Chame no grupo: \"Nina, ...\"" } : { title: "Grupos salvos, mas a ligação com o WhatsApp falhou", description: w?.estado === "sem_canal" ? "O número do Canal não está configurado." : w?.detalhe || w?.estado || "", variant: "destructive" });
+                    toast(w?.ok ? { title: "Nina ligada nos grupos", description: "Chame no grupo: \"Nina, ...\"" } : { title: "Grupos salvos, mas a ligação com o WhatsApp falhou", description: w?.estado === "sem_canal" ? "O número do Canal não está configurado." : w?.detalhe || w?.estado || "", variant: "destructive" });
                     refresh();
                   },
                   onError: (e: any) => toast({ title: "Erro", description: String(e?.message || e), variant: "destructive" }),
@@ -349,7 +350,7 @@ function CasoDialog({ id, dealership, onClose, onEncerrar }: { id: string | null
               <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Conversa completa</div>
               {(data?.mensagens || []).map((m, i) => (
                 <div key={i} className={`rounded-md p-2 ${m.de === "cliente" ? "bg-sky-500/10 mr-6" : m.de === "agente" ? "bg-green-500/10 ml-6" : "bg-muted/40 text-muted-foreground text-xs"}`}>
-                  <div className="text-[11px] text-muted-foreground">{m.de === "cliente" ? "👤 " : m.de === "agente" ? "🧑‍💼 " : ""}{m.autor || m.de} · {new Date(m.created_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</div>
+                  <div className="text-[11px] text-muted-foreground">{m.de === "cliente" ? <User className="inline w-3.5 h-3.5 mr-1 align-text-bottom" /> : m.de === "agente" ? <Headset className="inline w-3.5 h-3.5 mr-1 align-text-bottom" /> : null}{m.autor || m.de} · {new Date(m.created_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</div>
                   <Midia tipo={m.midia_tipo} url={m.midia_url} />
                   {m.texto && <div className="whitespace-pre-wrap">{m.texto}</div>}
                   {!m.texto && !m.midia_url && m.midia_tipo && <div className="text-muted-foreground">({m.midia_tipo})</div>}
@@ -374,7 +375,7 @@ function Midia({ tipo, url }: { tipo: string | null; url: string | null }) {
   if (tipo === "image") return <a href={url} target="_blank" rel="noreferrer"><img src={url} alt="foto" className="mt-1 mb-1 max-h-60 rounded-md border" /></a>;
   if (tipo === "audio") return <audio controls src={url} className="mt-1 mb-1 w-full" />;
   if (tipo === "video") return <video controls src={url} className="mt-1 mb-1 max-h-72 w-full rounded-md" />;
-  return <a href={url} target="_blank" rel="noreferrer" className="inline-block mt-1 mb-1 text-primary underline">📄 Abrir arquivo</a>;
+  return <a href={url} target="_blank" rel="noreferrer" className="inline-block mt-1 mb-1 text-primary underline"><FileText className="inline w-4 h-4 mr-1 align-text-bottom" />Abrir arquivo</a>;
 }
 
 // INDICADORES — quanto a equipe demora pra assumir, quanto resolve no 1º degrau, nota e o que mais aparece
@@ -452,7 +453,7 @@ function Oportunidades({ dealership }: { dealership?: string }) {
   return (
     <Card className="border-0 shadow-premium-md">
       <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2">
-        <CardTitle className="text-base flex items-center gap-2">💡 Oportunidades do pós-venda</CardTitle>
+        <CardTitle className="text-base flex items-center gap-2"><Lightbulb className="w-4 h-4 text-primary" /> Oportunidades do pós-venda</CardTitle>
         <div className="flex gap-1">
           {(["abertas", "todas"] as const).map((f) => <Button key={f} size="sm" variant={filtro === f ? "default" : "outline"} className="h-8" onClick={() => setFiltro(f)}>{f === "abertas" ? "Abertas" : "Todas"}</Button>)}
         </div>

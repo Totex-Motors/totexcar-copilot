@@ -3,6 +3,9 @@ import { Award, Fuel, Gauge, TrendingUp, ShieldCheck, Loader2, Banknote, Flame, 
 import { useNavigate } from "react-router-dom";
 import { MgShell } from "@/components/mg/MgShell";
 import { supabase } from "@/integrations/supabase/client";
+import { HeroiCliente } from "@/components/cliente/HeroiCliente";
+import { PecaMontada, Vazio } from "@/components/cliente/Pecas";
+import { lapLinhaDoTempo } from "@/lapidacao/pecas";
 
 // Selo Totex — "seu histórico vale dinheiro". Exclusivo de clientes de loja parceira aderida.
 type Statement = {
@@ -15,20 +18,21 @@ type Statement = {
   ultimos_eventos: { o_que: string; pontos: number; data: string }[];
 };
 
-const TIER_META: Record<string, { label: string; grad: string }> = {
-  ouro: { label: "Ouro", grad: "linear-gradient(120deg,#F0B429,#C9781E)" },
-  prata: { label: "Prata", grad: "linear-gradient(120deg,#B8C2CC,#8A9994)" },
-  bronze: { label: "Bronze", grad: "linear-gradient(120deg,#E0954A,#B8621A)" },
-  none: { label: "Em construção", grad: "linear-gradient(120deg,#12857F,#0A5350)" },
+// cor de cada nível (uma cor cheia das cores de categoria da direção; sem degradê fora do bloco principal)
+const TIER_META: Record<string, { label: string; cor: string }> = {
+  ouro: { label: "Ouro", cor: "var(--cor-cat-1)" },
+  prata: { label: "Prata", cor: "var(--cor-texto-3)" },
+  bronze: { label: "Bronze", cor: "var(--cor-cat-3)" },
+  none: { label: "Em construção", cor: "var(--brand)" },
 };
 
 function Faq({ q, children }: { q: string; children: React.ReactNode }) {
   return (
     <details className="faq">
-      <summary style={{ display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", fontSize: 13.5, fontWeight: 700, padding: "12px 0", listStyle: "none" }}>
-        {q} <ChevronDown size={16} style={{ color: "var(--faint)", flex: "none" }} />
+      <summary style={{ display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", fontSize: 14, fontWeight: 600, padding: "12px 0", listStyle: "none" }}>
+        {q} <ChevronDown size={16} strokeWidth={1.75} style={{ color: "var(--faint)", flex: "none" }} />
       </summary>
-      <div style={{ fontSize: 12.5, color: "var(--muted)", paddingBottom: 12, display: "flex", flexDirection: "column", gap: 6, lineHeight: 1.5 }}>{children}</div>
+      <div style={{ fontSize: 13, color: "var(--muted)", paddingBottom: 12, display: "flex", flexDirection: "column", gap: 4, lineHeight: "20px" }}>{children}</div>
     </details>
   );
 }
@@ -51,12 +55,8 @@ export default function Selo() {
   if (!st?.elegivel) {
     return (
       <MgShell title="Selo Totex" back="/">
-        <div className="stack" style={{ textAlign: "center", padding: "40px 8px" }}>
-          <Award size={52} style={{ color: "var(--faint)", margin: "0 auto" }} />
-          <div style={{ fontWeight: 800, fontSize: 18 }}>Selo Totex</div>
-          <p style={{ fontSize: 13.5, color: "var(--muted)", lineHeight: 1.5 }}>
-            O Selo Totex é um <b style={{ color: "var(--ink)" }}>benefício exclusivo</b> para quem comprou o carro em uma loja parceira do ecossistema Totexmotors. Seus registros continuam valorizando o histórico do seu carro normalmente.
-          </p>
+        <div className="card">
+          <Vazio icone={Award} titulo="Selo Totex" texto={<>O Selo Totex é um <b style={{ color: "var(--ink)", fontWeight: 600 }}>benefício exclusivo</b> para quem comprou o carro em uma loja parceira do ecossistema Totexmotors. Seus registros continuam valorizando o histórico do seu carro normalmente.</>} />
         </div>
       </MgShell>
     );
@@ -69,62 +69,76 @@ export default function Selo() {
     <MgShell title="Selo Totex" back="/">
       <style>{`.mg .faq{border-top:1px solid var(--line)}.mg .faq summary::-webkit-details-marker{display:none}.mg .faq[open] summary svg{transform:rotate(180deg)}`}</style>
       <div className="stack">
-        <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 2px", lineHeight: 1.4 }}>
-          Seu histórico vale dinheiro: cada cupom, foto de hodômetro e revisão aumenta a garantia de recompra do seu carro na <b style={{ color: "var(--ink)" }}>{st.loja}</b>, que pode chegar a <b style={{ color: "var(--brand)" }}>até {st.programa?.teto_pct ?? 90}% da FIPE</b>.
+        {/* bloco principal: o Score de Cuidado, onde ele está entre os níveis e os últimos pontos no tempo */}
+        <HeroiCliente
+          id="heroi-selo"
+          textura="aneis"
+          rotulo="Score de Cuidado"
+          numero={st.score}
+          linha={<>Selo <strong>{tier.label}</strong> · {st.meses_ativos} {st.meses_ativos === 1 ? "mês ativo" : "meses ativos"}{st.delta_mes ? ` · ${st.delta_mes > 0 ? "+" : ""}${st.delta_mes} este mês` : ""}</>}
+          faixa={
+            <>
+              <div className="selo-trilho" role="img" aria-label="Score de Cuidado entre os níveis: Bronze 300, Prata 600, Ouro 850">
+                <div className="selo-trilho-barra"><span style={{ width: `${pct}%` }} /></div>
+                <div className="selo-trilho-niveis"><span style={{ left: `${(300 / 850) * 100}%` }}>Bronze 300</span><span style={{ left: `${(600 / 850) * 100}%` }}>Prata 600</span><span className="fim">Ouro 850</span></div>
+              </div>
+              {st.ultimos_eventos?.length > 0 && (
+                <PecaMontada
+                  desenhar={lapLinhaDoTempo}
+                  dados={{ itens: st.ultimos_eventos.map((e) => ({ nome: `${e.o_que} (${e.pontos > 0 ? "+" : ""}${e.pontos})`, data: e.data })), rotulo: "Últimos pontos" }}
+                  chave={st.ultimos_eventos.map((e) => `${e.data}:${e.pontos}`).join("|")}
+                />
+              )}
+            </>
+          }
+        />
+
+        <p style={{ fontSize: 12, color: "var(--muted)", margin: 0, lineHeight: "16px" }}>
+          Seu histórico vale dinheiro: cada cupom, foto de hodômetro e revisão aumenta a garantia de recompra do seu carro na <b style={{ color: "var(--ink)", fontWeight: 600 }}>{st.loja}</b>, que pode chegar a <b style={{ color: "var(--brand)", fontWeight: 600 }}>até {st.programa?.teto_pct ?? 90}% da FIPE</b>.
         </p>
 
-        {/* selo atual */}
-        <section className="card" style={{ overflow: "hidden" }}>
-          <div style={{ background: tier.grad, padding: 18, color: "#fff" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-              <div><div style={{ fontSize: 11, fontWeight: 700, opacity: .9, textTransform: "uppercase", letterSpacing: ".06em" }}>Seu selo</div><div style={{ fontSize: 28, fontWeight: 800, display: "flex", alignItems: "center", gap: 8 }}><Award size={26} /> {tier.label}</div></div>
-              <div style={{ textAlign: "right" }}><div style={{ fontSize: 11, opacity: .9 }}>Score de Cuidado</div><div className="mono" style={{ fontSize: 28, fontWeight: 800 }}>{st.score}</div><div style={{ fontSize: 10.5, opacity: .9 }}>{st.meses_ativos} {st.meses_ativos === 1 ? "mês ativo" : "meses ativos"}{st.delta_mes ? ` · ${st.delta_mes > 0 ? "+" : ""}${st.delta_mes} este mês` : ""}</div></div>
+        {/* garantia do selo atual (ou o que falta para o próximo) e a avaliação */}
+        <section className="card pad">
+          {st.faixa_garantida ? (
+            <div style={{ display: "flex", gap: 12 }}>
+              <span className="alert-ico" style={{ background: "var(--brand-soft)", color: "var(--brand)" }}><Banknote size={20} strokeWidth={1.75} /></span>
+              <div><div style={{ fontWeight: 600, fontSize: 14, lineHeight: "20px" }}>Garantia mínima de {st.faixa_garantida.min_pct}% da FIPE na recompra{st.faixa_garantida.max_pct ? ` (até ${st.faixa_garantida.max_pct}%)` : ""}</div>
+                <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 4 }}>Válida na {st.loja}, confirmada na vistoria.{st.troca12m_ate ? ` Bônus: trocando até ${new Date(st.troca12m_ate + "T12:00:00").toLocaleDateString("pt-BR")}, garante o teto de 90%.` : ""}</div></div>
             </div>
-            <div style={{ marginTop: 14, height: 8, borderRadius: 999, background: "rgba(255,255,255,.25)", overflow: "hidden" }}><div style={{ height: "100%", background: "rgba(255,255,255,.9)", borderRadius: 999, width: `${pct}%` }} /></div>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, marginTop: 4, opacity: .9 }}><span>Bronze 300</span><span>Prata 600</span><span>Ouro 850</span></div>
-          </div>
-          <div style={{ padding: 15 }}>
-            {st.faixa_garantida ? (
-              <div style={{ display: "flex", gap: 12 }}>
-                <span className="alert-ico" style={{ background: "var(--brand-soft)", color: "var(--brand)" }}><Banknote size={20} /></span>
-                <div><div style={{ fontWeight: 700, fontSize: 14 }}>Garantia mínima de {st.faixa_garantida.min_pct}% da FIPE na recompra{st.faixa_garantida.max_pct ? ` (até ${st.faixa_garantida.max_pct}%)` : ""}</div>
-                  <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 2 }}>Válida na {st.loja}, confirmada na vistoria.{st.troca12m_ate ? ` Bônus: trocando até ${new Date(st.troca12m_ate + "T12:00:00").toLocaleDateString("pt-BR")}, garante o teto de 90%.` : ""}</div></div>
-              </div>
-            ) : st.proximo_selo ? (
-              <div style={{ display: "flex", gap: 12 }}>
-                <span className="alert-ico"><TrendingUp size={20} /></span>
-                <div><div style={{ fontWeight: 700, fontSize: 14 }}>Faltam {st.proximo_selo.faltam_pontos} pontos {st.proximo_selo.faltam_meses > 0 ? `e ${st.proximo_selo.faltam_meses} meses ` : ""}para o Selo {TIER_META[st.proximo_selo.tier]?.label}</div>
-                  <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 2 }}>Ele garante o mínimo de {st.proximo_selo.fipe_min_pct}% da FIPE na troca.</div></div>
-              </div>
-            ) : null}
-            <button className="btn-primary" style={{ marginTop: 14 }} onClick={() => navigate("/recompra")}><Banknote size={16} /> Avaliar meu carro agora</button>
-          </div>
+          ) : st.proximo_selo ? (
+            <div style={{ display: "flex", gap: 12 }}>
+              <span className="alert-ico"><TrendingUp size={20} strokeWidth={1.75} /></span>
+              <div><div style={{ fontWeight: 600, fontSize: 14, lineHeight: "20px" }}>Faltam {st.proximo_selo.faltam_pontos} pontos {st.proximo_selo.faltam_meses > 0 ? `e ${st.proximo_selo.faltam_meses} meses ` : ""}para o Selo {TIER_META[st.proximo_selo.tier]?.label}</div>
+                <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 4 }}>Ele garante o mínimo de {st.proximo_selo.fipe_min_pct}% da FIPE na troca.</div></div>
+            </div>
+          ) : null}
+          <button className="btn-primary" style={{ marginTop: 16 }} onClick={() => navigate("/recompra")}><Banknote size={16} strokeWidth={1.75} /> Avaliar meu carro agora</button>
         </section>
 
         {/* níveis */}
         <section className="card pad">
-          <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 10 }}>Os 3 níveis do Selo</div>
+          <h2 className="cartao-dado-titulo">Os 3 níveis do Selo</h2>
           <div className="stack" style={{ gap: 8 }}>
             {(st.programa?.niveis || []).map((n) => {
               const atual = n.tier === st.tier; const m = TIER_META[n.tier];
               return (
                 <div key={n.tier} style={{ display: "flex", justifyContent: "space-between", gap: 12, borderRadius: 12, border: `1px solid ${atual ? "var(--brand)" : "var(--line)"}`, background: atual ? "var(--brand-soft)" : "transparent", padding: 12 }}>
-                  <div style={{ display: "flex", gap: 10, minWidth: 0, alignItems: "center" }}>
-                    <span style={{ width: 30, height: 30, borderRadius: "50%", background: m?.grad, display: "grid", placeItems: "center", color: "#fff", flex: "none" }}><Award size={16} /></span>
-                    <div><div style={{ fontWeight: 700, fontSize: 13.5, display: "flex", alignItems: "center", gap: 6 }}>Selo {m?.label}{atual && <span className="tag new">seu nível</span>}</div><div style={{ fontSize: 11.5, color: "var(--muted)" }}>{n.pontos} pontos + {n.meses} meses ativos</div></div>
+                  <div style={{ display: "flex", gap: 12, minWidth: 0, alignItems: "center" }}>
+                    <span style={{ width: 32, height: 32, borderRadius: "50%", background: m?.cor, display: "grid", placeItems: "center", color: "#fff", flex: "none" }}><Award size={16} strokeWidth={1.75} /></span>
+                    <div><div style={{ fontWeight: 600, fontSize: 14, display: "flex", alignItems: "center", gap: 8 }}>Selo {m?.label}{atual && <span className="tag new">seu nível</span>}</div><div style={{ fontSize: 12, color: "var(--muted)" }}>{n.pontos} pontos + {n.meses} meses ativos</div></div>
                   </div>
-                  <div style={{ textAlign: "right", flex: "none" }}><div style={{ fontWeight: 800, color: "var(--brand)", fontSize: 13 }}>mín. {n.fipe_min_pct}%{n.fipe_max_pct ? ` a ${n.fipe_max_pct}%` : ""}</div><div style={{ fontSize: 10, color: "var(--muted)" }}>da FIPE na troca</div></div>
+                  <div style={{ textAlign: "right", flex: "none" }}><div style={{ fontWeight: 600, color: "var(--brand)", fontSize: 13 }}>mín. {n.fipe_min_pct}%{n.fipe_max_pct ? ` a ${n.fipe_max_pct}%` : ""}</div><div style={{ fontSize: 12, color: "var(--muted)" }}>da FIPE na troca</div></div>
                 </div>
               );
             })}
-            <p style={{ fontSize: 11.5, color: "var(--muted)", paddingTop: 2 }}>O selo Ouro tem o <b>Bônus Troca em 12 meses</b>: trocando em até 1 ano, a garantia vai ao teto de <b>{st.programa?.troca12m_pct ?? 90}% da FIPE</b>.</p>
+            <p style={{ fontSize: 12, color: "var(--muted)", paddingTop: 4 }}>O selo Ouro tem o <b>Bônus Troca em 12 meses</b>: trocando em até 1 ano, a garantia vai ao teto de <b>{st.programa?.troca12m_pct ?? 90}% da FIPE</b>.</p>
           </div>
         </section>
 
         {/* como pontuar */}
         <section className="card pad">
-          <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 10 }}>Como ganhar pontos</div>
-          <div className="stack" style={{ gap: 10, fontSize: 13 }}>
+          <h2 className="cartao-dado-titulo">Como ganhar pontos</h2>
+          <div className="stack" style={{ gap: 12, fontSize: 13 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}><Fuel size={16} style={{ color: "var(--brand)" }} /> Abastecimento com cupom + hodômetro <span className="tag ok">+10</span></div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}><Gauge size={16} style={{ color: "var(--brand)" }} /> Hodômetro atualizado no mês <span className="tag ok">+10</span></div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}><Flame size={16} style={{ color: "var(--brand)" }} /> 3 meses seguidos registrando <span className="tag ok">+50</span></div>
@@ -134,13 +148,13 @@ export default function Selo() {
 
         {/* extrato */}
         <section className="card pad">
-          <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 10 }}>Últimos pontos</div>
+          <h2 className="cartao-dado-titulo">Últimos pontos</h2>
           {st.ultimos_eventos?.length ? (
             <div className="stack" style={{ gap: 8 }}>
               {st.ultimos_eventos.map((e, i) => (
                 <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13, borderBottom: i < st.ultimos_eventos.length - 1 ? "1px solid var(--line)" : "none", paddingBottom: 8 }}>
                   <span>{e.o_que}</span>
-                  <span style={{ display: "flex", alignItems: "center", gap: 10 }}><span style={{ fontSize: 11, color: "var(--muted)" }}>{new Date(e.data + "T12:00:00").toLocaleDateString("pt-BR")}</span><span className={`tag ${e.pontos >= 0 ? "ok" : "due"}`}>{e.pontos > 0 ? `+${e.pontos}` : e.pontos}</span></span>
+                  <span style={{ display: "flex", alignItems: "center", gap: 8, flex: "none" }}><span style={{ fontSize: 12, color: "var(--muted)" }}>{new Date(e.data + "T12:00:00").toLocaleDateString("pt-BR")}</span><span className={`tag ${e.pontos >= 0 ? "ok" : "due"}`}>{e.pontos > 0 ? `+${e.pontos}` : e.pontos}</span></span>
                 </div>
               ))}
             </div>
@@ -151,13 +165,13 @@ export default function Selo() {
 
         {/* regras */}
         <section className="card pad">
-          <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 4, display: "flex", alignItems: "center", gap: 7 }}><HelpCircle size={16} style={{ color: "var(--brand)" }} /> Como funciona e as regras</div>
+          <h2 className="cartao-dado-titulo" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}><HelpCircle size={16} strokeWidth={1.75} style={{ color: "var(--brand)" }} /> Como funciona e as regras</h2>
           <Faq q="Como os pontos funcionam">
             <p>• Abastecimento com <b>foto do cupom + hodômetro</b> vale +10 (só um, +5). Limite de 40 pts/mês.</p>
             <p>• Conta <b>1 abastecimento a cada 48h</b> (motorista de app: 24h).</p>
             <p>• <b>Hodômetro atualizado</b> vale +10, 1x por mês.</p>
             <p>• <b>Constância paga</b>: 3 meses seguidos com 4+ registros = +50.</p>
-            <p>• Cupom com mais de <b>7 dias</b> vale metade (registre no dia!).</p>
+            <p>• Cupom com mais de <b>7 dias</b> vale metade (registre no dia).</p>
           </Faq>
           <Faq q="O Selo é um compromisso vivo">
             <p>• Cada selo exige <b>meses de histórico ativo</b>: Bronze 3, Prata 6, Ouro 12.</p>

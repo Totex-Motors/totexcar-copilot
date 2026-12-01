@@ -1,0 +1,89 @@
+/* graficos.css · estilo dos gráficos da direção B (o texto, a grade e a guia ficam no direcao.css, seção 8). */
+
+/* linha com brilho */
+.lap-grafico .lap-g-guia-max { stroke: color-mix(in oklch, var(--lap-serie) 55%, transparent); stroke-dasharray: 2 3; }
+.lap-grafico .lap-g-anel-max { fill: var(--lap-serie); opacity: .18; }
+.lap-grafico .lap-g-ponto-max { fill: var(--lap-branco); stroke: var(--lap-serie); stroke-width: 2; }
+.lap-grafico .lap-g-traco { stroke-dasharray: 2000; stroke-dashoffset: 0; animation: lap-traca 1.4s var(--lap-ease) .15s both; }
+.lap-grafico .lap-g-halo { animation: lap-surge 1.4s ease .5s both; }
+@keyframes lap-traca { from { stroke-dashoffset: 2000; } }
+
+/* colunas por categoria: tampa de 2 px na cor da categoria, corpo que some, valor em mono.
+   A caixa (.lap-colunas-caixa) mede a própria largura: com menos de 600 px (celular, coluna lateral de 1/3)
+   as colunas viram BARRAS DEITADAS (bolinha + nome à esquerda, barra, número à direita): os nomes nunca se atropelam. */
+.lap-colunas-caixa { container: lap-colunas / inline-size; min-width: 0; }
+.lap-colunas {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(var(--lap-n), minmax(0, 1fr)); gap: var(--espaco-3);
+}
+.lap-coluna { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: var(--espaco-3); min-height: var(--lap-coluna-altura, 200px); min-width: 0; }
+.lap-coluna-trilho { position: relative; display: block; min-width: 0; }
+.lap-coluna-barra {
+  position: absolute; left: 50%; bottom: 0; width: min(56px, 72%); translate: -50% 0;
+  height: calc(var(--p) * (100% - 28px));
+  border-radius: 8px 8px 4px 4px;
+  background: linear-gradient(180deg,
+    light-dark(color-mix(in oklch, var(--cor-cat) 26%, transparent), color-mix(in oklch, var(--cor-cat) 36%, transparent)),
+    color-mix(in oklch, var(--cor-cat) 3%, transparent) 94%);
+  box-shadow: inset 0 2px 0 var(--cor-cat), inset 0 0 0 1px color-mix(in oklch, var(--cor-cat) 26%, transparent);
+  transform-origin: bottom;
+  animation: lap-cresce .9s var(--lap-ease) both; animation-delay: calc(var(--i, 0) * 60ms);
+}
+/* brilho da tampa: SÓ no escuro (no claro, um halo colorido vira mancha) */
+.lap-coluna-barra::before {
+  content: ""; position: absolute; left: -10%; right: -10%; top: -9px; height: 18px; border-radius: 50%;
+  background: light-dark(transparent, var(--cor-cat));
+  filter: blur(12px); opacity: .6;
+}
+.lap-coluna-valor {
+  position: absolute; left: 0; right: 0; bottom: calc(var(--p) * (100% - 28px) + var(--espaco-2));
+  font: var(--peso-medio) var(--texto-xs)/var(--linha-xs) var(--fonte-mono); color: var(--cor-texto);
+  text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+/* nome embaixo: pode quebrar em duas linhas, nunca invade a coluna do lado */
+.lap-coluna-nome {
+  display: flex; align-items: center; justify-content: center; gap: var(--espaco-2); min-width: 0;
+  font-size: var(--texto-sm); line-height: var(--linha-sm); color: var(--cor-texto-2);
+  text-align: center; overflow-wrap: anywhere; hyphens: auto;
+}
+.lap-coluna-nome .lap-ponto { flex: none; }
+
+@container lap-colunas (max-width: 760px) {
+  .lap-coluna { --lap-coluna-altura: 176px; }
+  .lap-coluna-nome { flex-direction: column; gap: var(--espaco-1); font-size: var(--texto-xs); line-height: var(--linha-xs); }
+}
+@keyframes lap-cresce-x { from { transform: scaleX(0); } }
+@container lap-colunas (max-width: 600px) {
+  .lap-colunas { grid-template-columns: minmax(0, 1fr); gap: var(--espaco-3); }
+  .lap-coluna { grid-template-columns: minmax(0, 8.5em) minmax(0, 1fr); grid-template-rows: auto; align-items: center; gap: var(--espaco-3); min-height: 20px; }
+  .lap-coluna-nome { grid-column: 1; grid-row: 1; flex-direction: row; justify-content: flex-start; gap: var(--espaco-2);
+                     font-size: var(--texto-sm); line-height: var(--linha-sm); text-align: left; white-space: nowrap; overflow: hidden; }
+  .lap-coluna-nome > :last-child { overflow: hidden; text-overflow: ellipsis; }
+  .lap-coluna-trilho { grid-column: 2; grid-row: 1; height: 12px; }
+  /* a barra deixa à direita o espaço do maior valor (--lap-valor-ch, em caracteres da letra de máquina) */
+  .lap-coluna-trilho { font: var(--peso-medio) var(--texto-xs)/var(--linha-xs) var(--fonte-mono); }
+  .lap-coluna-barra {
+    --lap-valor-l: calc(var(--lap-valor-ch, 4) * 1ch + var(--espaco-2));
+    left: 0; top: 0; bottom: 0; translate: none; height: auto; width: max(4px, calc(var(--p) * (100% - var(--lap-valor-l))));
+    border-radius: 4px 6px 6px 4px; transform-origin: left; animation-name: lap-cresce-x;
+    background: linear-gradient(90deg, color-mix(in oklch, var(--cor-cat) 8%, transparent),
+      light-dark(color-mix(in oklch, var(--cor-cat) 30%, transparent), color-mix(in oklch, var(--cor-cat) 40%, transparent)));
+    box-shadow: inset -2px 0 0 var(--cor-cat), inset 0 0 0 1px color-mix(in oklch, var(--cor-cat) 26%, transparent);
+  }
+  .lap-coluna-barra::before { display: none; }
+  .lap-coluna-valor { left: calc(max(4px, var(--p) * (100% - var(--lap-valor-ch, 4) * 1ch - var(--espaco-2))) + var(--espaco-2)); right: auto; bottom: auto; top: 50%; translate: 0 -50%; text-align: left; }
+}
+
+/* mini-gráfico */
+.lap-mini { display: block; overflow: visible; }
+.lap-mini-traco { stroke: var(--lap-mini-cor); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.lap-mini-halo { fill: var(--lap-mini-cor); opacity: .2; }
+.lap-mini-ponto { fill: var(--lap-mini-cor); stroke: var(--cor-superficie); stroke-width: 1.5; }
+
+/* anel */
+.lap-anel { display: block; flex: none; }
+.lap-anel-trilho { fill: none; stroke: var(--lap-anel-trilho, color-mix(in oklch, var(--cor-texto-3) 25%, transparent)); }
+.lap-anel-feito { fill: none; stroke: var(--lap-anel-cor, var(--lap-serie)); stroke-linecap: round; }
+.lap-heroi .lap-anel { --lap-anel-trilho: oklch(1 0 0 / .18); --lap-anel-cor: var(--lap-branco); }
+
+@media (prefers-reduced-motion: reduce) { .lap-coluna-barra, .lap-g-traco, .lap-g-halo { animation: none !important; } }

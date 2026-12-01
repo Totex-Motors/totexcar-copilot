@@ -90,7 +90,7 @@ const Settings = () => {
           <div style={{ fontWeight: 800, fontSize: 14, display: "flex", alignItems: "center", gap: 6, color: "var(--brand-deep)" }}><Search size={16} /> Comece pela placa</div>
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
             {inp(car.placa, (v) => setCar((p) => ({ ...p, placa: v.toUpperCase() })), { placeholder: "ABC1D23", maxLength: 8, style: { textTransform: "uppercase", fontWeight: 700 }, onKeyDown: (e: any) => e.key === "Enter" && handleLookup() })}
-            <button className="sbtn brand" style={{ flex: "none" }} onClick={handleLookup} disabled={lookingUp}>{lookingUp ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />} Buscar</button>
+            <button className="sbtn brand" style={{ flex: "none" }} onClick={handleLookup} disabled={lookingUp}>{lookingUp ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />} Buscar</button>
           </div>
           <p style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 8 }}>Digite a placa e o sistema preenche marca, modelo, ano, cor, combustível, chassi e RENAVAM. Confira e ajuste.</p>
         </section>
@@ -154,12 +154,12 @@ const Settings = () => {
 
         {/* whatsapp */}
         <a className="copilot" href={`https://wa.me/${WA}?text=${encodeURIComponent("Oi! Quero registrar um gasto / atualizar o carro")}`} target="_blank" rel="noreferrer">
-          <span className="av"><MessageCircle size={22} /></span>
+          <span className="av"><MessageCircle size={20} /></span>
           <div><div className="t">Mais fácil pelo WhatsApp</div><div className="s">Mande a foto do documento ou do cupom com o km e os dados são atualizados.</div></div>
-          <span className="go"><ChevronRight size={18} /></span>
+          <span className="go"><ChevronRight size={16} /></span>
         </a>
 
-        <button className="btn-primary" onClick={handleSave} disabled={saving}><Save size={17} /> {saving ? "Salvando..." : "Salvar dados"}</button>
+        <button className="btn-primary" onClick={handleSave} disabled={saving}><Save size={16} /> {saving ? "Salvando..." : "Salvar dados"}</button>
         <p className="foot-note">Seus dados abastecem os avisos de vencimento, o custo do carro e o "quanto vale".</p>
 
         {/* sair da conta */}

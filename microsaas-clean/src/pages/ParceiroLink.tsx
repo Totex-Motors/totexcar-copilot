@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
-import { Loader2 } from "lucide-react";
+import { Loader2, Lock, FileText, Clock, Hourglass, Check, X, Car, AlertTriangle, Droplet, Filter } from "lucide-react";
 import { subirPdfAssinado, type OrdemServico } from "@/hooks/useDealer";
 import { STATUS_OS, msgErro, kmBR, quando, carroOS, servicosOS, oleoOS, filtrosOS, FotoInput, FotosOS, LinhaDoTempo, ScannerResumo, ComparacaoScanner, PdfScannerInput } from "@/components/oficina/comum";
 
@@ -47,7 +47,7 @@ export default function ParceiroLink() {
   if (isLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-7 h-7 animate-spin text-primary" /></div>;
   if (error || !data) return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50">
-      <div className="text-center max-w-sm space-y-3"><p className="text-3xl">🔒</p><h1 className="text-lg font-semibold">Este link não vale mais. Peça um novo à loja.</h1></div>
+      <div className="text-center max-w-sm space-y-3"><Lock className="w-8 h-8 mx-auto text-muted-foreground" aria-hidden="true" /><h1 className="text-lg font-semibold">Este link não vale mais. Peça um novo à loja.</h1></div>
     </div>
   );
   const nomes = data.servicos;
@@ -65,7 +65,7 @@ export default function ParceiroLink() {
     if (!f.foto_painel) return toast({ title: "Tire a foto do painel", variant: "destructive" });
     if (oleo(o) && !f.foto_etiqueta) return toast({ title: "Tire a foto da etiqueta de troca de óleo", variant: "destructive" });
     if (outros(o) && f.servico_obs.trim().length < 5) return toast({ title: "Descreva o que foi feito", variant: "destructive" });
-    rodar({ action: "parceiro_concluir", id: o.id, ...f, km_servico: Number(f.km_servico), ...(servico.scanner ? { scanner_path: servico.scanner } : {}) }, "Serviço registrado ✅ A loja foi avisada.", () => setServico(null));
+    rodar({ action: "parceiro_concluir", id: o.id, ...f, km_servico: Number(f.km_servico), ...(servico.scanner ? { scanner_path: servico.scanner } : {}) }, "Serviço registrado. A loja foi avisada.", () => setServico(null));
   };
   const setF = (k: keyof Servico, v: any) => setServico((s) => (s ? { ...s, f: { ...s.f, [k]: v } } : s));
 
@@ -78,16 +78,16 @@ export default function ParceiroLink() {
             <div className="flex-1 min-w-0">
               <div className="font-semibold">OS #{o.numero} · {o.car_desc || "Carro"}{o.placa && <span className="ml-1.5 text-xs font-bold tracking-wider px-1.5 py-0.5 rounded border border-slate-400 bg-white align-middle">{o.placa}</span>}</div>
               <div className="text-sm text-muted-foreground">{servicosOS(o, nomes)}</div>
-              {o.pedido_obs && <div className="text-sm">📝 {o.pedido_obs}</div>}
+              {o.pedido_obs && <div className="text-sm"><FileText className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />{o.pedido_obs}</div>}
               <div className="text-xs text-muted-foreground">Saiu da loja {quando(o.enviada_em)}{o.km_saida ? ` com ${kmBR(o.km_saida)}` : ""}</div>
-              {o.atrasada && <div className="text-xs font-medium text-red-700">⏰ Passou do prazo de 1 dia</div>}
+              {o.atrasada && <div className="text-xs font-medium text-red-700"><Clock className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Passou do prazo de 1 dia</div>}
             </div>
             <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${STATUS_OS[o.status].cls}`}>{STATUS_OS[o.status].label}</span>
           </div>
           {o.scanner_entrada && o.status !== "devolvida" && <ScannerResumo l={o.scanner_entrada} titulo={o.scanner_entrada.n_falhas ? "Scanner da loja: falhas pra corrigir" : "Scanner da loja"} compacto />}
           {o.extra_status && (
             <div className={`rounded p-2 text-sm ${o.extra_status === "pendente" ? "bg-amber-50 text-amber-900" : o.extra_status === "aprovado" ? "bg-green-50 text-green-900" : "bg-red-50 text-red-900"}`}>
-              {o.extra_status === "pendente" ? "⏳ Extra aguardando aprovação da loja: " : o.extra_status === "aprovado" ? "✅ Extra APROVADO: " : "❌ Extra RECUSADO (não fazer): "}{o.extra_descricao}
+              {o.extra_status === "pendente" ? <><Hourglass className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Extra aguardando aprovação da loja:{" "}</> : o.extra_status === "aprovado" ? <><Check className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Extra APROVADO:{" "}</> : <><X className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Extra RECUSADO (não fazer):{" "}</>}{o.extra_descricao}
             </div>
           )}
           {children(o)}
@@ -104,26 +104,26 @@ export default function ParceiroLink() {
           <h1 className="text-xl font-extrabold mt-0.5">{data.oficina.nome}</h1>
           <div className="flex items-center justify-between gap-2">
             {data.oficina.responsavel ? <div className="text-sm text-blue-100">Olá, <b className="text-white">{data.oficina.responsavel}</b></div> : <span />}
-            <a href="/guias/guia-oficina-parceira.pdf" target="_blank" rel="noreferrer" className="text-xs font-semibold text-white border border-white/40 rounded-full px-3 py-1">📄 Como funciona</a>
+            <a href="/guias/guia-oficina-parceira.pdf" target="_blank" rel="noreferrer" className="text-xs font-semibold text-white border border-white/40 rounded-full px-3 py-1"><FileText className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Como funciona</a>
           </div>
         </div>
       </header>
       <main className="max-w-3xl mx-auto px-3 sm:px-4 pt-4 space-y-5">
         <Bloco titulo="Chegando" itens={chegando} vazio="Nenhum carro a caminho.">
-          {(o) => <Button className="w-full" onClick={() => setReceber({ o, km: "", foto: null })}>📥 Recebi o carro</Button>}
+          {(o) => <Button className="w-full" onClick={() => setReceber({ o, km: "", foto: null })}><Car /> Recebi o carro</Button>}
         </Bloco>
         <Bloco titulo="Na oficina" itens={naOficina} vazio="Nenhum carro na oficina agora.">
           {(o) => (
             <div className="grid grid-cols-1 gap-2">
-              <Button className="w-full bg-green-600 hover:bg-green-700" onClick={() => setServico({ o, f: servicoVazio(o) })}>✅ Registrar o serviço feito</Button>
-              {o.extra_status !== "pendente" && <Button variant="outline" className="w-full" onClick={() => setExtra({ o, desc: "", valor: "", foto: null })}>⚠️ Encontrei algo além do pedido</Button>}
+              <Button className="w-full bg-green-600 hover:bg-green-700" onClick={() => setServico({ o, f: servicoVazio(o) })}><Check /> Registrar o serviço feito</Button>
+              {o.extra_status !== "pendente" && <Button variant="outline" className="w-full" onClick={() => setExtra({ o, desc: "", valor: "", foto: null })}><AlertTriangle /> Encontrei algo além do pedido</Button>}
             </div>
           )}
         </Bloco>
         <Bloco titulo="Serviços feitos" itens={feitas.slice(0, 20)} vazio="Nenhum serviço registrado ainda.">
           {(o) => (
             <div className="text-sm space-y-1">
-              {oleoOS(o) && <div>🛢️ {oleoOS(o)}{filtrosOS(o) ? ` · filtros: ${filtrosOS(o)}` : ""}</div>}
+              {oleoOS(o) && <div><Droplet className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />{oleoOS(o)}{filtrosOS(o) ? ` · filtros: ${filtrosOS(o)}` : ""}</div>}
               <div className="text-xs text-muted-foreground">Registrado {quando(o.concluida_em)} · {kmBR(o.km_servico)}</div>
               <Button size="sm" variant="link" className="h-auto p-0" onClick={() => setVer(o)}>Ver detalhes</Button>
             </div>
@@ -139,7 +139,7 @@ export default function ParceiroLink() {
               <p className="text-sm">OS #{receber.o.numero} · {receber.o.car_desc || "Carro"}</p>
               {receber.o.placa && (
                 <div className="rounded-lg border-2 border-slate-800 bg-white text-center py-2">
-                  <div className="text-[10px] font-bold tracking-widest text-slate-500">CONFIRA A PLACA DO CARRO</div>
+                  <div className="text-[10px] font-bold tracking-widest text-slate-500">Confira a placa do carro</div>
                   <div className="text-2xl font-extrabold tracking-[0.25em] text-slate-900">{receber.o.placa}</div>
                 </div>
               )}
@@ -148,7 +148,7 @@ export default function ParceiroLink() {
               <Button className="w-full" disabled={acao.isPending} onClick={() => {
                 if (!(Number(receber.km) > 0)) return toast({ title: "Informe o km", variant: "destructive" });
                 if (!receber.foto) return toast({ title: "Tire a foto do painel", variant: "destructive" });
-                rodar({ action: "parceiro_receber", id: receber.o.id, km_chegada: Number(receber.km), foto_chegada: receber.foto }, "Chegada confirmada ✅", () => setReceber(null));
+                rodar({ action: "parceiro_receber", id: receber.o.id, km_chegada: Number(receber.km), foto_chegada: receber.foto }, "Chegada confirmada", () => setReceber(null));
               }}>{acao.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Confirmar chegada"}</Button>
             </div>
           )}
@@ -203,7 +203,7 @@ export default function ParceiroLink() {
               <Button className="w-full" disabled={acao.isPending} onClick={() => {
                 if (extra.desc.trim().length < 5) return toast({ title: "Descreva o que encontrou", variant: "destructive" });
                 if (!extra.foto) return toast({ title: "Tire a foto", variant: "destructive" });
-                rodar({ action: "parceiro_extra", id: extra.o.id, extra_descricao: extra.desc, extra_valor: extra.valor, extra_foto: extra.foto }, "Enviado pra aprovação da loja ✅", () => setExtra(null));
+                rodar({ action: "parceiro_extra", id: extra.o.id, extra_descricao: extra.desc, extra_valor: extra.valor, extra_foto: extra.foto }, "Enviado pra aprovação da loja", () => setExtra(null));
               }}>{acao.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Pedir aprovação"}</Button>
             </div>
           )}
@@ -216,9 +216,9 @@ export default function ParceiroLink() {
           {ver && (
             <div className="space-y-3 text-sm">
               <LinhaDoTempo o={ver} />
-              {oleoOS(ver) && <div>🛢️ {oleoOS(ver)}</div>}
-              {filtrosOS(ver) && <div>🧰 Filtros: {filtrosOS(ver)}</div>}
-              {ver.servico_obs && <div>📝 {ver.servico_obs}</div>}
+              {oleoOS(ver) && <div><Droplet className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />{oleoOS(ver)}</div>}
+              {filtrosOS(ver) && <div><Filter className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Filtros: {filtrosOS(ver)}</div>}
+              {ver.servico_obs && <div><FileText className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />{ver.servico_obs}</div>}
               {ver.scanner_entrada && <ScannerResumo l={ver.scanner_entrada} titulo="Scanner de entrada" />}
               {ver.scanner_saida && <ScannerResumo l={ver.scanner_saida} titulo="Scanner depois do reparo" />}
               {ver.scanner_comparacao && <ComparacaoScanner c={ver.scanner_comparacao} />}

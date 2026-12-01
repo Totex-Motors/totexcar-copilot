@@ -51,7 +51,7 @@ export function PedagiosFreeFlow({ userId }: { userId?: string | null }) {
                     {p.data_passagem ? ` · passou em ${fmt(p.data_passagem)}` : ""}
                   </div>
                 </div>
-                <button className="sbtn" style={{ flex: "none" }} onClick={() => marcarPago(p.id)}><CheckCircle2 size={14} /> Já paguei</button>
+                <button className="sbtn" style={{ flex: "none" }} onClick={() => marcarPago(p.id)}><CheckCircle2 size={16} /> Já paguei</button>
               </div>
             );
           })}
@@ -64,12 +64,12 @@ export function PedagiosFreeFlow({ userId }: { userId?: string | null }) {
         </p>
       )}
       <a className="copilot" href={WA_LINK} target="_blank" rel="noreferrer">
-        <span className="av"><MessageCircle size={22} /></span>
+        <span className="av"><MessageCircle size={20} /></span>
         <div>
           <div className="t">Passou por pedágio sem cancela?</div>
           <div className="s">Mande a cobrança (foto ou print) ou diga onde passou. O vencimento fica guardado e você recebe lembretes até pagar.</div>
         </div>
-        <span className="go"><ChevronRight size={18} /></span>
+        <span className="go"><ChevronRight size={16} /></span>
       </a>
     </div>
   );

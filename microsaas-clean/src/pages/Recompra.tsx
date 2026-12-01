@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { Banknote, Car, TrendingUp, Loader2, CheckCircle2, Info } from "lucide-react";
 import { MgShell } from "@/components/mg/MgShell";
+import { Vazio } from "@/components/cliente/Pecas";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
 import {
@@ -90,7 +91,7 @@ export default function Recompra() {
           <section className="card pad" style={{ background: "var(--brand-soft)", borderColor: "transparent" }}>
             <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 12, display: "flex", alignItems: "center", gap: 7 }}><TrendingUp size={16} style={{ color: "var(--brand)" }} /> Sua oferta de recompra</div>
             {lp ? (
-              <div style={{ padding: "24px 0", textAlign: "center" }}><Loader2 size={22} className="animate-spin" style={{ color: "var(--brand)" }} /></div>
+              <div style={{ padding: "24px 0", textAlign: "center" }}><Loader2 size={20} className="animate-spin" style={{ color: "var(--brand)" }} /></div>
             ) : price ? (
               <>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
@@ -128,9 +129,8 @@ export default function Recompra() {
               })}
             </section>
           ) : (
-            <div className="card pad" style={{ textAlign: "center" }}>
-              <CheckCircle2 size={30} style={{ opacity: .4, margin: "4px auto", color: "var(--brand)" }} />
-              <div style={{ fontSize: 13, color: "var(--muted)" }}>Você ainda não pediu nenhuma recompra.</div>
+            <div className="card">
+              <Vazio icone={CheckCircle2} titulo="Você ainda não pediu nenhuma recompra." />
             </div>
           )}
         </div>

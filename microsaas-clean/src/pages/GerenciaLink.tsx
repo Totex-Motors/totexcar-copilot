@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader2, Trophy, ShoppingBag, Headset, Lightbulb } from "lucide-react";
+import { Loader2, Trophy, ShoppingBag, Headset, Lightbulb, Check, X } from "lucide-react";
 import { setLinkToken, usePosvendaCasos, usePosvendaStats, usePosvendaOportunidades, useEntregas } from "@/hooks/useDealer";
 import { LinkShell } from "@/components/link/LinkShell";
 import { EntregasChecklist } from "@/components/dealer/EntregasChecklist";
@@ -61,7 +61,7 @@ function Painel({ token }: { token: string }) {
         <Kpi label="Vendas" value={String(vendas.length)} />
         <Kpi label="Processo cumprido" value={media == null ? "—" : `${media}%`} accent={media == null ? "" : media >= 90 ? "text-green-600" : media >= 70 ? "text-amber-600" : "text-red-600"} />
         <Kpi label="Entregas conferidas" value={`${ent?.resumo?.ok || 0}`} hint={`${ent?.resumo?.problema || 0} com problema`} />
-        <Kpi label="Nota dos clientes" value={stats?.nota_media != null ? `${stats.nota_media.toFixed(1)} ⭐` : "—"} hint={stats?.min_ate_assumir != null ? `assumem em ${stats.min_ate_assumir} min` : undefined} />
+        <Kpi label="Nota dos clientes" value={stats?.nota_media != null ? stats.nota_media.toFixed(1) : "—"} hint={stats?.min_ate_assumir != null ? `assumem em ${stats.min_ate_assumir} min` : undefined} />
       </div>
 
       <Card className="border-0 shadow-md">
@@ -93,7 +93,7 @@ function Painel({ token }: { token: string }) {
                   </div>
                   <div className="flex flex-wrap gap-1 mt-1.5">
                     {ETAPAS.map(([k, label]) => (
-                      <span key={k} className={`text-[10.5px] px-1.5 py-0.5 rounded ${v.etapas[k] ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>{v.etapas[k] ? "✓" : "✗"} {label}</span>
+                      <span key={k} className={`text-[10.5px] px-1.5 py-0.5 rounded ${v.etapas[k] ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>{v.etapas[k] ? <Check className="inline w-3.5 h-3.5 mr-0.5 align-text-bottom" aria-label="feito" /> : <X className="inline w-3.5 h-3.5 mr-0.5 align-text-bottom" aria-label="falta" />}{label}</span>
                     ))}
                   </div>
                 </div>
@@ -107,7 +107,7 @@ function Painel({ token }: { token: string }) {
       <Card className="border-0 shadow-md">
         <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><Headset className="w-4 h-4 text-primary" /> Atendimentos em andamento ({casos.length})</CardTitle></CardHeader>
         <CardContent>
-          {!casos.length ? <p className="text-sm text-muted-foreground">Nenhum cliente esperando agora. 👏</p> : (
+          {!casos.length ? <p className="text-sm text-muted-foreground">Nenhum cliente esperando agora.</p> : (
             <div className="divide-y">
               {casos.map((c) => (
                 <div key={c.id} className="py-2 text-sm flex items-start gap-2">
@@ -142,9 +142,7 @@ function Painel({ token }: { token: string }) {
         </CardContent>
       </Card>
 
-      <ScannerEntrada modo="leitura" />
-
-      <OrdensServico modo="leitura" />
+      <OrdensServico modo="leitura" depoisDoBloco={<ScannerEntrada modo="leitura" />} />
 
       <TrocasClientes />
     </>

@@ -77,21 +77,21 @@ export default function Crlv() {
         <section className="hero" style={{ background: "linear-gradient(150deg,#0C6E6A,#0A5350)" }}>
           <div className="eyebrow">Documento do veículo</div>
           <div style={{ fontSize: 22, fontWeight: 800, marginTop: 8 }}>{v.placa || "—"}</div>
-          <span className="trend" style={{ marginTop: 8 }}><FileText size={13} /> {carro || "Cadastre seu carro"}</span>
+          <span className="trend" style={{ marginTop: 8 }}><FileText size={16} /> {carro || "Cadastre seu carro"}</span>
         </section>
 
         {/* EMITIR CRLV-e na hora */}
         {res?.ok ? (
           <section className="card pad">
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-              <span className="badge-p" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><FileCheck2 size={12} /> CRLV-e emitido</span>
+              <span className="badge-p" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><FileCheck2 size={16} /> CRLV-e emitido</span>
               {res.cached && <span className="tag mut">recente</span>}
             </div>
             <div style={{ fontSize: 13.5, color: "var(--muted)", marginBottom: 12 }}>{[res.dados?.marcaModelo, res.dados?.anoModelo].filter(Boolean).join(" · ") || "Documento pronto"}</div>
             {res.dados?.arquivo ? (
               <DocViewer arquivo={{ ...(res.dados.arquivo as any), url: fileUrl || undefined }} filename={`CRLV-${placa}`} />
             ) : (
-              <a className="sbtn wa" style={{ width: "100%", justifyContent: "center" }} href={waCRLV} target="_blank" rel="noreferrer"><MessageCircle size={14} /> Receber o arquivo pelo Co-pilot</a>
+              <a className="sbtn wa" style={{ width: "100%", justifyContent: "center" }} href={waCRLV} target="_blank" rel="noreferrer"><MessageCircle size={16} /> Receber o arquivo pelo Co-pilot</a>
             )}
           </section>
         ) : res && !res.ok && res.needsPayment ? (
@@ -127,7 +127,7 @@ export default function Crlv() {
               </>
             )}
             <button className="btn-primary" onClick={emitir} disabled={busy || !uf}>
-              {busy ? <Loader2 size={17} className="animate-spin" /> : <FileCheck2 size={17} />}
+              {busy ? <Loader2 size={16} className="animate-spin" /> : <FileCheck2 size={16} />}
               {busy ? "Emitindo…" : uf ? `Emitir CRLV-e agora · R$ ${PRECO}` : "Escolha a UF pra emitir"}
             </button>
           </div>
@@ -145,14 +145,14 @@ export default function Crlv() {
 
         {/* alternativa oficial */}
         <a href="https://www.gov.br/pt-br/servicos/emitir-o-certificado-de-registro-e-licenciamento-de-veiculo-digital" target="_blank" rel="noreferrer">
-          <button className="sbtn" style={{ width: "100%", justifyContent: "center" }}><Download size={15} /> Ou baixar no gov.br <ExternalLink size={13} /></button>
+          <button className="sbtn" style={{ width: "100%", justifyContent: "center" }}><Download size={16} /> Ou baixar no gov.br <ExternalLink size={16} /></button>
         </a>
 
         {/* arquivozap */}
         <a className="card list-row" href={waArquivo} target="_blank" rel="noreferrer">
-          <span className="offer-ico"><FolderLock size={19} /></span>
+          <span className="offer-ico"><FolderLock size={20} /></span>
           <div style={{ flex: 1 }}><div className="t">Guardar no ArquivoZap</div><div className="s">Seu documento no cofre do WhatsApp, sempre à mão</div></div>
-          <ChevronRight size={20} style={{ color: "var(--faint)" }} />
+          <ChevronRight size={16} style={{ color: "var(--faint)" }} />
         </a>
 
         {/* histórico: CRLV-e já emitidos (clicável pra rever/baixar) */}
@@ -163,7 +163,7 @@ export default function Crlv() {
               {emitidos.map((l: any) => (
                 <button key={l.id} className="list-row" style={{ width: "100%", background: "none", border: "none", textAlign: "left", cursor: "pointer" }}
                   onClick={async () => { const r = await fetchConsultaById(l.id); if (r) { setRes(r); window.scrollTo({ top: 0, behavior: "smooth" }); } }}>
-                  <span className="offer-ico"><FileCheck2 size={18} /></span>
+                  <span className="offer-ico"><FileCheck2 size={20} /></span>
                   <div style={{ flex: 1 }}><div className="t">{l.placa}</div><div className="s">{new Date(l.created_at).toLocaleDateString("pt-BR")}</div></div>
                   <span className="tag ok" style={{ alignSelf: "center" }}>Baixar</span>
                 </button>

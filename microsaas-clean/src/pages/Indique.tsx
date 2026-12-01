@@ -1,9 +1,12 @@
 import { useMemo, useState, useEffect } from "react";
 import { Navigate } from "react-router-dom";
-import { Gift, Wallet, BadgeCheck, Hourglass, Share2, Copy, Store, Car, KeyRound, Save, ExternalLink } from "lucide-react";
+import { Gift, Share2, Copy, Store, Car, KeyRound, Save, ExternalLink } from "lucide-react";
 import { MgShell } from "@/components/mg/MgShell";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
+import { HeroiCliente, Reais } from "@/components/cliente/HeroiCliente";
+import { PecaMontada } from "@/components/cliente/Pecas";
+import { lapLinhaDoTempo } from "@/lapidacao/pecas";
 import {
   useMarketplaceFeed, useReferralEvents, useUpdatePixKey,
   carReferralLink, storeReferralLink, type MarketplaceCar,
@@ -69,56 +72,77 @@ export default function Indique() {
   return (
     <MgShell title="Indique e Ganhe" back="/">
       <div className="stack">
-        <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 2px", lineHeight: 1.4 }}>
-          Compartilhe os carros da {storeName}: <b style={{ color: "var(--ink)" }}>você ganha comissão em dinheiro</b> por venda e <b style={{ color: "var(--brand)" }}>seu amigo ganha {offer}</b>.
-        </p>
+        {/* bloco principal (quando já há indicações): o que há a receber, os números e cada indicação no tempo.
+            Sem indicações ainda, só o código, num cartão neutro (não há número para a vitrine). */}
+        {events && events.length > 0 ? (
+          <HeroiCliente
+            id="heroi-indique"
+            textura="ondas"
+            rotulo="A receber"
+            numero={<Reais valor={stats.aReceber} />}
+            numeros={[
+              { rotulo: "Vendas", valor: stats.vendas },
+              { rotulo: "Recebido", valor: brl(stats.pago) },
+              { rotulo: "Seu código", valor: code || "—" },
+            ]}
+            faixa={
+              <PecaMontada
+                desenhar={lapLinhaDoTempo}
+                dados={{
+                  itens: events.slice(0, 24).map((e) => ({ nome: `${e.car_title || e.dealership || "Indicação"} (${e.type === "sale" ? "Venda" : e.type === "lead" ? "Lead" : "Clique"})`, data: String(e.created_at).split("T")[0], destaque: e.type === "sale" && e.status !== "paid" })),
+                  rotulo: "Data da indicação", rotuloDestaque: "a receber",   // as 24 mais recentes (a lista já vem da mais nova para a mais antiga)
+                }}
+                chave={events.map((e) => `${e.id}:${e.status}`).join("|")}
+              />
+            }
+          />
+        ) : (
+          <div className="card pad">
+            <div className="eyebrow">Seu código</div>
+            <div className="mono" style={{ fontSize: 20, lineHeight: "24px", fontWeight: 600, marginTop: 4 }}>{code || "—"}</div>
+          </div>
+        )}
 
-        {/* KPIs */}
-        <div className="kpi">
-          <div className="box"><div className="l" style={{ display: "flex", alignItems: "center", gap: 5 }}><BadgeCheck size={12} /> Vendas</div><div className="v mono">{stats.vendas}</div></div>
-          <div className="box"><div className="l" style={{ display: "flex", alignItems: "center", gap: 5 }}><Hourglass size={12} /> A receber</div><div className="v mono" style={{ color: "var(--gain)" }}>{brl(stats.aReceber)}</div></div>
-        </div>
-        <div className="kpi">
-          <div className="box"><div className="l" style={{ display: "flex", alignItems: "center", gap: 5 }}><Wallet size={12} /> Recebido</div><div className="v mono" style={{ color: "var(--good)" }}>{brl(stats.pago)}</div></div>
-          <div className="box"><div className="l" style={{ display: "flex", alignItems: "center", gap: 5 }}><Share2 size={12} /> Seu código</div><div className="v mono" style={{ letterSpacing: ".08em" }}>{code || "—"}</div></div>
-        </div>
+        <p style={{ fontSize: 12, color: "var(--muted)", margin: 0, lineHeight: "16px" }}>
+          Compartilhe os carros da {storeName}: <b style={{ color: "var(--ink)", fontWeight: 600 }}>você ganha comissão em dinheiro</b> por venda e <b style={{ color: "var(--brand)", fontWeight: 600 }}>seu amigo ganha {offer}</b>.
+        </p>
 
         {/* indicar o Co-pilot */}
         <section className="card pad">
-          <div style={{ fontWeight: 700, fontSize: 14.5, display: "flex", alignItems: "center", gap: 7 }}><Gift size={18} style={{ color: "var(--brand)" }} /> Indique o Co-pilot e ganhe +30 dias</div>
-          <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "6px 0 12px", lineHeight: 1.4 }}>
-            Amigo se cadastra pelo seu link e registra o carro → depois de 7 dias de uso, <b style={{ color: "var(--ink)" }}>você ganha 30 dias grátis no seu plano</b> (até 12x/ano).
+          <h2 className="cartao-dado-titulo" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 0 }}><Gift size={20} strokeWidth={1.75} style={{ color: "var(--brand)", flex: "none" }} /> Indique o Co-pilot e ganhe +30 dias</h2>
+          <p style={{ fontSize: 12, color: "var(--muted)", margin: "8px 0 12px", lineHeight: "16px" }}>
+            Amigo se cadastra pelo seu link e registra o carro → depois de 7 dias de uso, <b style={{ color: "var(--ink)", fontWeight: 600 }}>você ganha 30 dias grátis no seu plano</b> (até 12x/ano).
           </p>
           <button className="btn-primary" disabled={!code} onClick={() => {
             const link = `${window.location.origin}/auth?tab=register&ref=${encodeURIComponent(code || "")}`;
             shareToFriend(link, "Estou usando o TotexCar Co-pilot pra cuidar do meu carro pelo WhatsApp (gastos, revisao, multas, FIPE). Cadastre-se pelo meu link:");
-          }}><Share2 size={16} /> Indicar pelo WhatsApp</button>
+          }}><Share2 size={16} strokeWidth={1.75} /> Indicar pelo WhatsApp</button>
         </section>
 
         {/* recebimento (PIX) + indicar a loja */}
         <section className="card pad">
-          <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 10, display: "flex", alignItems: "center", gap: 7 }}><KeyRound size={16} style={{ color: "var(--brand)" }} /> Recebimento</div>
+          <h2 className="cartao-dado-titulo" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}><KeyRound size={20} strokeWidth={1.75} style={{ color: "var(--brand)", flex: "none" }} /> Recebimento</h2>
           <label className="lbl">Sua chave PIX (para receber as comissões)</label>
           <div style={{ display: "flex", gap: 8 }}>
             <input className="field" value={pix} onChange={(e) => setPix(e.target.value)} placeholder="CPF, e-mail, telefone ou aleatória" />
-            <button className="sbtn" style={{ flex: "none" }} disabled={updatePix.isPending || !userId} onClick={() => userId && updatePix.mutate({ userId, pixKey: pix.trim() }, {
+            <button className="sbtn so-icone" aria-label="Salvar chave PIX" style={{ flex: "none", minWidth: 46, minHeight: 46 }} disabled={updatePix.isPending || !userId} onClick={() => userId && updatePix.mutate({ userId, pixKey: pix.trim() }, {
               onSuccess: () => toast({ title: "Chave PIX salva" }),
               onError: (e: any) => toast({ title: "Erro", description: String(e?.message || e), variant: "destructive" }),
-            })}><Save size={15} /></button>
+            })}><Save size={16} strokeWidth={1.75} /></button>
           </div>
-          <p style={{ fontSize: 11, color: "var(--muted)", marginTop: 6 }}>A loja usa essa chave pra te pagar a comissão das vendas confirmadas.</p>
+          <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 8 }}>A loja usa essa chave pra te pagar a comissão das vendas confirmadas.</p>
           {feed?.dealership?.url && (
-            <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--line)" }}>
-              <label className="lbl" style={{ display: "flex", alignItems: "center", gap: 5 }}><Store size={14} /> Indicar a {storeName}</label>
-              <button className="btn-primary" onClick={shareStore}><Share2 size={16} /> Compartilhar a loja</button>
-              <p style={{ fontSize: 11, color: "var(--muted)", marginTop: 6 }}>Link da loja no marketplace com o seu código.</p>
+            <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--line)" }}>
+              <label className="lbl" style={{ display: "flex", alignItems: "center", gap: 8 }}><Store size={16} strokeWidth={1.75} /> Indicar a {storeName}</label>
+              <button className="btn-primary" onClick={shareStore}><Share2 size={16} strokeWidth={1.75} /> Compartilhar a loja</button>
+              <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 8 }}>Link da loja no marketplace com o seu código.</p>
             </div>
           )}
         </section>
 
         {/* histórico */}
         <div>
-          <div className="eyebrow" style={{ margin: "4px 2px 10px" }}>Minhas indicações ({events?.length || 0})</div>
+          <div className="eyebrow" style={{ margin: "4px 0 8px" }}>Minhas indicações ({events?.length || 0})</div>
           {events && events.length ? (
             <section className="card" style={{ maxHeight: 340, overflow: "auto" }}>
               {events.map((e) => (
@@ -128,8 +152,8 @@ export default function Indique() {
                     <div className="s">{e.type === "sale" ? "Venda" : e.type === "lead" ? "Lead" : "Clique"} · {new Date(e.created_at).toLocaleDateString("pt-BR")}</div>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flex: "none" }}>
-                    {e.type === "sale" && <span style={{ fontWeight: 700, fontSize: 13.5 }}>{brl(e.value)}</span>}
-                    {e.type === "sale" && (e.status === "paid" ? <span className="tag ok">pago</span> : <span className="tag due">a receber</span>)}
+                    {e.type === "sale" && <span style={{ fontWeight: 600, fontSize: 14 }}>{brl(e.value)}</span>}
+                    {e.type === "sale" && (e.status === "paid" ? <span className="tag mut">pago</span> : <span className="tag due">a receber</span>)}
                   </div>
                 </div>
               ))}
@@ -141,7 +165,7 @@ export default function Indique() {
 
         {/* feed de carros */}
         <div>
-          <div className="eyebrow" style={{ margin: "4px 2px 10px", display: "flex", alignItems: "center", gap: 6 }}><Car size={13} /> Carros da {storeName} pra indicar ({cars.length})</div>
+          <div className="eyebrow" style={{ margin: "4px 0 8px", display: "flex", alignItems: "center", gap: 8 }}><Car size={16} strokeWidth={1.75} /> Carros da {storeName} pra indicar ({cars.length})</div>
           {loadingFeed ? (
             <div className="card pad" style={{ textAlign: "center", color: "var(--muted)" }}>Carregando o estoque...</div>
           ) : cars.length ? (
@@ -171,16 +195,16 @@ function RefCarCard({ car, code, storeName, offer, onCopy }: { car: MarketplaceC
       <a href={mkLink} target="_blank" rel="noreferrer" style={{ width: 120, background: "var(--card-2)", flex: "none", display: "block" }}>
         {car.photo_url
           ? <img src={car.photo_url} alt={car.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />
-          : <div style={{ width: "100%", height: "100%", display: "grid", placeItems: "center" }}><Car size={30} style={{ color: "var(--faint)" }} /></div>}
+          : <div style={{ width: "100%", height: "100%", display: "grid", placeItems: "center" }}><Car size={20} strokeWidth={1.75} style={{ color: "var(--faint)" }} /></div>}
       </a>
-      <div style={{ padding: 12, display: "flex", flexDirection: "column", gap: 3, flex: 1, minWidth: 0 }}>
-        <div style={{ fontWeight: 700, fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{car.title}</div>
-        <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: "var(--brand)" }}>{preco}</div>
-        <div style={{ fontSize: 11, color: "var(--muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{[car.km != null ? `${Number(car.km).toLocaleString("pt-BR")} km` : null, car.color, car.fuel].filter(Boolean).join(" · ")}</div>
-        <div style={{ display: "flex", gap: 6, marginTop: "auto", paddingTop: 6 }}>
-          <button className="sbtn brand" style={{ flex: 1, justifyContent: "center" }} onClick={() => shareSmart(post, coLink)}><Share2 size={14} /> Indicar</button>
-          <button className="sbtn" onClick={() => onCopy(`${post} ${coLink}`)} aria-label="Copiar post"><Copy size={14} /></button>
-          <a href={mkLink} target="_blank" rel="noreferrer"><button className="sbtn" aria-label="Ver ficha"><ExternalLink size={14} /></button></a>
+      <div style={{ padding: 12, display: "flex", flexDirection: "column", gap: 4, flex: 1, minWidth: 0 }}>
+        <div style={{ fontWeight: 600, fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{car.title}</div>
+        <div className="mono" style={{ fontSize: 16, fontWeight: 600, color: "var(--brand)" }}>{preco}</div>
+        <div style={{ fontSize: 12, color: "var(--muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{[car.km != null ? `${Number(car.km).toLocaleString("pt-BR")} km` : null, car.color, car.fuel].filter(Boolean).join(" · ")}</div>
+        <div style={{ display: "flex", gap: 8, marginTop: "auto", paddingTop: 8 }}>
+          <button className="sbtn brand" style={{ flex: 1, justifyContent: "center" }} onClick={() => shareSmart(post, coLink)}><Share2 size={16} strokeWidth={1.75} /> Indicar</button>
+          <button className="sbtn so-icone" onClick={() => onCopy(`${post} ${coLink}`)} aria-label="Copiar post"><Copy size={16} strokeWidth={1.75} /></button>
+          <a href={mkLink} target="_blank" rel="noreferrer"><button className="sbtn so-icone" aria-label="Ver ficha"><ExternalLink size={16} strokeWidth={1.75} /></button></a>
         </div>
       </div>
     </div>

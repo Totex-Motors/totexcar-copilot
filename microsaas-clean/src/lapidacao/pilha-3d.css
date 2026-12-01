@@ -1,0 +1,70 @@
+/* pilha-3d.css · duas placas em camadas dentro do herói (precisa de cena-3d.css).
+   A de trás é a MARCA como material; a da frente muda com o tema:
+   porcelana no claro, grafite escovado no escuro.
+   Serve para: cartão de pagamento (financeiro, cobrança), cartão de sócio/plano,
+   crachá, ingresso, nota. O conteúdo da frente é do sistema (nome da marca, um
+   final de número decorativo, validade decorativa); NUNCA um valor que finja dado.
+   Tamanho: --lap-placa-l × --lap-placa-a (padrão 300 × 188, proporção de cartão). */
+
+.lap-placa {
+  position: absolute;
+  left: calc(var(--lap-placa-l, 300px) / -2); top: calc(var(--lap-placa-a, 188px) / -2);
+  width: var(--lap-placa-l, 300px); height: var(--lap-placa-a, 188px);
+  border-radius: var(--lap-raio-placa); transform-style: preserve-3d;
+  transform: var(--lap-pos);
+}
+
+/* placa de trás: a marca como material (degradê interno, luz no canto, fundo vizinho) */
+.lap-placa--marca {
+  --lap-pos: translate3d(40px, -30px, -64px) rotateZ(10deg);
+  background:
+    radial-gradient(80% 110% at 100% 0%, color-mix(in oklch, var(--lap-m-brilho) 60%, transparent), transparent 55%),
+    radial-gradient(120% 120% at 0% 100%, var(--lap-m-vizinho), transparent 62%),
+    linear-gradient(140deg, var(--lap-m-luz) 0%, var(--cor-marca) 40%, var(--lap-m-fundo) 72%, var(--lap-m-vizinho) 100%);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / .5),
+    inset 0 0 0 1px oklch(1 0 0 / .16),
+    0 30px 50px -18px var(--lap-m-sombra);
+}
+/* tarja (cartão) ou faixa (crachá): opcional */
+.lap-placa-tarja { position: absolute; left: 0; right: 0; top: 30px; height: 36px; background: linear-gradient(180deg, var(--lap-m-sombra), color-mix(in oklch, var(--lap-m-sombra) 80%, black)); opacity: .9; }
+
+/* placa da frente: porcelana (claro) ou grafite escovado (escuro), com a luz da marca na borda */
+.lap-placa--frente {
+  --lap-pos: translate3d(-14px, 18px, 34px) rotateZ(-5deg);
+  --lap-p-1: light-dark(oklch(from var(--cor-marca) .995 min(c, .004) h), oklch(from var(--cor-marca) .3 min(c, .025) h));
+  --lap-p-2: light-dark(oklch(from var(--cor-marca) .965 min(c, .012) h), oklch(from var(--cor-marca) .2 min(c, .018) h));
+  --lap-p-3: light-dark(oklch(from var(--cor-marca) .9 min(c, .028) h), oklch(from var(--cor-marca) .13 min(c, .012) h));
+  --lap-p-tinta:   light-dark(var(--lap-m-tinta), oklch(1 0 0 / .92));
+  --lap-p-tinta-2: light-dark(oklch(from var(--cor-marca) .42 min(c, .06) h), oklch(1 0 0 / .5));
+  --lap-p-escovado: light-dark(oklch(0 0 0 / .02), oklch(1 0 0 / .02));
+  --lap-p-brilho:   light-dark(oklch(1 0 0 / .95), oklch(1 0 0 / .11));
+  color: var(--lap-p-tinta);
+  background:
+    radial-gradient(110% 130% at 0% 0%, var(--lap-p-brilho), transparent 52%),
+    repeating-linear-gradient(97deg, var(--lap-p-escovado) 0 1px, transparent 1px 3px),
+    linear-gradient(150deg, var(--lap-p-1) 0%, var(--lap-p-2) 50%, var(--lap-p-3) 100%);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / .32),
+    inset 0 0 0 1px light-dark(oklch(0 0 0 / .05), oklch(1 0 0 / .08)),
+    inset -1px 0 0 color-mix(in oklch, var(--lap-m-brilho) 55%, transparent),
+    0 44px 60px -22px var(--lap-m-sombra),
+    0 14px 24px -10px color-mix(in oklch, var(--lap-m-sombra) 70%, transparent);
+}
+.lap-placa-nome { position: absolute; left: 24px; top: 20px; font-size: var(--texto-md); font-weight: var(--peso-medio); letter-spacing: -0.01em; }
+.lap-placa-simbolo { position: absolute; right: 20px; top: 18px; width: 26px; height: 26px; color: var(--cor-marca); }
+.lap-placa--frente .lap-placa-simbolo { color: light-dark(var(--cor-marca), oklch(1 0 0 / .85)); }
+.lap-placa-simbolo svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* chip metálico tingido pela marca */
+.lap-placa-chip {
+  position: absolute; left: 24px; top: 66px; width: 42px; height: 32px; border-radius: 7px;
+  background:
+    linear-gradient(90deg, transparent 31%, oklch(0 0 0 / .2) 31% 33%, transparent 33% 67%, oklch(0 0 0 / .2) 67% 69%, transparent 69%),
+    linear-gradient(0deg, transparent 47%, oklch(0 0 0 / .2) 47% 53%, transparent 53%),
+    linear-gradient(135deg, oklch(from var(--cor-marca) .96 min(c, .02) h) 0%, oklch(from var(--cor-marca) .78 min(c, .03) h) 38%, oklch(from var(--cor-marca) .93 min(c, .02) h) 56%, oklch(from var(--cor-marca) .6 min(c, .03) h) 100%);
+  box-shadow: inset 0 0 0 1px oklch(0 0 0 / .22), inset 0 1px 0 oklch(1 0 0 / .7);
+  transform: translateZ(1px);
+}
+.lap-placa-rodape { position: absolute; left: 24px; bottom: 24px; font: var(--peso-normal) var(--texto-base)/1 var(--fonte-mono); letter-spacing: .06em; }
+.lap-placa-rodape span { color: var(--lap-p-tinta-2); }
+.lap-placa-canto { position: absolute; right: 24px; bottom: 24px; font: var(--peso-normal) var(--texto-xs)/1 var(--fonte-mono); color: var(--lap-p-tinta-2); }

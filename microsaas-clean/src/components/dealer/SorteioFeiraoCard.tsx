@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Gift, Trophy, ExternalLink, CheckCircle2, Camera, Store, CalendarPlus, Zap, BarChart3, Plus, Trash2 } from "lucide-react";
+import { Loader2, Gift, Trophy, ExternalLink, CheckCircle2, Camera, Store, CalendarPlus, Zap, BarChart3, Plus, Trash2, BookOpen, History, Link2, ClipboardList, RotateCcw, Ruler, Users, Check, Tent, Smartphone, Tag, type LucideIcon } from "lucide-react";
 import { usePostsaleCreate, usePostsaleList, useDealerMe } from "@/hooks/useDealer";
 import { fotoComprimida } from "@/lib/foto";
 
@@ -81,11 +81,16 @@ const brindesDe = (bs?: string[] | null) => (bs || []).filter(ehBrinde).map((b) 
 const comBrindes = (bs: string[] | null | undefined, brindes: string) =>
   [...(bs || []).filter((b) => !ehBrinde(b)), ...brindes.split("\n").map((b) => b.trim()).filter(Boolean).slice(0, 8).map((b) => `🎁 ${b}`)];
 
-const TIPOS: Record<string, { rotulo: string; icone: string }> = {
-  feirao: { rotulo: "Feirão na loja", icone: "🎪" },
-  live: { rotulo: "Live no Instagram", icone: "📱" },
-  promocao: { rotulo: "Promoção", icone: "🏷️" },
+const TIPOS: Record<string, { rotulo: string; icone: LucideIcon }> = {
+  feirao: { rotulo: "Feirão na loja", icone: Tent },
+  live: { rotulo: "Live no Instagram", icone: Smartphone },
+  promocao: { rotulo: "Promoção", icone: Tag },
 };
+// ícone do tipo de ação, em linha com o texto
+function IconeTipo({ tipo }: { tipo?: string }) {
+  const Icone = TIPOS[tipo || "feirao"]?.icone;
+  return Icone ? <Icone className="inline w-3.5 h-3.5 mr-1 align-text-bottom" /> : null;
+}
 
 // Formulário flexível: cada campo definido à mão pelo lojista
 interface Campo { label: string; tipo: string; opcoes: string; obrigatorio: boolean; onde: "ambos" | "link" | "balcao" }
@@ -194,10 +199,10 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
         dealership: dealership || undefined,
       });
       toast({
-        title: `Prêmio ativado — ${g.nome.split(" ")[0]} 🏆`,
+        title: `Prêmio ativado: ${g.nome.split(" ")[0]}`,
         description: r?.welcome_sent
           ? "Conta premium de 1 ano criada e boas-vindas enviadas no WhatsApp."
-          : "Conta premium de 1 ano criada (WhatsApp não enviou — confira as credenciais).",
+          : "Conta premium de 1 ano criada (WhatsApp não enviou: confira as credenciais).",
       });
       refresh();
     } catch (e: any) {
@@ -232,8 +237,8 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
       headers: { ...HEADERS, "Content-Type": "application/json" },
       body: JSON.stringify({ beneficios: comBrindes(evento.beneficios, brindesEd) }),
     });
-    if (!r.ok) { toast({ title: "Não consegui salvar os brindes", variant: "destructive" }); return; }
-    toast({ title: "Brindes salvos 🎁", description: "O link do sorteio e o voucher já mostram." });
+    if (!r.ok) { toast({ title: "Não foi possível salvar os brindes", variant: "destructive" }); return; }
+    toast({ title: "Brindes salvos", description: "O link do sorteio e o voucher já mostram." });
     setBrindesEd(null);
     qc.invalidateQueries({ queryKey: ["feirao-eventos", slug] });
   };
@@ -268,7 +273,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
   const copiarLink = async () => {
     try {
       await navigator.clipboard.writeText(linkParticipar);
-      toast({ title: `Link do canal "${canalSlug}" copiado! 🔗`, description: "Cada canal com seu link — o relatório separa tudo." });
+      toast({ title: `Link do canal "${canalSlug}" copiado`, description: "Cada canal com seu link. O relatório separa tudo." });
     } catch {
       toast({ title: "Copie manualmente", description: linkParticipar });
     }
@@ -307,7 +312,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
         }),
       });
       if (!r.ok) throw new Error("Não foi possível criar a ação.");
-      toast({ title: "Nova ação criada! 🎪", description: "O app já mostra a nova ação — as anteriores ficam no Histórico deste card." });
+      toast({ title: "Nova ação criada", description: "O app já mostra a nova ação. As anteriores ficam no Histórico deste card." });
       setNovaAcao(false);
       setEventoSelId(null);
       setAcao({ titulo: "", premio: "", ganhadores: "1", quando: "", tipo: "feirao", beneficios: "", brindes: "" });
@@ -345,7 +350,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
         body: JSON.stringify({ id: slug, nome: lojaNome, automacao: autoCfg }),
       });
       if (!r.ok) throw new Error("Não foi possível salvar.");
-      toast({ title: "Automações salvas ⚡", description: "O robô roda todo dia às 11:00 e segue exatamente esta configuração." });
+      toast({ title: "Automações salvas", description: "O robô roda todo dia às 11:00 e segue exatamente esta configuração." });
       qc.invalidateQueries({ queryKey: ["feirao-loja", slug] });
     } catch (e: any) {
       toast({ title: "Erro ao salvar automações", description: String(e?.message || e), variant: "destructive" });
@@ -411,7 +416,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
         body: JSON.stringify({ id: slug, nome: lojaNome, foto_url: fotoUrl }),
       });
       if (!save.ok) throw new Error("Foto enviada, mas não foi possível salvar a configuração.");
-      toast({ title: "Arte atualizada! 📸", description: "O app do sorteio e o voucher já mostram a nova imagem (1080 × 1350)." });
+      toast({ title: "Arte atualizada", description: "O app do sorteio e o voucher já mostram a nova imagem (1080 × 1350)." });
       qc.invalidateQueries({ queryKey: ["feirao-loja", slug] });
     } catch (e: any) {
       toast({ title: "Não foi possível atualizar a arte", description: String(e?.message || e), variant: "destructive" });
@@ -442,7 +447,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
         const t = await save.text();
         throw new Error(/logo_url/.test(t) ? "Falta rodar o SQL do logo no banco do sorteio (coluna logo_url)." : "Logo enviado, mas não foi possível salvar a configuração.");
       }
-      toast({ title: "Logo atualizado! ✨", description: "O app do sorteio e o voucher já mostram o logo no lugar do nome." });
+      toast({ title: "Logo atualizado", description: "O app do sorteio e o voucher já mostram o logo no lugar do nome." });
       qc.invalidateQueries({ queryKey: ["feirao-loja", slug] });
     } catch (e: any) {
       toast({ title: "Não foi possível atualizar o logo", description: String(e?.message || e), variant: "destructive" });
@@ -463,10 +468,10 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
     <Card className="border-0 shadow-premium-md">
       <CardHeader className="pb-2">
         <CardTitle className="text-base flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2"><Trophy className="w-4 h-4 text-primary" /> Sorteio do Feirão — TotexCar Co-pilot</span>
+          <span className="flex items-center gap-2"><Trophy className="w-4 h-4 text-primary" /> Sorteio do Feirão: TotexCar Co-pilot</span>
           <span className="flex gap-2">
             <Button variant="ghost" size="sm" className="gap-1.5 h-8" asChild>
-              <a href={`${FEIRAO_APP_URL}/guia.html`} target="_blank" rel="noopener noreferrer">📖 Guia</a>
+              <a href={`${FEIRAO_APP_URL}/guia.html`} target="_blank" rel="noopener noreferrer"><BookOpen className="w-3.5 h-3.5" /> Guia</a>
             </Button>
             <Button variant="outline" size="sm" className="gap-1.5 h-8" asChild>
               <a href={appLink} target="_blank" rel="noopener noreferrer">
@@ -484,16 +489,16 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
               {evento ? (
                 <>
                   <p className="text-sm font-medium truncate">
-                    {TIPOS[evento.tipo || "feirao"]?.icone} {evento.titulo}
+                    <IconeTipo tipo={evento.tipo} />{evento.titulo}
                     <Badge className="ml-2 bg-primary/15 text-primary align-middle">{TIPOS[evento.tipo || "feirao"]?.rotulo}</Badge>
-                    {!evento.ativo && <Badge className="ml-1.5 bg-amber-500/15 text-amber-600 align-middle">Encerrada — histórico</Badge>}
+                    {!evento.ativo && <Badge className="ml-1.5 bg-amber-500/15 text-amber-600 align-middle">Encerrada (histórico)</Badge>}
                   </p>
                   <p className="text-[12px] text-muted-foreground">
                     Sorteio {new Date(evento.sorteio_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
                     {" · "}{evento.ganhadores} ganhador{evento.ganhadores > 1 ? "es" : ""} · {evento.premio}
                   </p>
                   <p className="text-[12px] text-muted-foreground">
-                    🎁 Brindes: Co-pilot{brindesDe(evento.beneficios).length ? ` + ${brindesDe(evento.beneficios).join(", ")}` : ""}
+                    <Gift className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Brindes: Co-pilot{brindesDe(evento.beneficios).length ? ` + ${brindesDe(evento.beneficios).join(", ")}` : ""}
                     {evento.ativo && brindesEd == null && <button type="button" className="ml-2 text-primary font-medium underline" onClick={() => setBrindesEd(brindesDe(evento.beneficios).join("\n"))}>editar brindes</button>}
                   </p>
                   {evento.ativo && brindesEd != null && (
@@ -508,7 +513,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
                   )}
                 </>
               ) : (
-                <p className="text-sm text-muted-foreground">Nenhuma ação configurada — o app usa o padrão (hoje 18:00, 5 ganhadores).</p>
+                <p className="text-sm text-muted-foreground">Nenhuma ação configurada. O app usa o padrão (hoje 18:00, 5 ganhadores).</p>
               )}
             </div>
             <Button variant="outline" size="sm" className="gap-1.5 h-8 shrink-0" onClick={() => setNovaAcao((v) => !v)}>
@@ -519,7 +524,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
           {/* Histórico: nenhuma ação se perde — navegue pelas anteriores (participantes, relatório e ganhadores) */}
           {(eventos?.length || 0) > 1 && (
             <div className="flex items-center gap-2 border-t pt-2">
-              <span className="text-[11px] font-medium text-muted-foreground shrink-0">📚 Histórico de ações:</span>
+              <span className="text-[11px] font-medium text-muted-foreground shrink-0"><History className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Histórico de ações:</span>
               <select
                 className="border rounded-md px-2 py-1 text-xs bg-background flex-1 min-w-0"
                 value={evento?.id || ""}
@@ -527,7 +532,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
               >
                 {eventos!.map((e) => (
                   <option key={e.id} value={e.id}>
-                    {TIPOS[e.tipo || "feirao"]?.icone} {e.titulo} · {new Date(e.sorteio_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}{e.ativo ? " (ativa)" : ""}
+                    {e.titulo} · {TIPOS[e.tipo || "feirao"]?.rotulo} · {new Date(e.sorteio_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}{e.ativo ? " (ativa)" : ""}
                   </option>
                 ))}
               </select>
@@ -537,7 +542,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
           {/* Link público etiquetado: um link por canal (lista de marketing, bio, live...) */}
           <div className="border-t pt-3 space-y-1.5">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[12px] font-medium">🔗 Link de participação — canal:</span>
+              <span className="text-[12px] font-medium"><Link2 className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Link de participação, canal:</span>
               {["lista", "bio", "live", "facebook"].map((c) => (
                 <Button key={c} type="button" size="sm" variant={canalSlug === c ? "default" : "outline"}
                   className="h-6 px-2 text-[11px]" onClick={() => setCanalLink(c)}>{c}</Button>
@@ -548,7 +553,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
             </div>
             <p className="text-[11px] text-muted-foreground truncate font-mono">{linkParticipar}</p>
             <p className="text-[11px] text-muted-foreground">
-              Cadastros do balcão entram como <b>loja</b>; cada link marca seu canal — o relatório e a planilha separam tudo,
+              Cadastros do balcão entram como <b>loja</b>; cada link marca seu canal. O relatório e a planilha separam tudo,
               e a promotora confirma com "✓ Chegou na loja" quem veio por causa do link.
             </p>
           </div>
@@ -561,13 +566,13 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
                   {Object.entries(TIPOS).map(([k, t]) => (
                     <Button key={k} type="button" size="sm" variant={acao.tipo === k ? "default" : "outline"}
                       onClick={() => setAcao((p) => ({ ...p, tipo: k }))}>
-                      {t.icone} {t.rotulo}
+                      <t.icone className="w-3.5 h-3.5" /> {t.rotulo}
                     </Button>
                   ))}
                 </div>
                 {acao.tipo === "live" && (
                   <p className="text-[11px] text-muted-foreground">
-                    Na live, compartilhe o link de participação acima — o espectador se cadastra sozinho e a origem já entra como "Live Instagram".
+                    Na live, compartilhe o link de participação acima. O espectador se cadastra sozinho e a origem já entra como "Live Instagram".
                   </p>
                 )}
               </div>
@@ -587,12 +592,12 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
               {/* como a ação aparece no link público (cabeçalho do sorteio e voucher) */}
               <div className="col-span-2 rounded-lg bg-[#0b1f6b] text-white px-3 py-2 text-[12.5px] leading-snug">
                 <div className="text-[10.5px] uppercase tracking-wider text-teal-300 font-bold">Como aparece no link do sorteio</div>
-                <div>{TIPOS[acao.tipo]?.icone} {acao.tipo === "feirao" ? "Feirão" : TIPOS[acao.tipo]?.rotulo} · {acao.titulo.trim() || `${TIPOS[acao.tipo]?.rotulo || "Feirão"} ${lojaNome}`}</div>
-                <div>🏆 <b>{acao.premio.trim() || "prêmio do sorteio"}</b> · {Math.max(1, Number(acao.ganhadores) || 1)} ganhador{(Number(acao.ganhadores) || 1) > 1 ? "es" : ""}</div>
-                <div>🎁 Você já ganhou um co-piloto inteligente para o seu novo carro{acao.brindes.trim() ? ` + ${acao.brindes.split("\n").map((b) => b.trim()).filter(Boolean).join(", ")}` : ""}</div>
+                <div><IconeTipo tipo={acao.tipo} />{acao.tipo === "feirao" ? "Feirão" : TIPOS[acao.tipo]?.rotulo} · {acao.titulo.trim() || `${TIPOS[acao.tipo]?.rotulo || "Feirão"} ${lojaNome}`}</div>
+                <div><Trophy className="inline w-3.5 h-3.5 mr-1 align-text-bottom" /><b>{acao.premio.trim() || "prêmio do sorteio"}</b> · {Math.max(1, Number(acao.ganhadores) || 1)} ganhador{(Number(acao.ganhadores) || 1) > 1 ? "es" : ""}</div>
+                <div><Gift className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Você já ganhou um co-piloto inteligente para o seu novo carro{acao.brindes.trim() ? ` + ${acao.brindes.split("\n").map((b) => b.trim()).filter(Boolean).join(", ")}` : ""}</div>
               </div>
               <div className="space-y-1 col-span-2">
-                <Label className="text-xs">Brindes da ação (um por linha — o Co-pilot já está incluso)</Label>
+                <Label className="text-xs">Brindes da ação, um por linha (o Co-pilot já está incluso)</Label>
                 <textarea
                   className="w-full border rounded-md p-2 text-sm bg-background min-h-[70px]"
                   placeholder={"Ex.: Tanque cheio\nEx.: Película de brinde"}
@@ -605,7 +610,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
                 <Input type="number" min={1} max={100} value={acao.ganhadores} onChange={(e) => setAcao((p) => ({ ...p, ganhadores: e.target.value }))} />
               </div>
               <div className="space-y-1 col-span-2">
-                <Label className="text-xs">Benefícios {acao.tipo === "live" ? "da live" : acao.tipo === "promocao" ? "da promoção" : "do feirão"} (um por linha — aparecem no link público como a lista da ação)</Label>
+                <Label className="text-xs">Benefícios {acao.tipo === "live" ? "da live" : acao.tipo === "promocao" ? "da promoção" : "do feirão"}, um por linha (aparecem no link público como a lista da ação)</Label>
                 <textarea
                   className="w-full border rounded-md p-2 text-sm bg-background min-h-[90px]"
                   placeholder={"Taxa zero no financiamento\nAvaliação acima da FIPE\nPrimeira parcela para 90 dias\n…"}
@@ -617,7 +622,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
               {/* Construtor de formulário (edição manual dos campos) */}
               <div className="col-span-2 space-y-2 rounded-lg border border-dashed p-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <Label className="text-xs font-bold">📋 Campos do formulário {campos.length ? `(${campos.length} personalizado${campos.length > 1 ? "s" : ""})` : "(usando o padrão)"}</Label>
+                  <Label className="text-xs font-bold"><ClipboardList className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Campos do formulário {campos.length ? `(${campos.length} personalizado${campos.length > 1 ? "s" : ""})` : "(usando o padrão)"}</Label>
                   <span className="flex gap-1.5">
                     {!campos.length && (
                       <Button type="button" variant="outline" size="sm" className="h-7 text-[11px]" onClick={() => setCampos(MODELO_FEIRAO.map((c) => ({ ...c })))}>Partir do modelo feirão</Button>
@@ -630,7 +635,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
                 {!campos.length ? (
                   <p className="text-[11px] text-muted-foreground">
                     Vazio = formulário padrão (Instagram, já é cliente, comprar/trocar, onde viu, observações).
-                    Adicione campos para montar um formulário do seu jeito — <b>Nome e WhatsApp já são fixos</b>.
+                    Adicione campos para montar um formulário do seu jeito. <b>Nome e WhatsApp já são fixos</b>.
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -661,7 +666,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
                         </div>
                       </div>
                     ))}
-                    <Button type="button" variant="ghost" size="sm" className="h-7 text-[11px] text-muted-foreground" onClick={() => setCampos([])}>↺ Voltar ao formulário padrão</Button>
+                    <Button type="button" variant="ghost" size="sm" className="h-7 text-[11px] text-muted-foreground" onClick={() => setCampos([])}><RotateCcw className="w-3 h-3" /> Voltar ao formulário padrão</Button>
                   </div>
                 )}
               </div>
@@ -684,7 +689,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
           <div className="min-w-0 flex-1 space-y-1.5">
             <p className="text-sm font-medium">Logo da loja</p>
             <p className="text-[12px] text-muted-foreground">Aparece no lugar do nome, no topo do app do sorteio, do voucher e da página do feirão.</p>
-            <p className="text-[12px] rounded-md bg-muted px-2 py-1">📐 PNG de preferência, horizontal (ex.: 800 × 260 px). Com fundo liso também funciona: a opção abaixo tira o fundo.</p>
+            <p className="text-[12px] rounded-md bg-muted px-2 py-1"><Ruler className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />PNG de preferência, horizontal (ex.: 800 × 260 px). Com fundo liso também funciona: a opção abaixo tira o fundo.</p>
             <label className="flex items-center gap-2 text-[12px]">
               <input type="checkbox" checked={logoBranco} onChange={(e) => setLogoBranco(e.target.checked)} />
               Deixar o logo branco e tirar o fundo (combina com o topo azul)
@@ -713,7 +718,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
           <div className="min-w-0 flex-1 space-y-1.5">
             <p className="text-sm font-medium">Arte da ação (ou foto da loja)</p>
             <p className="text-[12px] text-muted-foreground">Aparece inteira no topo do app do sorteio e no voucher que o cliente recebe no WhatsApp.</p>
-            <p className="text-[12px] rounded-md bg-muted px-2 py-1">📐 Tamanho certo: <b>1080 × 1350 px</b> (vertical 4:5, o mesmo do feed do Instagram), JPG. Exporte a arte original, sem print da tela.</p>
+            <p className="text-[12px] rounded-md bg-muted px-2 py-1"><Ruler className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Tamanho certo: <b>1080 × 1350 px</b> (vertical 4:5, o mesmo do feed do Instagram), JPG. Exporte a arte original, sem print da tela.</p>
             <input ref={fileRef} type="file" accept="image/*" className="hidden"
               onChange={(e) => e.target.files?.[0] && subirFachada(e.target.files[0])} />
             <Button variant="outline" size="sm" className="gap-1.5 h-8" disabled={subindo} onClick={() => fileRef.current?.click()}>
@@ -727,7 +732,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
           <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>
         ) : !ganhadores?.length ? (
           <p className="text-sm text-muted-foreground">
-            Sorteio ainda sem resultado{cadastros?.length ? ` — ${cadastros.length} participante(s) cadastrados até agora` : ""}.
+            Sorteio ainda sem resultado{cadastros?.length ? ` (${cadastros.length} participante(s) cadastrados até agora)` : ""}.
             Faça o sorteio no app e os 5 ganhadores aparecem aqui para ativar o prêmio.
           </p>
         ) : (
@@ -784,10 +789,10 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
               remotos.forEach((r) => { porCanal[r.canal!] = (porCanal[r.canal!] || 0) + 1; });
               return (
                 <div className="rounded-md bg-primary/5 border border-primary/20 p-2.5 text-[12px] space-y-0.5">
-                  <p>🏬 Cadastrados <b>na loja</b>: <b>{naLoja}</b> · 🔗 <b>pelo link</b>: <b>{remotos.length}</b>
+                  <p><Store className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Cadastrados <b>na loja</b>: <b>{naLoja}</b> · <Link2 className="inline w-3.5 h-3.5 mr-1 align-text-bottom" /><b>pelo link</b>: <b>{remotos.length}</b>
                     {" "}({Object.entries(porCanal).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c}: ${n}`).join(" · ")})</p>
-                  <p>✓ Do link que <b>vieram à loja</b>: <b className="text-green-600">{vieram}</b>
-                    {remotos.length ? <span className="text-muted-foreground"> — conversão de {Math.round((vieram / remotos.length) * 100)}% da campanha</span> : null}</p>
+                  <p><Check className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Do link que <b>vieram à loja</b>: <b className="text-green-600">{vieram}</b>
+                    {remotos.length ? <span className="text-muted-foreground"> (conversão de {Math.round((vieram / remotos.length) * 100)}% da campanha)</span> : null}</p>
                 </div>
               );
             })()}
@@ -818,7 +823,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
         {!!cadastros?.length && (
           <div className="rounded-lg border p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-medium">👥 Participantes desta ação · {cadastros.length}</p>
+              <p className="text-sm font-medium"><Users className="inline w-4 h-4 mr-1 align-text-bottom text-primary" />Participantes desta ação · {cadastros.length}</p>
               <span className="flex gap-2">
                 <Button variant="outline" size="sm" className="h-7" onClick={() => setVerParticipantes((v) => !v)}>
                   {verParticipantes ? "Ocultar" : "Ver participantes"}
@@ -837,11 +842,11 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
                         <span className="text-primary font-bold">{p.voucher}</span> · {p.nome}
                       </p>
                       <p className="text-xs text-muted-foreground truncate">
-                        {[p.zap, p.insta, p.origem, p.promotora && `👩 ${p.promotora}`, p.obs && `📝 ${p.obs}`].filter(Boolean).join(" · ")}
+                        {[p.zap, p.insta, p.origem, p.promotora && `promotora: ${p.promotora}`, p.obs && `obs.: ${p.obs}`].filter(Boolean).join(" · ")}
                       </p>
                     </div>
                     <span className="shrink-0 text-[11px] text-muted-foreground">
-                      {(!p.canal || p.canal === "loja") ? "🏬 loja" : p.chegou_em ? `🔗 ${p.canal} · ✓ veio` : `🔗 ${p.canal}`}
+                      {(!p.canal || p.canal === "loja") ? <><Store className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />loja</> : <><Link2 className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />{p.canal}{p.chegou_em ? <> · <Check className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />veio</> : null}</>}
                     </span>
                   </div>
                 ))}
@@ -857,7 +862,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
               <p className="text-sm font-medium flex items-center gap-1.5"><Zap className="w-4 h-4 text-primary" /> Automações da ação</p>
               <p className="text-[12px] text-muted-foreground">
                 Mensagens automáticas no WhatsApp: consolação pra quem não ganhou e convite VIP.
-                {" "}{(autoCfg.pos1.on || autoCfg.pos2.on || autoCfg.vip.on) ? "Ativas ✅" : "Desligadas"}
+                {" "}{(autoCfg.pos1.on || autoCfg.pos2.on || autoCfg.vip.on) ? "Ativas" : "Desligadas"}
               </p>
             </div>
             <Button variant="outline" size="sm" className="h-8 shrink-0" onClick={() => setAutoOpen((v) => !v)}>
@@ -889,7 +894,7 @@ export function SorteioFeiraoCard({ dealership }: { dealership?: string }) {
               ))}
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[11px] text-muted-foreground">
-                  Variáveis: {"{nome}"} — e no convite VIP também {"{acao}"} e {"{quando}"}. O robô roda todo dia às 11:00,
+                  Variáveis: {"{nome}"}. No convite VIP, também {"{acao}"} e {"{quando}"}. O robô roda todo dia às 11:00,
                   nunca envia duas vezes pra mesma pessoa e quem responder SAIR deixa de receber.
                   A renovação da cortesia (30/15/7/1 dias antes de vencer) já é automática pra todas as lojas.
                 </p>

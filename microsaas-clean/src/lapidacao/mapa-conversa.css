@@ -1,0 +1,25 @@
+/* mapa-conversa.css · o mapa da conversa dentro do herói em faixa (.lap-heroi--faixa).
+   Tudo em branco tingido pela marca; a espera longa no tom claro do alerta. */
+
+.lap-mapa { display: block; overflow: visible; }
+.lap-mapa text { font: var(--peso-normal) var(--texto-xs) var(--fonte-mono); fill: var(--lap-h-texto-2); }
+.lap-mapa-trilho { stroke: oklch(1 0 0 / .12); stroke-dasharray: 2 4; }
+.lap-mapa-eixo { stroke: oklch(1 0 0 / .22); }
+.lap-mapa-cliente { fill: var(--lap-m-fundo); stroke: var(--lap-branco); stroke-width: 1.75; }
+.lap-mapa-ia { fill: var(--lap-h-texto-2); }
+.lap-mapa-equipe { fill: var(--lap-branco); }
+.lap-mapa-equipe-luz { fill: var(--lap-branco); opacity: .22; }
+.lap-mapa-espera-faixa { fill: color-mix(in oklch, var(--lap-h-alerta) 9%, transparent); stroke: color-mix(in oklch, var(--lap-h-alerta) 30%, transparent); stroke-dasharray: 2 3; }
+.lap-mapa-espera-traco { stroke: var(--lap-h-alerta); stroke-width: 3; stroke-linecap: round; }
+.lap-mapa-espera--aberta .lap-mapa-espera-traco { stroke-dasharray: 4 3; }
+.lap-mapa .lap-mapa-espera-rot { fill: var(--lap-h-alerta); font-weight: var(--peso-medio); }
+.lap-mapa .lap-mapa-lado { fill: var(--lap-h-texto-2); }
+
+/* herói em faixa: sem coluna de arte; número à esquerda, o desenho à direita (conversa, documento).
+   A textura aparece na faixa inteira, bem apagada (máscara larga): sem mancha clara num retângulo só. */
+.lap-heroi--faixa { --lap-mascara: radial-gradient(75% 160% at var(--lap-foco), #000 15%, transparent 88%); }
+.lap-heroi--faixa .lap-faixa-grade { display: grid; grid-template-columns: minmax(180px, .34fr) minmax(0, 1fr); gap: var(--espaco-8); align-items: center; padding: var(--espaco-6) var(--espaco-8); }
+.lap-heroi--faixa .lap-numero-gigante { font-size: clamp(36px, 5cqi, 56px); }
+@container lap-heroi (max-width: 720px) {
+  .lap-heroi--faixa .lap-faixa-grade { grid-template-columns: minmax(0, 1fr); gap: var(--espaco-4); padding: var(--espaco-5); }
+}

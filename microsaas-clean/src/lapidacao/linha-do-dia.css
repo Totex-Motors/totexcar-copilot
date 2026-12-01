@@ -1,0 +1,102 @@
+/* linha-do-dia.css · a agenda do dia dentro do herói (vai em .lap-heroi-faixa).
+   Tudo em branco tingido pela marca; a cor da categoria só no filete de cada bloco, com um aro
+   branco de 1 px: assim amarelo, laranja e rosa continuam com a cor deles em cima da marca.
+   O ESTADO é a forma: vidro com borda = a fazer, branco cheio = próxima (a única),
+   tracejado com texto apagado = concluída, ponto = atrasada. */
+
+.lap-dia { --lap-dia-linha: 30px; position: relative; }
+.lap-dia-topo {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-1) var(--espaco-3); flex-wrap: wrap;
+  margin-bottom: var(--espaco-1); font: var(--peso-normal) var(--texto-xs)/var(--linha-xs) var(--fonte-mono); color: var(--lap-h-texto-2);
+}
+.lap-dia-legenda { display: flex; flex-wrap: wrap; gap: var(--espaco-1) var(--espaco-4); }
+.lap-dia-legenda > span { display: inline-flex; align-items: center; gap: var(--espaco-2); white-space: nowrap; }
+.lap-dia-chave { display: inline-block; width: 16px; height: 10px; border-radius: 3px; }
+.lap-dia-chave--afazer { background: oklch(1 0 0 / .14); box-shadow: inset 0 0 0 1px oklch(1 0 0 / .32); }
+.lap-dia-chave--proxima { background: var(--lap-branco); }
+.lap-dia-chave--feito { outline: 1px dashed oklch(1 0 0 / .5); outline-offset: -1px; }
+.lap-dia-chave--atrasada { width: 8px; height: 8px; border-radius: 50%; background: var(--lap-h-negativo); }
+
+.lap-dia-corpo {
+  position: relative; display: grid;
+  grid-template-columns: var(--lap-dia-nome) minmax(0, 1fr);
+  grid-template-rows: 20px repeat(var(--lap-n), var(--lap-dia-linha));
+  column-gap: var(--espaco-3); row-gap: var(--espaco-1);
+}
+.lap-dia-horas { grid-column: 2; grid-row: 1; position: relative; font: var(--peso-normal) var(--texto-xs)/20px var(--fonte-mono); color: var(--lap-h-texto-2); }
+.lap-dia-horas span { position: absolute; top: 0; translate: -50% 0; white-space: nowrap; }
+.lap-dia-horas .lap-ini { translate: 0 0; }
+.lap-dia-horas .lap-fim { translate: -100% 0; }
+.lap-dia-nome { grid-column: 1; align-self: center; font: var(--peso-normal) var(--texto-xs)/var(--linha-xs) var(--fonte-mono); color: var(--lap-h-texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* trilho: vidro bem leve, com uma linha por hora (textura com significado: o tempo) */
+.lap-dia-trilho {
+  grid-column: 2; position: relative; border-radius: var(--raio-2);
+  background:
+    repeating-linear-gradient(90deg, oklch(1 0 0 / .08) 0 1px, transparent 1px var(--lap-hora)) var(--lap-hora-0) 0 / 100% 100% no-repeat,
+    oklch(1 0 0 / .045);
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / .07);
+}
+
+/* bloco A FAZER: vidro a 14% com borda a 32% e o filete da categoria (com aro branco) */
+.lap-bloco {
+  position: absolute; top: 3px; bottom: 3px; z-index: 1;
+  display: flex; align-items: center; gap: var(--espaco-1); min-width: 6px; overflow: hidden;
+  padding: 0 var(--espaco-2) 0 var(--espaco-3); border-radius: var(--raio-1);
+  font-size: var(--texto-xs); line-height: var(--linha-xs); white-space: nowrap;
+  color: var(--lap-h-texto); background: oklch(1 0 0 / .14);
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / .32), inset 0 1px 0 oklch(1 0 0 / .24);
+  pointer-events: auto; cursor: default;
+  animation: lap-bloco-entra .6s var(--lap-ease) both; animation-delay: calc(var(--i, 0) * 25ms + .2s);
+  transition: background-color .15s;
+}
+@media (hover: hover) { .lap-bloco:hover { background: oklch(1 0 0 / .22); } }
+@keyframes lap-bloco-entra { from { opacity: 0; transform: translateX(-6px); } }
+.lap-bloco::before {
+  content: ""; position: absolute; left: 4px; top: 5px; bottom: 5px; width: 3px; border-radius: 2px;
+  background: var(--cor-cat); box-shadow: 0 0 0 1px oklch(1 0 0 / .8);
+}
+.lap-bloco b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: var(--peso-medio); }
+.lap-bloco-hora { font: var(--peso-normal) var(--texto-xs)/var(--linha-xs) var(--fonte-mono); color: var(--lap-h-texto-2); }
+.lap-bloco--curto { padding: 0; }
+.lap-bloco--curto :is(b, .lap-bloco-hora) { display: none; }
+/* só as iniciais, num bloco estreito (celular): respiro mínimo */
+.lap-bloco--sigla { padding: 0 var(--espaco-1) 0 var(--espaco-3); }
+
+/* CONCLUÍDA: só o contorno tracejado, texto apagado, filete a meia força */
+.lap-bloco--feito { background: transparent; color: oklch(1 0 0 / .62); box-shadow: none; outline: 1px dashed oklch(1 0 0 / .42); outline-offset: -1px; }
+.lap-bloco--feito::before { opacity: .55; }
+/* PRÓXIMA: a única cheia, branca, com a tinta da marca */
+.lap-bloco--proxima {
+  z-index: 2; color: var(--lap-m-tinta); background: var(--lap-branco);
+  box-shadow: 0 0 0 3px oklch(1 0 0 / .22), 0 10px 24px -8px oklch(1 0 0 / .45), 0 6px 14px -6px var(--lap-m-sombra);
+}
+.lap-bloco--proxima::before { box-shadow: none; }
+@media (hover: hover) { .lap-bloco--proxima:hover { background: var(--lap-branco); } }
+.lap-bloco--proxima .lap-bloco-hora { color: var(--lap-m-tinta); }
+/* ATRASADA: o único ponto de alerta do desenho */
+.lap-bloco--atrasada::after { content: ""; position: absolute; right: 4px; top: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--lap-h-negativo); box-shadow: 0 0 0 2px color-mix(in oklch, var(--lap-h-negativo) 30%, transparent); }
+
+/* agora: traço de luz com a hora numa pílula */
+.lap-dia-camada { grid-column: 2; grid-row: 1 / -1; position: relative; pointer-events: none; z-index: 3; }
+.lap-dia-agora {
+  position: absolute; top: 18px; bottom: -3px; width: 2px; translate: -1px 0; border-radius: 1px;
+  background: var(--lap-branco); box-shadow: 0 0 10px oklch(1 0 0 / .7), 0 0 2px oklch(1 0 0 / .9);
+}
+.lap-dia-agora em {
+  position: absolute; top: -19px; left: 50%; translate: -50% 0;
+  padding: 0 var(--espaco-2); border-radius: 999px; white-space: nowrap;
+  font: normal var(--peso-medio) var(--texto-xs)/var(--linha-xs) var(--fonte-mono); color: var(--lap-m-tinta); background: var(--lap-branco);
+  box-shadow: 0 4px 12px -4px var(--lap-m-sombra);
+}
+
+/* tablet: faixas um pouco mais baixas (o herói fica em até 280 px); celular: uma faixa só, mais alta (toque) */
+@container lap-heroi (max-width: 980px) {
+  .lap-dia { --lap-dia-linha: 26px; }
+  .lap-dia-corpo { grid-template-rows: 16px repeat(var(--lap-n), var(--lap-dia-linha)); }
+  .lap-dia-horas { line-height: 16px; }
+}
+.lap-dia--compacto { --lap-dia-linha: 30px; }
+.lap-dia--compacto .lap-dia-horas { line-height: 16px; }
+.lap-dia--compacto .lap-dia-corpo { grid-template-rows: 16px repeat(var(--lap-n), var(--lap-dia-linha)); }
+@media (prefers-reduced-motion: reduce) { .lap-bloco { animation: none; } }

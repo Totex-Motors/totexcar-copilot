@@ -35,7 +35,7 @@ export default function Seguro() {
           {venc ? (
             <>
               <div style={{ fontSize: 20, fontWeight: 800, marginTop: 8 }}>{d != null && d < 0 ? "Seguro vencido" : "Seguro ativo"}</div>
-              <span className="trend" style={{ marginTop: 8 }}><ShieldCheck size={13} /> Vence {fmtBR(venc)}</span>
+              <span className="trend" style={{ marginTop: 8 }}><ShieldCheck size={16} /> Vence {fmtBR(venc)}</span>
             </>
           ) : (
             <>
@@ -45,7 +45,7 @@ export default function Seguro() {
           )}
         </section>
 
-        <a href={wa} target="_blank" rel="noreferrer"><button className="btn-primary"><ShieldCheck size={17} /> {venc ? "Renovar / recotar" : "Cotar meu seguro"}</button></a>
+        <a href={wa} target="_blank" rel="noreferrer"><button className="btn-primary"><ShieldCheck size={16} /> {venc ? "Renovar / recotar" : "Cotar meu seguro"}</button></a>
 
         <div>
           <div className="eyebrow" style={{ margin: "2px 2px 10px" }}>O que costuma cobrir</div>
@@ -54,9 +54,9 @@ export default function Seguro() {
               const Ic = c.ic;
               return (
                 <div key={c.t} className="list-row">
-                  <span className="offer-ico"><Ic size={19} /></span>
+                  <span className="offer-ico"><Ic size={20} /></span>
                   <div style={{ flex: 1 }}><div className="t">{c.t}</div><div className="s">{c.s}</div></div>
-                  <Check size={18} style={{ color: "var(--good)" }} />
+                  <Check size={20} style={{ color: "var(--good)" }} />
                 </div>
               );
             })}
@@ -64,12 +64,12 @@ export default function Seguro() {
         </div>
 
         <a className="copilot" href={wa} target="_blank" rel="noreferrer">
-          <span className="av"><MessageCircle size={22} /></span>
+          <span className="av"><MessageCircle size={20} /></span>
           <div>
             <div className="t">Cotação em minutos</div>
             <div className="s">A gente compara com parceiros e te manda as opções no WhatsApp.</div>
           </div>
-          <span className="go"><ChevronRight size={18} /></span>
+          <span className="go"><ChevronRight size={16} /></span>
         </a>
 
         {venc && <Link to="/settings" className="foot-note" style={{ display: "block" }}>Atualizar a data do seguro no cadastro</Link>}

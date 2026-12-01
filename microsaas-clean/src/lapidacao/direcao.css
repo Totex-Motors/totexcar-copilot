@@ -1,0 +1,525 @@
+/* =====================================================================
+   direcao.css · Direção B · Marca protagonista
+   Um herói por tela feito NA COR DA MARCA, como material (malha de luz, grão,
+   textura com significado, aresta de luz, luz que segue o mouse). O resto calmo
+   e neutro; cor viva só nos dados (uma cor por categoria).
+
+   Ordem de carga: tokens.css → CSS original do sistema → direcao.css → receitas/*.css
+   → ajustes desta lapidação (por último: a adaptação local de uma classe lap- vence no empate).
+   Tailwind por CDN entra no fim do <head> e o preflight dele zera o fundo de botão com type:
+   por isso os botões abaixo usam duas classes (.lap-botao.lap-botao-principal), que vencem.
+   Tudo deriva dos nomes do tokens.css (--cor-marca, --cor-acento, --cor-superficie...).
+   O tema vem do color-scheme que o tokens.css declara em cada tema:
+   light-dark(claro, escuro) escolhe sozinho. Sem cor solta no meio do arquivo:
+   os valores ficam nas seções 0 a 3, com nome.
+   Precisa de navegador de 2024 em diante (oklch relativo, light-dark, color-mix);
+   a seção 1b dá um herói mais simples para os antigos.
+   ===================================================================== */
+
+/* ---------- 0. Constantes (iguais nos dois temas) ---------- */
+:root, [data-theme] {
+  --lap-raio-heroi: 20px;              /* canto do herói (16 no celular) */
+  --lap-raio-cartao: var(--raio-4);    /* canto dos cartões neutros */
+  --lap-raio-placa: 16px;              /* canto dos objetos 3D (cartão, bilhete, capa) */
+  --lap-ease: cubic-bezier(.2, .8, .2, 1);
+  --lap-dur-entrada: .7s;
+  --lap-dur-balanco: 9s;               /* ida OU volta do balanço 3D */
+  --lap-dur-flutua: 6s;
+  --lap-dur-orbita: 16s;
+  --lap-inclina-y: 6deg;               /* inclinação máxima da cena para os lados (movimento.js lê) */
+  --lap-inclina-x: 4deg;               /* para cima e para baixo */
+  --lap-peso-display: 300;             /* título da tela e número gigante */
+  --lap-entreletra-display: -0.03em;
+  --lap-branco: oklch(1 0 0);
+  --lap-preto: oklch(0 0 0);
+  /* grão: ruído fractal em SVG, sobreposto ao herói; tira o "plástico" do degradê */
+  --lap-grao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --lap-grao-tam: 160px;
+  --lap-grao-forca: .16;
+}
+
+/* ---------- 1. Tons da marca para o herói (claro, escuro) ----------
+   Luminosidade fixa por papel; matiz e croma vêm da marca. Por isso qualquer
+   marca vira um material com profundidade, e o texto branco passa AA.
+   "vizinho" gira o matiz 24° para dar fundo (roxo → índigo, azul → anil).
+   Marca entre 150° e 200° (verde-azulado, verde-água, esmeralda): gira para o OUTRO lado (+24°, rumo
+   ao petróleo), senão o herói fica mais verde que a marca e encosta no verde de sucesso.
+   A conta: -24 + 48 × (1 só quando 150 ≤ h ≤ 200). */
+:root, [data-theme] {
+  --lap-m-fundo:   light-dark(oklch(from var(--cor-marca) .42 min(c, .2) h),  oklch(from var(--cor-marca) .2 min(c, .12) h));
+  --lap-m-vizinho: light-dark(
+    oklch(from var(--cor-marca) .32 min(c, .17) calc(h - 24 + 48 * clamp(0, (h - 150) * 100, 1) * clamp(0, (200 - h) * 100, 1))),
+    oklch(from var(--cor-marca) .16 min(c, .1) calc(h - 24 + 48 * clamp(0, (h - 150) * 100, 1) * clamp(0, (200 - h) * 100, 1))));
+  --lap-m-meio:    light-dark(oklch(from var(--cor-marca) .53 min(c, .21) h), oklch(from var(--cor-marca) .42 min(c, .2) h));
+  --lap-m-luz:     light-dark(oklch(from var(--cor-marca) .66 min(c, .17) calc(h + 6)), oklch(from var(--cor-marca) .58 min(c, .2) calc(h + 4)));
+  --lap-m-brilho:  light-dark(oklch(from var(--cor-marca) .9 min(c, .07) h), oklch(from var(--cor-marca) .84 min(c, .1) h));
+  --lap-m-sombra:  light-dark(oklch(from var(--cor-marca) .3 min(c, .14) h), oklch(from var(--cor-marca) .1 min(c, .06) h));
+  --lap-m-brilho-foco: light-dark(color-mix(in oklch, var(--lap-m-brilho) 24%, transparent), color-mix(in oklch, var(--lap-m-brilho) 38%, transparent)); /* luz atrás da arte */
+  --lap-m-tinta:   oklch(from var(--cor-marca) .26 min(c, .14) h);   /* texto da marca em cima de branco (bloco "próximo", botão do herói) */
+
+  /* texto e linhas DENTRO do herói (branco tingido pela marca) */
+  --lap-h-texto:   var(--lap-branco);
+  --lap-h-texto-2: light-dark(oklch(from var(--cor-marca) .99 min(c, .015) h / .96), oklch(from var(--cor-marca) .96 min(c, .03) h / .84));
+  --lap-h-texto-3: light-dark(oklch(from var(--cor-marca) .97 min(c, .03) h / .74), oklch(from var(--cor-marca) .9 min(c, .04) h / .56)); /* só texto grande (24 px+) ou peça decorativa */
+  --lap-h-linha:   oklch(1 0 0 / .16);
+  --lap-h-vidro:   light-dark(oklch(from var(--cor-marca) .3 min(c, .12) h / .42), oklch(from var(--cor-marca) .14 min(c, .08) h / .62));
+  --lap-h-vidro-borda: oklch(1 0 0 / .16);
+  --lap-h-positivo: oklch(from var(--cor-sucesso) .92 min(c, .11) h);
+  --lap-h-negativo: oklch(from var(--cor-perigo) .9 min(c, .09) h);
+  --lap-h-alerta:   oklch(from var(--cor-alerta) .9 min(c, .13) h);
+  --lap-h-sombra-cor: light-dark(oklch(from var(--cor-marca) .42 min(c, .2) h / .5), oklch(from var(--cor-marca) .35 min(c, .2) h / .55));
+}
+
+/* 1b. Navegador sem oklch relativo: mistura simples da marca com preto e branco */
+@supports not (color: oklch(from red l c h)) {
+  :root {
+    --lap-m-fundo:   light-dark(color-mix(in oklch, var(--cor-marca) 82%, black), color-mix(in oklch, var(--cor-marca) 32%, black));
+    --lap-m-vizinho: light-dark(color-mix(in oklch, var(--cor-marca) 64%, black), color-mix(in oklch, var(--cor-marca) 24%, black));
+    --lap-m-meio:    var(--cor-marca);
+    --lap-m-luz:     color-mix(in oklch, var(--cor-marca) 70%, white);
+    --lap-m-brilho:  color-mix(in oklch, var(--cor-marca) 22%, white);
+    --lap-m-sombra:  color-mix(in oklch, var(--cor-marca) 40%, black);
+    --lap-m-tinta:   color-mix(in oklch, var(--cor-marca) 45%, black);
+    --lap-h-texto-2: rgb(255 255 255 / .86);
+    --lap-h-texto-3: rgb(255 255 255 / .64);
+    --lap-h-vidro:   color-mix(in oklch, var(--cor-marca) 30%, rgb(0 0 0 / .5));
+    --lap-h-positivo: color-mix(in oklch, var(--cor-sucesso) 40%, white);
+    --lap-h-negativo: color-mix(in oklch, var(--cor-perigo) 40%, white);
+    --lap-h-alerta:   color-mix(in oklch, var(--cor-alerta) 45%, white);
+    --lap-h-sombra-cor: color-mix(in oklch, var(--cor-marca) 50%, transparent);
+    --lap-selecao: var(--cor-acento-suave);
+  }
+}
+
+/* ---------- 2. Superfícies neutras: luz de borda e sombra física ---------- */
+:root, [data-theme] {
+  --lap-luz-aresta:   light-dark(oklch(1 0 0 / .9), oklch(1 0 0 / .06));   /* 1 px de luz no topo */
+  --lap-luz-topo:     light-dark(oklch(1 0 0 / 0), oklch(1 0 0 / .03));    /* degrau de luz nos primeiros 96 px */
+  --lap-borda-fina:   light-dark(color-mix(in oklch, var(--cor-borda) 90%, transparent), oklch(1 0 0 / .06));
+  --lap-sombra-contato: light-dark(oklch(from var(--cor-marca) .25 min(c, .04) h / .07), oklch(0 0 0 / .5));
+  --lap-sombra-queda:   light-dark(oklch(from var(--cor-marca) .25 min(c, .05) h / .12), oklch(0 0 0 / .7));
+  --lap-sombra-cartao: inset 0 1px 0 var(--lap-luz-aresta), 0 1px 2px var(--lap-sombra-contato), 0 16px 32px -20px var(--lap-sombra-queda);
+  --lap-sombra-flutua: inset 0 1px 0 var(--lap-luz-aresta), 0 1px 2px var(--lap-sombra-contato), 0 24px 48px -20px var(--lap-sombra-queda);
+  --lap-sombra-campo: inset 0 1px 2px light-dark(oklch(0 0 0 / .04), oklch(0 0 0 / .3));
+  /* fundo da página: no escuro desce um degrau para o herói saltar; no claro fica o do aluno */
+  --lap-fundo-pagina: light-dark(var(--cor-fundo), color-mix(in oklch, var(--cor-fundo) 78%, black));
+}
+
+/* ---------- 3. Dados: série principal e brilho ---------- */
+:root, [data-theme] {
+  --lap-serie:        light-dark(var(--cor-acento), oklch(from var(--cor-marca) .66 min(c, .2) h));       /* a série principal (uma só) */
+  --lap-serie-clara:  light-dark(oklch(from var(--cor-marca) .7 min(c, .17) h), oklch(from var(--cor-marca) .88 min(c, .08) h)); /* ponta no maior ponto */
+  --lap-serie-halo:   light-dark(color-mix(in oklch, var(--lap-serie) 42%, transparent), color-mix(in oklch, var(--lap-serie) 75%, transparent));
+  --lap-area-topo:    light-dark(color-mix(in oklch, var(--lap-serie) 22%, transparent), color-mix(in oklch, var(--lap-serie) 34%, transparent));
+  --lap-grade-dado:   light-dark(color-mix(in oklch, var(--cor-borda-forte) 70%, transparent), oklch(1 0 0 / .07));
+  --lap-base-dado:    light-dark(var(--cor-borda-forte), oklch(1 0 0 / .14));
+  --lap-espelho:      light-dark(transparent, var(--lap-serie));          /* reflexo do gráfico: só no escuro */
+  --lap-espelho-halo: light-dark(transparent, var(--lap-serie-halo));
+}
+
+/* botão principal: SEMPRE letra branca, sobre a marca escurecida só o necessário para o branco passar.
+   A conta: a luminosidade (OKLCH) da marca fica em no máximo 0,545. Medido em todos os matizes e cromas
+   dentro do sRGB: branco sobre L 0,545 dá 4,6:1 ou mais (o pior caso é o verde). Marca funda (roxo, azul,
+   anil, vinho, grafite) já está abaixo disso: o botão sai na cor ORIGINAL. Marca de tom médio ou clara
+   (verde-azulado, laranja, azul-claro, amarelo) sai no tom fundo dela. Letra escura sobre tom médio
+   fica turva: esta direção não usa.
+   Exceções (no <html>): data-lap-botao="marca" = a cor original com --cor-marca-texto (só quando o aluno
+   pede a cor exata e o tokens.css traz --cor-marca-texto branco, ou aceita a letra escura numa marca CLARA,
+   como amarelo); data-lap-botao="acento" = o --cor-acento com --cor-acento-texto do tokens.css. */
+:root, [data-theme] {
+  --lap-botao:       oklch(from var(--cor-marca) min(l, .545) c h);
+  --lap-botao-texto: var(--lap-branco);
+  --lap-botao-hover: oklch(from var(--cor-marca) calc(min(l, .545) - .05) c h);
+}
+@supports not (color: oklch(from red l c h)) {
+  :root { --lap-botao: var(--cor-acento); --lap-botao-texto: var(--cor-acento-texto); --lap-botao-hover: var(--cor-acento-hover); }
+}
+:root[data-lap-botao="marca"] {
+  --lap-botao:       var(--cor-marca);
+  --lap-botao-texto: var(--cor-marca-texto);
+  --lap-botao-hover: var(--cor-marca-hover, var(--cor-marca));
+}
+:root[data-lap-botao="acento"] {
+  --lap-botao:       var(--cor-acento);
+  --lap-botao-texto: var(--cor-acento-texto);
+  --lap-botao-hover: var(--cor-acento-hover);
+}
+
+/* seleção (item ativo do menu, aba ativa): o acento suave com o croma contido.
+   O suave do tokens.py pode sair quase neon perto do branco (verde-água, ciano); aqui ele fica calmo. */
+:root, [data-theme] {
+  --lap-selecao: light-dark(oklch(from var(--cor-acento-suave) l min(c, .028) h), oklch(from var(--cor-acento-suave) l min(c, .05) h));
+}
+
+/* =====================================================================
+   4. Página, tipografia de destaque e rótulos
+   ===================================================================== */
+.lap-pagina { background: var(--lap-fundo-pagina); }
+
+/* topo da tela: título à esquerda e, na mesma linha (ou logo embaixo), as abas. Vem ANTES do herói */
+.lap-topo-tela { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--espaco-4) var(--espaco-6); flex-wrap: wrap; margin-bottom: var(--espaco-6); }
+.lap-topo-tela .lap-titulo-tela { margin: 0; min-width: 0; }
+
+/* título da tela: grande e leve; o contexto (ano, data) apagado */
+.lap-titulo-tela {
+  font-size: var(--texto-3xl); line-height: var(--linha-3xl);
+  font-weight: var(--lap-peso-display); letter-spacing: -0.035em; color: var(--cor-texto);
+}
+.lap-contexto { color: var(--cor-texto-3); }
+
+/* rótulo pequeno em mono (seção, contador, eixo, variação, metadado) */
+.lap-rotulo, .lap-mono {
+  font-family: var(--fonte-mono); font-size: var(--texto-xs); line-height: var(--linha-xs);
+  font-weight: var(--peso-normal); letter-spacing: 0; color: var(--cor-texto-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* número gigante: o dado que a pessoa veio ver (mede pelo próprio contêiner) */
+.lap-numero-gigante {
+  font-size: clamp(40px, 6.6cqi, 76px); line-height: 1;
+  font-weight: var(--lap-peso-display); letter-spacing: var(--lap-entreletra-display);
+  white-space: nowrap; font-variant-numeric: normal;
+}
+/* unidade (R$, h, %, min) menor, mais clara e alinhada ao topo dos algarismos */
+.lap-unidade { display: inline-block; font-size: .42em; font-weight: var(--peso-normal); letter-spacing: 0; vertical-align: .92em; color: var(--lap-h-texto-2); }
+.lap-unidade:first-child { margin-right: .14em; }
+.lap-unidade:not(:first-child) { margin-left: .1em; }
+/* unidade NO MEIO do número (14h30): na linha de base, um pouco maior */
+.lap-unidade--meio { font-size: .5em; vertical-align: baseline; margin: 0 .06em !important; }
+.lap-decimais { color: var(--lap-h-texto-3); }
+/* número de apoio (faixa do herói, cartão de número) */
+.lap-numero-medio { font-size: var(--texto-xl); line-height: var(--linha-xl); font-weight: var(--peso-normal); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lap-numero-kpi { font-size: var(--texto-2xl); line-height: var(--linha-2xl); font-weight: var(--peso-normal); letter-spacing: -0.025em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--cor-texto); }
+
+/* variação: mono, com cor de significado */
+.lap-var { font-family: var(--fonte-mono); font-size: var(--texto-xs); line-height: var(--linha-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lap-var--sobe { color: var(--cor-sucesso); }
+.lap-var--desce { color: var(--cor-perigo); }
+.lap-heroi .lap-var--sobe { color: var(--lap-h-positivo); }
+.lap-heroi .lap-var--desce { color: var(--lap-h-negativo); }
+
+/* =====================================================================
+   5. Superfícies neutras (o "resto calmo")
+   ===================================================================== */
+.lap-cartao {
+  position: relative; min-width: 0;
+  background: linear-gradient(180deg, var(--lap-luz-topo), transparent 96px), var(--cor-superficie);
+  border: 1px solid var(--lap-borda-fina);
+  border-radius: var(--lap-raio-cartao);
+  box-shadow: var(--lap-sombra-cartao);
+  padding: var(--espaco-5);
+}
+.lap-cartao--sem-respiro { padding: 0; overflow: hidden; }
+.lap-cartao-cabeca { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-3); min-height: 32px; }
+.lap-cartao-titulo { font-size: var(--texto-base); line-height: var(--linha-base); font-weight: var(--peso-medio); color: var(--cor-texto); }
+/* camada de cima (menu suspenso, janela, aviso) */
+.lap-flutuante { background: var(--cor-superficie-2); border: 1px solid var(--lap-borda-fina); border-radius: var(--lap-raio-cartao); box-shadow: var(--lap-sombra-flutua); }
+
+/* =====================================================================
+   6. Controles no acabamento da direção
+   ===================================================================== */
+/* item ativo do menu E aba ativa: o mesmo jeito no sistema inteiro.
+   Todo :hover fica dentro de @media (hover: hover): no toque, o fundo não fica preso depois do toque. */
+.lap-item {
+  display: flex; align-items: center; gap: var(--espaco-3);
+  height: 36px; padding: 0 var(--espaco-3); border: 0; border-radius: var(--raio-2);
+  background-color: transparent; font: inherit; cursor: pointer;   /* serve para <a> e para <button> sem reset do sistema */
+  color: var(--cor-texto-2); text-decoration: none; white-space: nowrap;
+  transition: background-color .12s, color .12s, box-shadow .12s;
+}
+.lap-item .icone, .lap-item svg { color: var(--cor-texto-3); transition: color .12s; }
+@media (hover: hover) { .lap-item:hover { background: var(--cor-superficie-3); color: var(--cor-texto); } }
+/* a classe repetida sobe a força do seletor: um reset de botão no CSS do sistema (.abas .item { background: none })
+   não apaga o item ativo */
+.lap-item.lap-item:is([aria-current="page"], [aria-selected="true"], .lap-ativo) {
+  background: var(--lap-selecao); color: var(--cor-texto); font-weight: var(--peso-medio);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--cor-acento) 18%, transparent), inset 0 1px 0 var(--lap-luz-aresta);
+}
+.lap-item:is([aria-current="page"], [aria-selected="true"], .lap-ativo) :is(.icone, svg) { color: var(--cor-acento); }
+
+/* abas em trilho (segmentado): a ativa usa o mesmo acabamento do item ativo.
+   Fica logo abaixo do título da tela (ou na mesma linha dele), ANTES do herói: a navegação nunca desce. */
+.lap-abas { display: inline-flex; gap: var(--espaco-1); padding: var(--espaco-1); border-radius: var(--raio-3); background: var(--cor-superficie-2); box-shadow: inset 0 0 0 1px var(--lap-borda-fina); }
+.lap-abas .lap-item { height: 32px; padding: 0 var(--espaco-3); }
+
+/* botões (duas classes no seletor: vencem o preflight do Tailwind, que zera o fundo de button[type]) */
+.lap-botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--espaco-2);
+  height: 32px; padding: 0 var(--espaco-3);
+  border: 1px solid transparent; border-radius: var(--raio-2);
+  font: var(--peso-medio) var(--texto-base)/var(--linha-base) var(--fonte); white-space: nowrap; cursor: pointer;
+  transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s;
+}
+.lap-botao:has(> svg:first-child) { padding-left: var(--espaco-2); }
+.lap-botao.lap-botao-principal {
+  background-color: var(--lap-botao); color: var(--lap-botao-texto);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / .24), inset 0 -1px 0 oklch(0 0 0 / .16), 0 1px 2px var(--lap-sombra-contato),
+              0 8px 16px -10px color-mix(in oklch, var(--lap-botao) 70%, transparent);
+}
+.lap-botao.lap-botao-secundario { background-color: var(--cor-superficie); border-color: var(--cor-borda-forte); color: var(--cor-texto); box-shadow: inset 0 1px 0 var(--lap-luz-aresta), 0 1px 2px var(--lap-sombra-contato); }
+.lap-botao.lap-botao-fantasma { background-color: transparent; color: var(--cor-texto-2); }
+/* botão DENTRO do herói: branco com a tinta da marca (o herói já é a cor) */
+.lap-botao.lap-botao-heroi { background-color: var(--lap-branco); color: var(--lap-m-tinta); box-shadow: inset 0 -1px 0 oklch(0 0 0 / .12), 0 10px 24px -12px var(--lap-m-sombra); }
+.lap-botao.lap-botao-heroi-2 { background-color: oklch(1 0 0 / .12); color: var(--lap-h-texto); box-shadow: inset 0 0 0 1px oklch(1 0 0 / .2), inset 0 1px 0 oklch(1 0 0 / .18); }
+@media (hover: hover) {
+  .lap-botao.lap-botao-principal:hover { background-color: var(--lap-botao-hover); }
+  .lap-botao.lap-botao-secundario:hover { background-color: var(--cor-superficie-2); }
+  .lap-botao.lap-botao-fantasma:hover { background-color: var(--cor-superficie-3); color: var(--cor-texto); }
+  .lap-botao.lap-botao-heroi:hover { background-color: var(--lap-m-brilho); }
+  .lap-botao.lap-botao-heroi-2:hover { background-color: oklch(1 0 0 / .2); }
+}
+
+/* campo: rebaixado (sombra por dentro), foco com anel da marca */
+.lap-campo {
+  width: 100%; height: 36px; padding: 0 var(--espaco-3);
+  background: var(--cor-superficie-2); color: var(--cor-texto);
+  border: 1px solid var(--cor-borda-forte); border-radius: var(--raio-2);
+  box-shadow: var(--lap-sombra-campo); outline: 2px solid transparent;
+  font: inherit; transition: border-color .15s, box-shadow .15s;
+}
+.lap-campo::placeholder { color: var(--cor-texto-3); }
+.lap-campo:focus, .lap-campo:focus-within { border-color: var(--cor-foco); box-shadow: var(--lap-sombra-campo), 0 0 0 3px color-mix(in oklch, var(--cor-foco) 22%, transparent); }
+
+/* selo de status: texto, sem bolinha. Cor SÓ no que pede ação (--alerta pendente, --perigo atrasado);
+   o estado normal (confirmado, ativo, pago) é neutro, com um ícone de linha quando ajuda (✓);
+   o que terminou é apagado (só contorno). Assim o status não briga com a cor da categoria na mesma linha. */
+.lap-selo {
+  display: inline-flex; align-items: center; gap: var(--espaco-1); height: 20px; padding: 0 var(--espaco-2);
+  border-radius: 999px; font-size: var(--texto-xs); line-height: var(--linha-xs); font-weight: var(--peso-medio); white-space: nowrap;
+  color: var(--cor-texto-2); background: var(--cor-superficie-3); box-shadow: inset 0 0 0 1px var(--lap-borda-fina);
+}
+.lap-selo svg { width: 12px; height: 12px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lap-selo:has(> svg:first-child) { padding-left: var(--espaco-1); }
+.lap-selo--apagado { color: var(--cor-texto-3); background: transparent; box-shadow: inset 0 0 0 1px var(--cor-borda-forte); }
+.lap-selo--alerta { color: var(--cor-alerta); background: var(--cor-alerta-suave); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--cor-alerta) 24%, transparent); }
+.lap-selo--perigo { color: var(--cor-perigo); background: var(--cor-perigo-suave); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--cor-perigo) 24%, transparent); }
+.lap-selo--info   { color: var(--cor-info);   background: var(--cor-info-suave);   box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--cor-info) 24%, transparent); }
+.lap-selo--marca  { color: var(--cor-acento); background: var(--lap-selecao); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--cor-acento) 22%, transparent); }
+
+/* categoria: bolinha com halo da própria cor (+ brilho só no escuro); nome sempre ao lado.
+   A bolinha é <span>, nunca <i> (o raio-X conta <i> como ícone). */
+.lap-ponto {
+  --cor-cat: var(--cor-texto-3);
+  display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--cor-cat);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--cor-cat) 16%, transparent),
+              0 0 10px light-dark(transparent, color-mix(in oklch, var(--cor-cat) 55%, transparent)); /* brilho só no escuro */
+}
+.lap-cat { display: inline-flex; align-items: center; gap: var(--espaco-2); min-width: 0; }
+
+/* contador: número simples, mono, à direita, sem pílula */
+.lap-contador { margin-left: auto; font: var(--peso-normal) var(--texto-xs)/var(--linha-xs) var(--fonte-mono); color: var(--cor-texto-3); font-variant-numeric: tabular-nums; }
+
+/* tabela: o hover da linha usa a superfície 2 (o selo neutro usa a 3: ele não some quando o mouse passa) */
+.lap-tabela { width: 100%; border-collapse: separate; border-spacing: 0; }
+.lap-tabela th {
+  height: 40px; padding: 0 var(--espaco-3); text-align: left; white-space: nowrap;
+  font-size: var(--texto-sm); line-height: var(--linha-sm); font-weight: var(--peso-medio);
+  color: var(--cor-texto-3); background: transparent; border-bottom: 1px solid var(--cor-borda);
+}
+.lap-tabela td { height: 44px; padding: 0 var(--espaco-3); color: var(--cor-texto-2); border-bottom: 1px solid var(--cor-borda); white-space: nowrap; transition: background-color .12s; }
+.lap-tabela :is(th, td):first-child { padding-left: var(--espaco-5); }
+.lap-tabela :is(th, td):last-child { padding-right: var(--espaco-5); }
+.lap-tabela tbody tr:last-child td { border-bottom: 0; }
+@media (hover: hover) { .lap-tabela tbody tr:hover td { background: var(--cor-superficie-2); } }
+.lap-tabela .lap-num { text-align: right; font-variant-numeric: tabular-nums; }
+.lap-tabela .lap-forte { color: var(--cor-texto); }
+/* alvo de toque: 44 no celular (bolso.md) e 40 no tablet, que também é de toque */
+@media (max-width: 1279px) { .lap-tabela .lap-botao, .lap-linha-acao .lap-botao { min-height: 40px; min-width: 40px; } }
+@media (max-width: 767px) { .lap-tabela .lap-botao, .lap-linha-acao .lap-botao { min-height: 44px; min-width: 44px; } }
+
+/* só para leitor de tela (o número que o contrato obriga a repetir, o nome de um botão só com ícone) */
+.lap-so-leitor { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* =====================================================================
+   7. O HERÓI: a marca como material (um por tela E por aba, no máximo)
+   Alturas que a conferência mede:
+   - 1440 × 900: até 380 px (com ou sem faixa);
+   - herói de 980 px ou menos (tablet, celular) e o herói compacto das abas de apoio
+     (.lap-heroi--compacto): até 280 px.
+   A navegação e a primeira linha do trabalho aparecem na primeira tela.
+   ===================================================================== */
+.lap-heroi {
+  --mx: 72%; --my: 44%;             /* luz do mouse (movimento.js muda) */
+  --lap-foco: 74% 46%;              /* onde a arte fica: centro da luz e da textura */
+  --lap-mascara: radial-gradient(46% 92% at var(--lap-foco), #000 10%, transparent 78%);   /* onde a textura aparece */
+  position: relative; isolation: isolate; overflow: hidden;
+  container: lap-heroi / inline-size;
+  border-radius: var(--lap-raio-heroi);
+  color: var(--lap-h-texto);
+  background:
+    radial-gradient(36% 60% at var(--lap-foco), var(--lap-m-brilho-foco), transparent 72%),
+    radial-gradient(55% 85% at 102% -4%, color-mix(in oklch, var(--lap-m-luz) 85%, transparent), transparent 62%),
+    radial-gradient(60% 90% at 60% 122%, color-mix(in oklch, var(--lap-m-meio) 78%, transparent), transparent 66%),
+    radial-gradient(55% 95% at -8% 115%, color-mix(in oklch, var(--lap-m-vizinho) 88%, transparent), transparent 70%),
+    radial-gradient(50% 80% at 6% -24%, color-mix(in oklch, var(--lap-m-meio) 70%, transparent), transparent 72%),
+    linear-gradient(135deg, var(--lap-m-fundo), var(--lap-m-vizinho));
+  background-color: var(--lap-m-fundo);   /* base sólida sob a malha: na tela é igual; quem mede contraste lê o fundo certo */
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / .26),          /* aresta de luz em cima */
+    inset 0 0 0 1px oklch(1 0 0 / .08),        /* contorno interno */
+    0 40px 80px -40px var(--lap-h-sombra-cor), /* sombra na cor da marca */
+    0 2px 4px var(--lap-sombra-contato);
+}
+/* textura com significado (escolha UMA; classe no herói). Fica atrás de tudo, apagada por máscara */
+.lap-heroi::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--lap-textura, none);
+  -webkit-mask: var(--lap-mascara); mask: var(--lap-mascara);
+}
+.lap-textura-aneis  { --lap-textura: repeating-radial-gradient(circle at var(--lap-foco), oklch(1 0 0 / .075) 0 1px, transparent 1.5px 30px); }  /* ciclo, recorrência, assinatura */
+.lap-textura-grade  { --lap-textura: repeating-linear-gradient(90deg, oklch(1 0 0 / .055) 0 1px, transparent 1px var(--lap-passo, 48px)); }     /* tempo: colunas de hora */
+.lap-textura-pontos { --lap-textura: radial-gradient(circle, oklch(1 0 0 / .16) 1px, transparent 1.6px) 0 0 / 16px 16px; }                       /* lugares, pessoas, estoque */
+.lap-textura-ondas  { --lap-textura: repeating-radial-gradient(ellipse 120% 70% at 100% 50%, oklch(1 0 0 / .07) 0 1px, transparent 1.5px 24px); } /* conversa, voz, sinal */
+.lap-textura-trilha { --lap-textura: repeating-linear-gradient(-32deg, oklch(1 0 0 / .06) 0 1px, transparent 1px 24px); }                          /* conteúdo, curso, progresso */
+/* grão por cima de tudo */
+.lap-heroi::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background-image: var(--lap-grao); background-size: var(--lap-grao-tam);
+  opacity: var(--lap-grao-forca); mix-blend-mode: overlay;
+}
+/* luz que segue o mouse (parada sobre a arte quando não há mouse) */
+.lap-heroi-luz {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(320px circle at var(--mx) var(--my), oklch(1 0 0 / .1), transparent 70%);
+}
+
+/* esqueleto: texto à esquerda, arte à direita */
+.lap-heroi-grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); min-height: 312px; }
+.lap-heroi-texto { position: relative; z-index: 2; display: flex; flex-direction: column; min-width: 0; padding: var(--espaco-8) var(--espaco-8) var(--espaco-6); }
+.lap-heroi-arte { position: relative; z-index: 1; min-height: 280px; perspective: 1100px; perspective-origin: 45% 35%; pointer-events: none; }
+.lap-heroi-rotulo { font: var(--peso-normal) var(--texto-xs)/var(--linha-xs) var(--fonte-mono); color: var(--lap-h-texto-2); }
+.lap-heroi .lap-numero-gigante { margin-top: var(--espaco-3); text-shadow: 0 1px 0 oklch(0 0 0 / .12); }
+.lap-heroi-linha { margin-top: var(--espaco-3); color: var(--lap-h-texto-2); }
+.lap-heroi-linha strong { font-weight: var(--peso-medio); color: var(--lap-h-texto); }
+/* faixa dos números de apoio: filetes de 1 px, nunca 3 cartões iguais */
+.lap-heroi-numeros { display: grid; grid-template-columns: repeat(var(--lap-colunas, 3), minmax(0, 1fr)); margin: auto 0 0; padding-top: var(--espaco-5); border-top: 1px solid var(--lap-h-linha); }
+.lap-heroi-numeros > div { min-width: 0; padding-right: var(--espaco-4); }
+.lap-heroi-numeros > div + div { padding-left: var(--espaco-5); border-left: 1px solid var(--lap-h-linha); }
+.lap-heroi-numeros dt { font-size: var(--texto-sm); line-height: var(--linha-sm); color: var(--lap-h-texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lap-heroi-numeros dd { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--espaco-2); margin: var(--espaco-1) 0 0; }
+/* faixa de baixo, de lado a lado (linha do dia, linha do tempo, mapa da conversa) */
+.lap-heroi-faixa { position: relative; z-index: 2; padding: 0 var(--espaco-8) var(--espaco-6); }
+
+/* ---- herói COM faixa (tempo) e herói COMPACTO (abas de apoio): os números vão AO LADO do número gigante.
+   É isso que segura a altura: a faixa já ocupa a parte de baixo. ---- */
+.lap-heroi:has(> .lap-heroi-faixa) .lap-heroi-grade { min-height: 0; }
+.lap-heroi:has(> .lap-heroi-faixa) .lap-heroi-arte { min-height: 184px; }
+.lap-heroi--compacto { --lap-foco: 86% 40%; --lap-mascara: radial-gradient(70% 150% at var(--lap-foco), #000 15%, transparent 85%); }
+.lap-heroi--compacto .lap-heroi-grade { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+.lap-heroi--compacto .lap-heroi-arte { display: none; }   /* o compacto não tem objeto 3D: a assinatura dele é a faixa desenhada */
+@container lap-heroi (min-width: 721px) {
+  .lap-heroi:has(> .lap-heroi-faixa) .lap-heroi-grade { grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); }
+  :is(.lap-heroi:has(> .lap-heroi-faixa), .lap-heroi--compacto) .lap-heroi-texto {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--espaco-10); align-content: start;
+    grid-template-areas: "rotulo numeros" "gigante numeros" "linha numeros";
+    padding: var(--espaco-6) var(--espaco-8) var(--espaco-5);
+  }
+  :is(.lap-heroi:has(> .lap-heroi-faixa), .lap-heroi--compacto) .lap-heroi-rotulo { grid-area: rotulo; }
+  :is(.lap-heroi:has(> .lap-heroi-faixa), .lap-heroi--compacto) .lap-numero-gigante { grid-area: gigante; }
+  :is(.lap-heroi:has(> .lap-heroi-faixa), .lap-heroi--compacto) .lap-heroi-linha { grid-area: linha; }
+  :is(.lap-heroi:has(> .lap-heroi-faixa), .lap-heroi--compacto) .lap-heroi-numeros {
+    grid-area: numeros; align-self: end; justify-content: start; grid-template-columns: repeat(var(--lap-colunas, 3), max-content);
+    margin: 0; padding: 0 0 var(--espaco-1); border-top: 0;
+  }
+  :is(.lap-heroi:has(> .lap-heroi-faixa), .lap-heroi--compacto) .lap-heroi-numeros > div:first-child { padding-left: var(--espaco-5); border-left: 1px solid var(--lap-h-linha); }
+  .lap-heroi--compacto .lap-numero-gigante { font-size: clamp(40px, 5cqi, 56px); }
+}
+
+/* ---- tablet (herói de 980 px ou menos): compacto, até 280 px ---- */
+@container lap-heroi (max-width: 980px) {
+  .lap-heroi-grade { grid-template-columns: minmax(0, 1fr) minmax(0, .62fr); min-height: 0; }
+  .lap-heroi-texto { padding: var(--espaco-6) var(--espaco-6) var(--espaco-5); }
+  .lap-heroi-arte { min-height: 0; }
+  .lap-heroi .lap-numero-gigante { font-size: clamp(40px, 6.6cqi, 56px); }
+  .lap-heroi-numeros { padding-top: var(--espaco-4); }
+  .lap-heroi:has(> .lap-heroi-faixa) .lap-heroi-arte { min-height: 0; }
+  :is(.lap-heroi:has(> .lap-heroi-faixa), .lap-heroi--compacto) .lap-heroi-texto { column-gap: var(--espaco-6); padding: var(--espaco-5) var(--espaco-6) var(--espaco-4); }
+  :is(.lap-heroi:has(> .lap-heroi-faixa), .lap-heroi--compacto) .lap-numero-gigante { font-size: 48px; }
+  :is(.lap-heroi:has(> .lap-heroi-faixa), .lap-heroi--compacto) :is(.lap-numero-gigante, .lap-heroi-linha) { margin-top: var(--espaco-2); }
+  :is(.lap-heroi:has(> .lap-heroi-faixa), .lap-heroi--compacto) .lap-heroi-numeros > div { padding-right: var(--espaco-3); }
+  :is(.lap-heroi:has(> .lap-heroi-faixa), .lap-heroi--compacto) .lap-heroi-numeros > :is(div:first-child, div + div) { padding-left: var(--espaco-3); }
+  .lap-heroi-faixa { padding: 0 var(--espaco-6) var(--espaco-4); }
+}
+
+/* ---- celular (herói de 720 px ou menos): até 280 px.
+   A arte vira uma peça pequena no canto de cima (não empurra nada), o texto fica na metade esquerda,
+   os números de apoio em 3 colunas, a ficha some, a faixa mostra só o essencial. ---- */
+@container lap-heroi (max-width: 720px) {
+  .lap-heroi-grade, .lap-heroi:has(> .lap-heroi-faixa) .lap-heroi-grade { grid-template-columns: minmax(0, 1fr); }
+  /* a arte: 50% × 104 px no canto de cima, à direita do rótulo e do número; a linha passa por baixo dela */
+  .lap-heroi-arte, .lap-heroi:has(> .lap-heroi-faixa) .lap-heroi-arte { position: absolute; top: 0; right: 0; width: 50%; height: 104px; min-height: 0; margin: 0; }
+  .lap-heroi-texto { padding: var(--espaco-4) var(--espaco-5) var(--espaco-3); }
+  .lap-heroi:has(.lap-heroi-arte) .lap-heroi-texto > :is(.lap-heroi-rotulo, .lap-numero-gigante) { max-width: 50%; }
+  .lap-heroi .lap-numero-gigante { font-size: 40px; }
+  .lap-heroi :is(.lap-numero-gigante, .lap-heroi-linha) { margin-top: var(--espaco-2); }
+  .lap-heroi-linha { overflow-wrap: anywhere; }
+  /* 3 colunas do tamanho do conteúdo (o rótulo inteiro cabe), divididas por filetes */
+  .lap-heroi-numeros { grid-template-columns: repeat(var(--lap-colunas, 3), minmax(0, auto)); justify-content: space-between; margin-top: var(--espaco-2); padding-top: var(--espaco-3); }
+  .lap-heroi-numeros > div { padding: 0 var(--espaco-2); }
+  .lap-heroi-numeros dd { margin-top: 0; }
+  .lap-heroi-numeros > div:first-child { padding-left: 0; }
+  .lap-heroi-numeros > div + div { padding-left: var(--espaco-3); }
+  .lap-heroi-numeros dt { font-size: var(--texto-xs); line-height: var(--linha-xs); }
+  .lap-heroi-numeros .lap-numero-medio { font-size: var(--texto-md); line-height: var(--linha-md); font-weight: var(--peso-medio); }
+  .lap-heroi-numeros .lap-var { flex-basis: 100%; }
+  .lap-heroi-faixa { padding: 0 var(--espaco-5) var(--espaco-3); }
+}
+@media (max-width: 767px) {
+  .lap-heroi { --lap-raio-heroi: 16px; --lap-foco: 76% 22%; }
+  /* título 32/40; o contexto (a data) desce para uma linha própria de 14 px: o título não ocupa 3 linhas */
+  .lap-titulo-tela { font-size: var(--texto-2xl); line-height: var(--linha-2xl); }
+  .lap-titulo-tela .lap-contexto { display: block; margin-top: var(--espaco-1); font-size: var(--texto-base); line-height: var(--linha-base); letter-spacing: 0; font-weight: var(--peso-normal); }
+}
+
+/* vidro: SÓ na ficha que flutua dentro do herói (o único vidro da tela) */
+.lap-vidro {
+  background: var(--lap-h-vidro);
+  -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid var(--lap-h-vidro-borda); border-radius: 14px;
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / .16), 0 24px 40px -14px var(--lap-m-sombra);
+}
+
+/* =====================================================================
+   8. Dados: gráfico (texto, grade, série com brilho)
+   ===================================================================== */
+.lap-grafico { position: relative; min-width: 0; }
+.lap-grafico svg { display: block; overflow: visible; }
+.lap-grafico text { font: var(--peso-normal) var(--texto-xs) var(--fonte-mono); fill: var(--cor-texto-3); }
+.lap-grafico .lap-g-grade { stroke: var(--lap-grade-dado); stroke-dasharray: 2 5; }
+.lap-grafico .lap-g-base { stroke: var(--lap-base-dado); }
+.lap-grafico .lap-g-destaque-rot { fill: var(--lap-serie); }
+.lap-grafico .lap-g-ativo { fill: var(--cor-texto); }
+.lap-grafico .lap-g-guia { stroke: var(--cor-texto-3); stroke-dasharray: 2 3; opacity: 0; transition: opacity .15s; }
+.lap-grafico .lap-g-ponto { fill: var(--cor-superficie); stroke: var(--lap-serie); stroke-width: 2; opacity: 0; transition: opacity .15s; }
+@media (hover: hover) {
+  .lap-grafico .lap-g-col:hover :is(.lap-g-guia, .lap-g-ponto) { opacity: 1; }
+  .lap-grafico .lap-g-col:hover text { fill: var(--cor-texto); }
+}
+/* dentro do herói, o texto do gráfico fica branco tingido */
+.lap-heroi .lap-grafico text { fill: var(--lap-h-texto-2); }
+
+/* =====================================================================
+   9. Movimento: entrada, balanço, flutuar (tudo para com "reduzir movimento")
+   ===================================================================== */
+@keyframes lap-sobe { from { opacity: 0; transform: translateY(10px); } }
+@keyframes lap-chega { from { opacity: 0; transform: translateX(28px); } }
+@keyframes lap-cresce { from { transform: scaleY(0); } }
+@keyframes lap-surge { from { opacity: 0; } }
+/* entrada em cascata: o texto do herói sobe 10 px (0, 60, 120, 200 ms) */
+.lap-entrada > * { animation: lap-sobe var(--lap-dur-entrada) var(--lap-ease) both; }
+.lap-entrada > :nth-child(2) { animation-delay: .06s; }
+.lap-entrada > :nth-child(3) { animation-delay: .12s; }
+.lap-entrada > :nth-child(n + 4) { animation-delay: .2s; }
+.lap-heroi-arte { animation: lap-chega 1s var(--lap-ease) .08s both; }
+/* fora da tela: as animações que repetem param (movimento.js põe a classe); a entrada não, para nada ficar invisível */
+.lap-parado :is(.lap-objeto, .lap-ficha, .lap-reflexo, .lap-vazio-peca) { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lap-entrada > *, .lap-heroi-arte, .lap-heroi-arte *, .lap-grafico * { animation: none !important; transition: none !important; }
+  .lap-sem-movimento-some { display: none !important; }
+}
+
+/* foco visível igual em tudo */
+:where(.lap-botao, .lap-item, .lap-campo, .lap-heroi a, .lap-heroi button):focus-visible { outline: 2px solid var(--cor-foco); outline-offset: 2px; }
+.lap-heroi :focus-visible { outline-color: var(--lap-branco); }

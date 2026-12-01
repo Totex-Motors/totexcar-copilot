@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { subMonths, format, startOfMonth, endOfMonth } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 interface MonthlyData {
   month: string;
@@ -49,7 +50,7 @@ export function useMonthlyTrend(userId?: string) {
         const balance = income - expenses;
 
         monthlyData.push({
-          month: format(monthDate, 'MMM'),
+          month: format(monthDate, 'MMM', { locale: ptBR }),
           income,
           expenses,
           balance

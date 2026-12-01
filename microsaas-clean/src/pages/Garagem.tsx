@@ -43,7 +43,7 @@ function CredereSheet({ car, open, onClose }: { car: GaragemCar; open: boolean; 
       <div className="sheet2" onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
           <div><div style={{ fontWeight: 800, fontSize: 16 }}>Simular financiamento</div><div style={{ fontSize: 12, color: "var(--muted)" }}>Condições dos nossos parceiros</div></div>
-          <button className="icon-btn" onClick={onClose} aria-label="Fechar"><X size={18} /></button>
+          <button className="icon-btn" onClick={onClose} aria-label="Fechar"><X size={20} /></button>
         </div>
         <div style={{ background: "var(--card-2)", borderRadius: 12, padding: 12, marginBottom: 12 }}>
           <div style={{ fontWeight: 700 }}>{car.title}</div>
@@ -77,7 +77,7 @@ function CarCard({ car }: { car: GaragemCar }) {
         <div style={{ fontSize: 21, fontWeight: 800, color: "var(--brand)" }} className="mono">{brl(car.price)}</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 2 }}>
           {car.is_particular ? (
-            <a href={car.url} target="_blank" rel="noreferrer"><button className="sbtn brand" style={{ width: "100%", justifyContent: "center" }}><ExternalLink size={15} /> Ver anúncio</button></a>
+            <a href={car.url} target="_blank" rel="noreferrer"><button className="sbtn brand" style={{ width: "100%", justifyContent: "center" }}><ExternalLink size={16} /> Ver anúncio</button></a>
           ) : (
             <>
               <div style={{ display: "flex", gap: 8 }}>
@@ -86,13 +86,13 @@ function CarCard({ car }: { car: GaragemCar }) {
                     onSuccess: () => { setSent(true); toast({ title: "Interesse enviado", description: "A loja vai entrar em contato com você." }); },
                     onError: (e: any) => toast({ title: "Não foi possível enviar", description: String(e?.message || e), variant: "destructive" }),
                   })}>
-                  {sent ? <CheckCircle2 size={15} /> : <Heart size={15} />} {sent ? "Enviado" : "Tenho interesse"}
+                  {sent ? <CheckCircle2 size={16} /> : <Heart size={16} />} {sent ? "Enviado" : "Tenho interesse"}
                 </button>
-                <a href={car.url} target="_blank" rel="noreferrer"><button className="sbtn" aria-label="Ver no site"><ExternalLink size={15} /></button></a>
+                <a href={car.url} target="_blank" rel="noreferrer"><button className="sbtn" aria-label="Ver no site"><ExternalLink size={16} /></button></a>
               </div>
               {car.financing_enabled && car.financing_cnpj && (
                 <button className="sbtn" style={{ width: "100%", justifyContent: "center", background: "#2f80ed", color: "#fff", borderColor: "transparent" }} onClick={() => setFinOpen(true)}>
-                  <Calculator size={15} /> Simular financiamento
+                  <Calculator size={16} /> Simular financiamento
                 </button>
               )}
             </>
@@ -192,13 +192,13 @@ export default function Garagem() {
       <div className="stack">
         {/* intro */}
         <section className="hero">
-          <div className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 6 }}><Warehouse size={13} /> Totex Motors</div>
+          <div className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 6 }}><Warehouse size={16} /> Totex Motors</div>
           <div style={{ fontSize: 19, fontWeight: 800, margin: "6px 0 6px", letterSpacing: "-.01em" }}>Seu carro atual e o caminho pro próximo.</div>
           <p style={{ fontSize: 12.5, color: "rgba(255,255,255,.85)", lineHeight: 1.4 }}>Ache o próximo carro, avalie o atual e receba oportunidades do seu Co-pilot.</p>
           {(carroAtual || scope) && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginTop: 12 }}>
-              {carroAtual && <span className="trend"><Car size={12} /> {carroAtual}</span>}
-              {scope && <span className="trend"><Warehouse size={12} /> Estoque da {scope}</span>}
+              {carroAtual && <span className="trend"><Car size={16} /> {carroAtual}</span>}
+              {scope && <span className="trend"><Warehouse size={16} /> Estoque da {scope}</span>}
             </div>
           )}
         </section>
@@ -240,7 +240,7 @@ export default function Garagem() {
             {search.isError && !displayCars.length ? (
               <div style={{ textAlign: "center", padding: "32px 8px" }}>
                 <p style={{ fontSize: 13, color: "var(--muted)", marginBottom: 12 }}>O estoque está indisponível no momento (muitas buscas em sequência). Tente de novo em instantes.</p>
-                <button className="sbtn" onClick={() => search.refetch()}><Search size={14} /> Tentar de novo</button>
+                <button className="sbtn" onClick={() => search.refetch()}><Search size={16} /> Tentar de novo</button>
               </div>
             ) : (
               <CarGrid cars={displayCars} loading={search.isLoading && (applied.page || 1) === 1} empty="Nenhum carro com esses filtros. Amplie a busca ou deixe um radar em 'Ofertas pra mim'." />
@@ -248,7 +248,7 @@ export default function Garagem() {
             {temMais && (
               <div style={{ display: "flex", justifyContent: "center", paddingTop: 4 }}>
                 <button className="sbtn" onClick={carregarMais} disabled={search.isFetching}>
-                  {search.isFetching ? <Loader2 size={14} className="animate-spin" /> : <ChevronDown size={14} />} Mostrar mais ({accumCars.length}/{totalCars})
+                  {search.isFetching ? <Loader2 size={16} className="animate-spin" /> : <ChevronDown size={16} />} Mostrar mais ({accumCars.length}/{totalCars})
                 </button>
               </div>
             )}
@@ -298,7 +298,7 @@ export default function Garagem() {
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flex: "none" }}>
                     {r.lead_sent && <span className="tag ok">Loja avisada</span>}
-                    <button className="sbtn" style={{ color: "var(--alert)", padding: "8px 9px" }} onClick={() => excluirRadar.mutate(r.id)} aria-label="Remover"><Trash2 size={14} /></button>
+                    <button className="sbtn" style={{ color: "var(--alert)", padding: "8px 9px" }} onClick={() => excluirRadar.mutate(r.id)} aria-label="Remover"><Trash2 size={16} /></button>
                   </div>
                 </div>
                 <div style={{ marginTop: 12 }}>
@@ -317,7 +317,7 @@ export default function Garagem() {
             <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 10, display: "flex", alignItems: "center", gap: 7 }}><Banknote size={16} style={{ color: "var(--brand)" }} /> {carroAtual || "Seu veículo"}</div>
             {sellOk ? (
               <div style={{ display: "flex", gap: 10, borderRadius: 12, background: "var(--good-soft)", padding: 14, fontSize: 13 }}>
-                <CheckCircle2 size={18} style={{ color: "var(--good)", flex: "none" }} />
+                <CheckCircle2 size={20} style={{ color: "var(--good)", flex: "none" }} />
                 <span>Pedido enviado! A equipe Totexmotors entra em contato pra confirmar a vistoria.</span>
               </div>
             ) : (
@@ -332,7 +332,7 @@ export default function Garagem() {
                       <option value="vender">Vender meu carro</option>
                     </select>
                   </div>
-                  <div><label className="lbl" style={{ display: "flex", alignItems: "center", gap: 4 }}><CalendarDays size={12} /> Melhor dia</label><input className="field" type="date" min={new Date().toISOString().split("T")[0]} value={sellForm.data} onChange={(e) => setSellForm((p) => ({ ...p, data: e.target.value }))} /></div>
+                  <div><label className="lbl" style={{ display: "flex", alignItems: "center", gap: 4 }}><CalendarDays size={16} /> Melhor dia</label><input className="field" type="date" min={new Date().toISOString().split("T")[0]} value={sellForm.data} onChange={(e) => setSellForm((p) => ({ ...p, data: e.target.value }))} /></div>
                   <div><label className="lbl">Horário</label>
                     <select className="field" value={sellForm.horario} onChange={(e) => setSellForm((p) => ({ ...p, horario: e.target.value }))}>
                       {["09:00", "10:00", "11:00", "14:00", "15:00", "16:00", "17:00"].map((h) => <option key={h} value={h}>{h}</option>)}

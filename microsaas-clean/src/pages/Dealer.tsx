@@ -22,7 +22,7 @@ import {
   Phone, Mail, Gauge, AlertTriangle, ShieldCheck, BadgeCheck, Fuel,
   Megaphone, Sparkles, Send, Loader2, MessageCircle, Banknote, HeartHandshake,
   ExternalLink, KanbanSquare, MessagesSquare, Bot, UserRound, XCircle, Gift, Star, QrCode, Tag,
-  Headset, Wrench,
+  Headset, Wrench, Zap, Trophy,
 } from "lucide-react";
 import { MgPanelShell } from "@/components/mg/MgPanelShell";
 import { PostSaleTab } from "@/components/dealer/PostSaleTab";
@@ -30,6 +30,9 @@ import { EtiquetasTab } from "@/components/dealer/EtiquetasTab";
 import { AtendimentoTab } from "@/components/dealer/AtendimentoTab";
 import { PreparacaoTab } from "@/components/dealer/PreparacaoTab";
 import { OrdensServico } from "@/components/oficina/OrdensServico";
+import { HeroiClientes } from "@/components/dealer/HeroiClientes";
+import { HeroiCompacto } from "@/components/dealer/HeroiCompacto";
+import { HeroiPreviaCampanha } from "@/components/dealer/HeroiPreviaCampanha";
 import { ScannerEntrada } from "@/components/oficina/Scanner";
 import { StandLeadsPanel } from "@/components/StandLeadsPanel";
 import { useSearchParams } from "react-router-dom";
@@ -72,41 +75,44 @@ const VARIAVEIS = ["{nome}", "{veiculo}", "{placa}", "{vencimento}", "{dias}", "
 // linha (parâmetro de template Meta não aceita \n).
 const CAMPANHAS_PRONTAS: { titulo: string; texto: string }[] = [
   {
-    titulo: "💰 Indique e Ganhe",
+    titulo: "Indique e Ganhe",
     texto: "Você já conhece o Indique e Ganhe? Compartilhe carros do nosso estoque com amigos pelo TotexCar Co-pilot e ganhe comissão em PIX quando a venda sair. Abra o app e toque em Indique e Ganhe para pegar seu link. 💰",
   },
   {
-    titulo: "💵 Avaliação FIPE / Recompra",
+    titulo: "Avaliação FIPE / Recompra",
     texto: "Quer saber quanto o seu {veiculo} vale hoje? Responda 'avaliar meu carro' e veja a tabela FIPE ao vivo — e a {loja} pode te fazer uma proposta de recompra. 💵",
   },
   {
-    titulo: "🔎 Radar de Serviços",
+    titulo: "Radar de Serviços",
     texto: "Precisando de oficina, borracharia, guincho ou elétrica pro {veiculo}? Manda /radar aqui no WhatsApp que o Co-pilot encontra os serviços mais perto de você, com telefone e endereço. 🔎",
   },
   {
-    titulo: "🏖️ Modo Viagem",
+    titulo: "Modo Viagem",
     texto: "Vai pegar estrada com o {veiculo}? Responda 'planejar viagem' que o Co-pilot monta seu roteiro com pedágios, consumo real do seu carro e boas paradas no caminho. 🏖️",
   },
   {
-    titulo: "🗓️ Calendário do Carro",
+    titulo: "Calendário do Carro",
     texto: "Tá tudo em dia com o {veiculo}? Pergunte 'o que vence?' que o Co-pilot mostra IPVA, licenciamento, parcelas e a próxima revisão no ritmo real do seu carro. 🗓️",
   },
   {
-    titulo: "🚗 Vitrine da loja",
+    titulo: "Vitrine da loja",
     texto: "Pensando em trocar de carro? Responda 'quero ver carros' que o Co-pilot mostra o estoque da {loja} com fotos e preços, direto aqui no WhatsApp. 🚗",
   },
   {
-    titulo: "📄 Relatório IR/MEI (motoristas)",
+    titulo: "Relatório IR/MEI (motoristas)",
     texto: "Dirige de aplicativo? O Co-pilot gera seu relatório de ganhos e gastos pronto pra IR/MEI. Responda 'relatório' e receba o PDF na hora. 📄",
   },
 ];
+
+// título da tela = nome da aba aberta (direção "marca protagonista")
+const NOME_ABA: Record<string, string> = { clientes: "Clientes", conversas: "Conversas", campanhas: "Campanhas", recompras: "Recompras", posvenda: "Sucesso do Cliente", atendimento: "Atendimento", preparacao: "Preparação", stand: "Stand", etiquetas: "Etiquetas", indicacoes: "Indicações" };
 
 function dueTone(days: number | null): { cls: string; label: string } {
   if (days == null) return { cls: "bg-muted text-muted-foreground", label: "—" };
   if (days < 0) return { cls: "bg-destructive/15 text-destructive", label: `vencido há ${Math.abs(days)}d` };
   if (days <= 15) return { cls: "bg-destructive/15 text-destructive", label: `em ${days}d` };
   if (days <= 30) return { cls: "bg-warning/15 text-warning", label: `em ${days}d` };
-  return { cls: "bg-green-500/15 text-green-600", label: `em ${days}d` };
+  return { cls: "bg-muted text-muted-foreground", label: `em ${days}d` }; // em dia: neutro (só o que pede ação ganha cor)
 }
 
 function DueChip({ due }: { due: ClientNextDue | null }) {
@@ -121,12 +127,12 @@ function DueChip({ due }: { due: ClientNextDue | null }) {
 
 function planBadge(c: { plan: string | null; subscription_status: string | null }) {
   if (c.plan === "premium" && c.subscription_status === "active")
-    return <Badge className="bg-green-500/15 text-green-600 border-0">Totex Care ativo</Badge>;
+    return <Badge variant="secondary">Totex Care ativo</Badge>;
   if (c.subscription_status === "overdue")
     return <Badge className="bg-warning/15 text-warning border-0">atrasado</Badge>;
   if (c.subscription_status === "canceled")
     return <Badge variant="outline" className="text-muted-foreground">cancelado</Badge>;
-  return <Badge variant="secondary">trial/free</Badge>;
+  return <Badge variant="secondary">teste ou grátis</Badge>;
 }
 
 export default function Dealer() {
@@ -164,6 +170,7 @@ export default function Dealer() {
     const urgent = list.filter((c) => c.next_due && c.next_due.days != null && c.next_due.days <= 30).length;
     return { total: list.length, active, trial, urgent };
   }, [clients]);
+  const maiorGasto = useMemo(() => Math.max(0, ...(clients || []).map((c) => c.total_expenses || 0)), [clients]);
 
   if (loading) {
     return (
@@ -211,27 +218,8 @@ export default function Dealer() {
         </>
       }
     >
-      <div className="space-y-6">
-        {/* KPIs */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="border-0 shadow-premium-md"><CardContent className="p-5">
-            <div className="flex items-center gap-2 text-muted-foreground text-sm"><Users className="w-4 h-4" /> Clientes</div>
-            <div className="text-3xl font-bold mt-1">{kpis.total}</div>
-          </CardContent></Card>
-          <Card className="border-0 shadow-premium-md"><CardContent className="p-5">
-            <div className="flex items-center gap-2 text-muted-foreground text-sm"><BadgeCheck className="w-4 h-4" /> Assinantes ativos</div>
-            <div className="text-3xl font-bold mt-1 text-primary">{kpis.active}</div>
-          </CardContent></Card>
-          <Card className="border-0 shadow-premium-md"><CardContent className="p-5">
-            <div className="flex items-center gap-2 text-muted-foreground text-sm"><Wallet className="w-4 h-4" /> Em trial/free</div>
-            <div className="text-3xl font-bold mt-1">{kpis.trial}</div>
-          </CardContent></Card>
-          <Card className="border-0 shadow-premium-md"><CardContent className="p-5">
-            <div className="flex items-center gap-2 text-muted-foreground text-sm"><AlertTriangle className="w-4 h-4" /> Vencendo (30d)</div>
-            <div className="text-3xl font-bold mt-1 text-warning">{kpis.urgent}</div>
-          </CardContent></Card>
-        </div>
-
+      <div className="space-y-6 lap-painel">
+        <h1 className="lap-titulo-tela">{NOME_ABA[aba] || "Painel"}</h1>
         <Tabs value={aba} onValueChange={trocarAba} className="w-full">
           <TabsList className="w-full justify-start overflow-x-auto">
             <TabsTrigger value="clientes" className="gap-2"><Users className="w-4 h-4" /> Clientes</TabsTrigger>
@@ -247,6 +235,7 @@ export default function Dealer() {
           </TabsList>
 
           <TabsContent value="clientes" className="mt-6 space-y-6">
+            <HeroiClientes clients={clients || []} kpis={kpis} loja={viewStore || dealer?.dealership} />
             {/* Busca */}
             <div className="relative max-w-md">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -256,7 +245,7 @@ export default function Dealer() {
             {/* Lista de clientes */}
             <Card className="border-0 shadow-premium-md">
               <CardHeader>
-                <CardTitle className="text-lg">Clientes ({filtered.length})</CardTitle>
+                <CardTitle className="text-lg">{q.trim() ? `${filtered.length} de ${kpis.total} clientes` : "Todos os clientes"}</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 {isLoading ? (
@@ -281,7 +270,11 @@ export default function Dealer() {
                         </div>
                         <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
                           {planBadge(c)}
-                          <span className="text-sm text-muted-foreground">{brl(c.total_expenses)} · {c.expense_count} gastos</span>
+                          <span className="lap-valor">
+                            <span className="lap-valor-trilho" aria-hidden="true"><span className="lap-valor-barra" style={{ width: `${maiorGasto ? Math.round((c.total_expenses / maiorGasto) * 100) : 0}%` }} /></span>
+                            <span className="lap-valor-num">{brl(c.total_expenses)}</span>
+                          </span>
+                          <span className="lap-valor-meta">{c.expense_count} gastos</span>
                         </div>
                       </button>
                     ))}
@@ -300,19 +293,11 @@ export default function Dealer() {
           </TabsContent>
 
           <TabsContent value="campanhas" className="mt-6">
-            <Card className="border-0 shadow-premium-md">
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2"><Megaphone className="w-5 h-5" /> Nova campanha de WhatsApp</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CampaignComposer dealership={viewStore} />
-              </CardContent>
-            </Card>
+            <CampaignComposer dealership={viewStore} comHeroi />
           </TabsContent>
 
           <TabsContent value="recompras" className="mt-6 space-y-6">
-            <SellMarginsCard />
-            <BuybackTab dealership={viewStore} />
+            <BuybackTab dealership={viewStore} antesDaLista={<SellMarginsCard />} />
           </TabsContent>
 
           <TabsContent value="posvenda" className="mt-6">
@@ -324,7 +309,7 @@ export default function Dealer() {
           </TabsContent>
 
           <TabsContent value="preparacao" className="mt-6">
-            <div className="space-y-6"><ScannerEntrada dealership={viewStore} modo="dono" /><OrdensServico dealership={viewStore} modo="dono" /><PreparacaoTab dealership={viewStore} enviarOficina /></div>
+            <div className="space-y-6"><OrdensServico dealership={viewStore} modo="dono" depoisDoBloco={<ScannerEntrada dealership={viewStore} modo="dono" />} /><PreparacaoTab dealership={viewStore} enviarOficina /></div>
           </TabsContent>
 
           <TabsContent value="stand" className="mt-6">
@@ -391,6 +376,9 @@ function ConversasTab({ dealership }: { dealership?: string }) {
 
   return (
     <div className="space-y-4">
+      <HeroiCompacto id="heroi-conversas" rotulo="Conversas no WhatsApp" textura="ondas" numero={(clients || []).length}
+        tempo={{ rotulo: "Última resposta do cliente", rotuloDestaque: "Falha de entrega",
+          itens: (clients || []).map((c) => ({ nome: c.name || "Sem nome", data: c.last_client_msg_at, destaque: c.fails_30d > 0 })) }} />
       <div className="flex items-start gap-2 rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
         <ShieldCheck className="w-4 h-4 mt-0.5 flex-shrink-0" />
         <span>
@@ -407,7 +395,7 @@ function ConversasTab({ dealership }: { dealership?: string }) {
 
       <Card className="border-0 shadow-premium-md">
         <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2"><MessagesSquare className="w-5 h-5" /> Conversas ({filtered.length})</CardTitle>
+          <CardTitle className="text-lg flex items-center gap-2"><MessagesSquare className="w-5 h-5" /> {q.trim() ? `${filtered.length} conversas na busca` : "Todas as conversas"}</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
@@ -502,7 +490,7 @@ function TimelineItem({ it }: { it: ConversaItem }) {
         <Store className="w-4 h-4 mt-0.5 text-foreground flex-shrink-0" />
         <div className="min-w-0 flex-1 text-sm">
           <span className="font-medium">Cliente registrado pela loja</span>
-          {it.car ? ` — ${it.car}` : ""}{it.cortesia ? " · cortesia de 1 ano" : ""}
+          {it.car ? `: ${it.car}` : ""}{it.cortesia ? " · cortesia de 1 ano" : ""}
         </div>
         {when}
       </div>
@@ -610,7 +598,7 @@ function SellMarginsCard() {
       const { data, error } = await supabase.functions.invoke("dealer-api", { body });
       if (error || (data as any)?.error) throw new Error((data as any)?.error || error?.message);
       setUsandoPadrao(false);
-      toast({ title: "Margens salvas ✅", description: "As avaliações da sua loja passam a usar a sua margem." });
+      toast({ title: "Margens salvas", description: "As avaliações da sua loja passam a usar a sua margem." });
     } catch (e: any) {
       toast({ title: "Erro ao salvar", description: String(e?.message || e), variant: "destructive" });
     } finally { setSaving(false); }
@@ -636,7 +624,7 @@ function SellMarginsCard() {
     <Card className="border-0 shadow-premium-md">
       <CardHeader>
         <CardTitle className="text-lg flex items-center gap-2">
-          <Banknote className="w-5 h-5" /> Venda seu carro — sua margem
+          <Banknote className="w-5 h-5" /> Venda seu carro: sua margem
           {loading ? null : usandoPadrao
             ? <Badge className="border-0 bg-muted text-muted-foreground">usando padrão da rede</Badge>
             : <Badge className="border-0 bg-success/15 text-success">margem da sua loja</Badge>}
@@ -649,7 +637,7 @@ function SellMarginsCard() {
         </p>
 
         <div className="rounded-lg border p-4 space-y-3">
-          <div className="font-semibold flex items-center gap-2">⚡ Venda Express <span className="text-xs font-normal text-muted-foreground">à vista (grupo de repasse, até 48h)</span></div>
+          <div className="font-semibold flex items-center gap-2"><Zap className="w-4 h-4" /> Venda Express <span className="text-xs font-normal text-muted-foreground">à vista (grupo de repasse, até 48h)</span></div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2"><Label>% da FIPE</Label><Input type="number" step="1" value={exPct} onChange={(e) => setExPct(e.target.value)} /></div>
             <div className="space-y-2"><Label>Piso (R$)</Label><Input type="number" step="100" value={exPiso} onChange={(e) => setExPiso(e.target.value)} /></div>
@@ -657,7 +645,7 @@ function SellMarginsCard() {
         </div>
 
         <div className="rounded-lg border p-4 space-y-3">
-          <div className="font-semibold flex items-center gap-2">🏆 Venda Vitrine <span className="text-xs font-normal text-muted-foreground">quanto mais prazo, menor a margem → vendedor recebe mais</span></div>
+          <div className="font-semibold flex items-center gap-2"><Trophy className="w-4 h-4" /> Venda Vitrine <span className="text-xs font-normal text-muted-foreground">quanto mais prazo, menor a margem e mais o vendedor recebe</span></div>
           <div className="grid grid-cols-3 gap-3 text-xs text-muted-foreground font-medium"><span>Prazo (dias)</span><span>% da FIPE</span><span>Piso (R$)</span></div>
           {p.map((row, i) => (
             <div key={i} className="grid grid-cols-3 gap-3">
@@ -669,11 +657,11 @@ function SellMarginsCard() {
         </div>
 
         <div className="rounded-lg bg-muted/40 p-4">
-          <p className="text-xs text-muted-foreground mb-2">Prévia — num carro de <strong>FIPE {money(FIPE)}</strong>, o vendedor recebe:</p>
+          <p className="text-xs text-muted-foreground mb-2">Prévia: num carro de <strong>FIPE {money(FIPE)}</strong>, o vendedor recebe:</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <div className="rounded-md bg-background p-2 text-center"><div className="text-xs text-muted-foreground">⚡ Express</div><div className="font-bold">{money(calc(exPct, exPiso))}</div></div>
+            <div className="rounded-md bg-background p-2 text-center"><div className="text-xs text-muted-foreground"><Zap className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Express</div><div className="font-bold">{money(calc(exPct, exPiso))}</div></div>
             {p.map((row, i) => (
-              <div key={i} className="rounded-md bg-background p-2 text-center"><div className="text-xs text-muted-foreground">🏆 até {row.dias} dias</div><div className="font-bold">{money(calc(row.pct, row.piso))}</div></div>
+              <div key={i} className="rounded-md bg-background p-2 text-center"><div className="text-xs text-muted-foreground"><Trophy className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />até {row.dias} dias</div><div className="font-bold">{money(calc(row.pct, row.piso))}</div></div>
             ))}
           </div>
         </div>
@@ -691,7 +679,7 @@ function SellMarginsCard() {
   );
 }
 
-function BuybackTab({ dealership }: { dealership?: string }) {
+function BuybackTab({ dealership, antesDaLista }: { dealership?: string; antesDaLista?: React.ReactNode }) {
   const { data: reqs, isLoading } = useBuybackRequests(true, dealership);
   const update = useUpdateBuyback();
 
@@ -701,9 +689,14 @@ function BuybackTab({ dealership }: { dealership?: string }) {
     });
 
   return (
+    <>
+    <HeroiCompacto id="heroi-recompras" rotulo="Pedidos de recompra" textura="pontos" numero={reqs?.length || 0}
+      tempo={{ rotulo: "Data do pedido", rotuloDestaque: BUYBACK_STATUS.new.label,
+        itens: (reqs || []).map((r: BuybackRequest) => ({ nome: r.owner_name || "Cliente", data: r.created_at, destaque: (BUYBACK_STATUS[r.status] || BUYBACK_STATUS.new) === BUYBACK_STATUS.new })) }} />
+    {antesDaLista}
     <Card className="border-0 shadow-premium-md">
       <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2"><Banknote className="w-5 h-5" /> Pedidos de recompra ({reqs?.length || 0})
+        <CardTitle className="text-lg flex items-center gap-2"><Banknote className="w-5 h-5" /> Pedidos
           {!!reqs?.length && <span className="text-xs font-normal text-muted-foreground">· {reqs.filter((x: BuybackRequest) => x.qualificacao?.ficha?.completa && x.status !== "closed" && x.status !== "declined").length} com ficha completa, prontos pra publicar</span>}
         </CardTitle>
       </CardHeader>
@@ -723,8 +716,8 @@ function BuybackTab({ dealership }: { dealership?: string }) {
                     </p>
                     <p className="text-sm text-muted-foreground truncate">
                       <Car className="w-3.5 h-3.5 inline mr-1" />{[r.brand, r.model, r.year].filter(Boolean).join(" ")}
-                      {r.modalidade === "express" && <Badge className="border-0 ml-2 bg-amber-500/15 text-amber-600">Venda Express ⚡</Badge>}
-                      {r.modalidade === "vitrine" && <Badge className="border-0 ml-2 bg-primary/15 text-primary">Venda Vitrine 🏆</Badge>}
+                      {r.modalidade === "express" && <Badge className="border-0 ml-2 bg-amber-500/15 text-amber-600">Venda Express</Badge>}
+                      {r.modalidade === "vitrine" && <Badge className="border-0 ml-2 bg-primary/15 text-primary">Venda Vitrine</Badge>}
                     </p>
                     {r.qualificacao ? (
                       <p className="text-xs text-muted-foreground">
@@ -766,11 +759,14 @@ function BuybackTab({ dealership }: { dealership?: string }) {
         )}
       </CardContent>
     </Card>
+    </>
   );
 }
 
-function CampaignComposer({ fixedClient, dealership }: { fixedClient?: DealerClient; dealership?: string }) {
+// comHeroi (aba Campanhas): o formulário vai num cartão e, à direita, o bloco principal com a prévia da mensagem.
+function CampaignComposer({ fixedClient, dealership, comHeroi }: { fixedClient?: DealerClient; dealership?: string; comHeroi?: boolean }) {
   const single = !!fixedClient;
+  const [previaCortada, setPreviaCortada] = useState(false);
   const [audience, setAudience] = useState<CampaignAudience>(single ? "single" : "due_soon");
   const [message, setMessage] = useState("");
   const [brief, setBrief] = useState("");
@@ -821,12 +817,12 @@ function CampaignComposer({ fixedClient, dealership }: { fixedClient?: DealerCli
 
   const handleSend = () => {
     send.mutate({ audience, message, clientId: fixedClient?.id, clientIds: audience === "selected" ? [...selectedIds] : undefined, dealership }, {
-      onSuccess: (r) => { toast({ title: "Campanha enviada ✅", description: `${r.sent} enviada(s)${r.failed ? `, ${r.failed} falhou(aram)` : ""}.` }); setConfirmOpen(false); },
+      onSuccess: (r) => { toast({ title: "Campanha enviada", description: `${r.sent} enviada(s)${r.failed ? `, ${r.failed} falhou(aram)` : ""}.` }); setConfirmOpen(false); },
       onError: (e: any) => { toast({ title: "Erro ao enviar", description: String(e?.message || e), variant: "destructive" }); setConfirmOpen(false); },
     });
   };
 
-  return (
+  const formulario = (
     <div className="space-y-5">
       {/* Público */}
       {!single && (
@@ -835,7 +831,7 @@ function CampaignComposer({ fixedClient, dealership }: { fixedClient?: DealerCli
           <RadioGroup value={audience} onValueChange={(v) => setAudience(v as CampaignAudience)} className="grid sm:grid-cols-3 gap-3">
             <label className="flex items-start gap-3 rounded-lg border p-3 cursor-pointer hover:bg-muted/40">
               <RadioGroupItem value="due_soon" className="mt-0.5" />
-              <span><span className="font-medium block">Vencimento próximo</span><span className="text-xs text-muted-foreground">Quem tem licenciamento/IPVA/seguro/CNH vencendo em até 30 dias</span></span>
+              <span><span className="font-medium block">Vencimento próximo</span><span className="text-xs text-muted-foreground">Quem tem licenciamento, IPVA, seguro ou CNH vencendo em até 30 dias</span></span>
             </label>
             <label className="flex items-start gap-3 rounded-lg border p-3 cursor-pointer hover:bg-muted/40">
               <RadioGroupItem value="all" className="mt-0.5" />
@@ -895,7 +891,7 @@ function CampaignComposer({ fixedClient, dealership }: { fixedClient?: DealerCli
         {single ? (
           <>Enviando para <b className="text-foreground">{fixedClient?.name || "este cliente"}</b> ({fixedClient?.phone})</>
         ) : loadingRec ? "Calculando destinatários..." : (
-          <><b className="text-foreground">{count}</b> destinatário(s) com WhatsApp{count === 0 ? (audience === "selected" ? " — marque pelo menos 1 cliente acima." : " — ninguém se encaixa nesse público.") : "."}</>
+          <><b className="text-foreground">{count}</b> destinatário(s) com WhatsApp{count === 0 ? (audience === "selected" ? ". Marque pelo menos 1 cliente acima." : ". Ninguém se encaixa nesse público.") : "."}</>
         )}
       </div>
 
@@ -911,7 +907,7 @@ function CampaignComposer({ fixedClient, dealership }: { fixedClient?: DealerCli
             </button>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground">Toque numa campanha pra preencher a mensagem — dá pra editar antes de enviar.</p>
+        <p className="text-xs text-muted-foreground">Toque numa campanha pra preencher a mensagem. Dá pra editar antes de enviar.</p>
       </div>
 
       {/* Gerar com IA */}
@@ -944,7 +940,7 @@ function CampaignComposer({ fixedClient, dealership }: { fixedClient?: DealerCli
 
       {/* Pré-visualização */}
       {preview && (
-        <div className="space-y-1">
+        <div className={`space-y-1${comHeroi && !previaCortada ? " lap-previa-no-formulario" : ""}`}>
           <Label className="text-xs">Pré-visualização {previewClient?.name ? `(${previewClient.name})` : ""}</Label>
           <div className="rounded-lg bg-[#075E54]/5 border border-[#075E54]/20 p-3 text-sm whitespace-pre-wrap">{preview}</div>
         </div>
@@ -974,6 +970,21 @@ function CampaignComposer({ fixedClient, dealership }: { fixedClient?: DealerCli
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  );
+  if (!comHeroi) return formulario;
+  const carroDaPrevia = previewClient?.vehicle
+    ? [[previewClient.vehicle.marca, previewClient.vehicle.modelo].filter(Boolean).join(" "), previewClient.vehicle.placa].filter(Boolean).join(" · ")
+    : "";
+  return (
+    <div className="lap-form-grade">
+      <Card className="border-0 shadow-premium-md">
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2"><Megaphone className="w-5 h-5" /> Nova campanha de WhatsApp</CardTitle>
+        </CardHeader>
+        <CardContent>{formulario}</CardContent>
+      </Card>
+      <HeroiPreviaCampanha texto={preview} para={previewClient?.name} detalhe={carroDaPrevia} aoCortar={setPreviaCortada} />
     </div>
   );
 }
@@ -1120,7 +1131,7 @@ function ReferralTab() {
     setBusy(leadId);
     try {
       const { data } = await supabase.functions.invoke("dealer-api", { body: { action: "referral_confirm_sale", lead_id: leadId, value: v } });
-      if ((data as any)?.ok) { toast({ title: "Venda confirmada ✅", description: "Comissão lançada como 'a receber'." }); setValores((s) => ({ ...s, [leadId]: "" })); await carregar(); }
+      if ((data as any)?.ok) { toast({ title: "Venda confirmada", description: "Comissão lançada como 'a receber'." }); setValores((s) => ({ ...s, [leadId]: "" })); await carregar(); }
       else toast({ title: "Não deu", description: String((data as any)?.error || ""), variant: "destructive" });
     } catch (e: any) { toast({ title: "Erro", description: String(e?.message || e), variant: "destructive" }); }
     finally { setBusy(null); }
@@ -1130,31 +1141,16 @@ function ReferralTab() {
     setBusy(id);
     try {
       const { data } = await supabase.functions.invoke("dealer-api", { body: { action: "referral_mark_paid", id } });
-      if ((data as any)?.ok) { toast({ title: "Comissão liberada 💸", description: "Marcada como paga." }); await carregar(); }
+      if ((data as any)?.ok) { toast({ title: "Comissão liberada", description: "Marcada como paga." }); await carregar(); }
     } catch (e: any) { toast({ title: "Erro", description: String(e?.message || e), variant: "destructive" }); }
     finally { setBusy(null); }
   };
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-0 shadow-premium-md"><CardContent className="p-5">
-          <div className="flex items-center gap-2 text-muted-foreground text-sm"><Users className="w-4 h-4" /> Leads por indicação</div>
-          <div className="text-3xl font-bold mt-1">{leads.length}</div>
-        </CardContent></Card>
-        <Card className="border-0 shadow-premium-md"><CardContent className="p-5">
-          <div className="flex items-center gap-2 text-muted-foreground text-sm"><Gift className="w-4 h-4" /> Vendas indicadas</div>
-          <div className="text-3xl font-bold mt-1">{vendas.length}</div>
-        </CardContent></Card>
-        <Card className="border-0 shadow-premium-md"><CardContent className="p-5">
-          <div className="flex items-center gap-2 text-muted-foreground text-sm"><Wallet className="w-4 h-4" /> A pagar</div>
-          <div className="text-3xl font-bold mt-1 text-warning">{brl(aReceber)}</div>
-        </CardContent></Card>
-        <Card className="border-0 shadow-premium-md"><CardContent className="p-5">
-          <div className="flex items-center gap-2 text-muted-foreground text-sm"><Wallet className="w-4 h-4" /> Já pago</div>
-          <div className="text-3xl font-bold mt-1 text-primary">{brl(pago)}</div>
-        </CardContent></Card>
-      </div>
+      <HeroiCompacto id="heroi-indicacoes" rotulo="Leads por indicação" textura="pontos" numero={leads.length}
+        numeros={[{ rotulo: "Vendas indicadas", valor: vendas.length }, { rotulo: "A pagar", valor: brl(aReceber) }, { rotulo: "Já pago", valor: brl(pago) }]}
+        tempo={{ rotulo: "Data da indicação", itens: leads.map((e) => ({ nome: e.car_title || "Carro indicado", data: e.created_at })) }} />
 
       {/* Leads por indicação → confirmar venda */}
       <Card className="border-0 shadow-premium-md">

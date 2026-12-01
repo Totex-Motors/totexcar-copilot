@@ -32,7 +32,7 @@ export function ScannerEntrada({ dealership, modo }: { dealership?: string; modo
       const path = await subirScannerDaLoja(f, dealership);
       const r = await registrarScanner({ path, momento, ...(dealership ? { dealership } : {}) });
       setNovo({ laudo: r.laudo, os: r.os_numero });
-      toast({ title: r.laudo.n_falhas ? `Scanner registrado: ${r.laudo.n_falhas} falha(s)` : "Scanner registrado ✅", description: `${r.laudo.car_desc || "Carro"} · ${r.laudo.placa}` });
+      toast({ title: r.laudo.n_falhas ? `Scanner registrado: ${r.laudo.n_falhas} falha(s)` : "Scanner registrado", description: `${r.laudo.car_desc || "Carro"} · ${r.laudo.placa}` });
       qc.invalidateQueries({ queryKey: ["scanner-laudos"] }); qc.invalidateQueries({ queryKey: ["ordens-servico"] });
     } catch (e) { toast({ title: "Não deu certo", description: msgErro(e), variant: "destructive" }); }
     finally { setEnviando(false); }

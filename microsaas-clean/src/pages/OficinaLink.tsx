@@ -11,5 +11,5 @@ import { ScannerEntrada } from "@/components/oficina/Scanner";
 export default function OficinaLink() {
   const { token = "" } = useParams();
   setLinkToken(token);
-  return <LinkShell token={token} titulo="Oficina">{() => <><ScannerEntrada modo="gerente" /><OrdensServico modo="gerente" /><PreparacaoTab trocasNoFim enviarOficina /></>}</LinkShell>;
+  return <LinkShell token={token} titulo="Oficina">{() => <><OrdensServico modo="gerente" depoisDoBloco={<ScannerEntrada modo="gerente" />} /><PreparacaoTab trocasNoFim enviarOficina /></>}</LinkShell>;
 }

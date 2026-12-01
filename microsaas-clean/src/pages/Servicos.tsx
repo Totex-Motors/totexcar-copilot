@@ -87,7 +87,7 @@ export default function Servicos() {
   return (
     <MgShell tab="servicos">
       <div className="stack">
-        <div className="sec-title" style={{ fontSize: 20, marginTop: 2 }}>Serviços</div>
+        <h1 className="bar-title" style={{ margin: 0 }}>Serviços</h1>
         <p className="s" style={{ color: "var(--muted)", fontSize: 13, margin: "-6px 2px 0" }}>Oficina, guincho, borracharia, chaveiro: veja e compare as opções perto de você.</p>
 
         {/* regra do topo: feedback do último resgate */}
@@ -105,7 +105,7 @@ export default function Servicos() {
         {/* localização */}
         <div style={{ display: "flex", gap: 8 }}>
           <input className="field" placeholder="Bairro ou cidade" value={loc} onChange={(e) => setLoc(e.target.value)} />
-          <button className={`sbtn ${coords ? "brand" : ""}`} style={{ flex: "none" }} onClick={usarLocal}><Navigation size={15} /> {coords ? "Ok" : "Usar"}</button>
+          <button className={`sbtn ${coords ? "brand" : ""}`} style={{ flex: "none" }} onClick={usarLocal}><Navigation size={16} /> {coords ? "Ok" : "Usar"}</button>
         </div>
 
         {/* emergência */}
@@ -116,7 +116,7 @@ export default function Servicos() {
               const Ic = ICONS[s.value] || Wrench;
               return (
                 <button key={s.value} className={`cat em ${sel === s.value ? "on" : ""}`} onClick={() => rodar(s.value)}>
-                  <span className="ci"><Ic size={18} /></span><span className="cl">{s.label.split(" ")[0]}</span>
+                  <span className="ci"><Ic size={20} /></span><span className="cl">{s.label.split(" ")[0]}</span>
                 </button>
               );
             })}
@@ -132,7 +132,7 @@ export default function Servicos() {
               const foto = fotoDe(s.value);
               return (
                 <button key={s.value} className={`svc ${sel === s.value ? "on" : ""}`} onClick={() => rodar(s.value)}>
-                  {foto ? <img src={foto} alt="" loading="lazy" /> : <span className="si"><Ic size={18} /></span>}
+                  {foto ? <img src={foto} alt="" loading="lazy" /> : <span className="si"><Ic size={20} /></span>}
                   <span className="sl">{s.label}</span>
                 </button>
               );
@@ -165,30 +165,30 @@ export default function Servicos() {
                     <div style={{ minWidth: 0 }}>
                       <div className="prov-name">{p.name} {p.provider_status === "parceiro_totex" && <span className="badge-p">{p.top ? "No topo" : "Parceiro"}</span>}</div>
                       {p.category && p.category !== result.service_label && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>{p.category}</div>}
-                      {p.address && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 3, display: "flex", gap: 4 }}><MapPin size={13} style={{ flex: "none", marginTop: 1 }} /> {p.address}</div>}
+                      {p.address && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 3, display: "flex", gap: 4 }}><MapPin size={16} style={{ flex: "none", marginTop: 1 }} /> {p.address}</div>}
                     </div>
                     {p.distance_km != null && <span style={{ color: "var(--brand)", fontWeight: 700, flex: "none" }}>{Number(p.distance_km).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km</span>}
                   </div>
                   <div className="prov-sig">
-                    {p.rating != null && <span style={{ display: "flex", alignItems: "center", gap: 4 }}><Star size={13} style={{ fill: "#F5B301", color: "#F5B301" }} /> <b style={{ color: "var(--ink)" }}>{p.rating.toFixed(1)}</b>{p.review_count != null && ` (${p.review_count})`}</span>}
-                    {p.open_now === true && <span style={{ display: "flex", alignItems: "center", gap: 4, color: "var(--good)" }}><Clock size={13} /> Aberto agora</span>}
-                    {p.open_now === false && <span style={{ display: "flex", alignItems: "center", gap: 4, color: "#B45309" }}><Clock size={13} /> Fechado agora</span>}
-                    {p.open_24h && <span style={{ display: "flex", alignItems: "center", gap: 4 }}><Clock size={13} /> 24h</span>}
-                    {p.mobile_service && <span style={{ display: "flex", alignItems: "center", gap: 4 }}><Truck size={13} /> Vai até você</span>}
+                    {p.rating != null && <span style={{ display: "flex", alignItems: "center", gap: 4 }}><Star size={16} style={{ fill: "#F5B301", color: "#F5B301" }} /> <b style={{ color: "var(--ink)" }}>{p.rating.toFixed(1)}</b>{p.review_count != null && ` (${p.review_count})`}</span>}
+                    {p.open_now === true && <span style={{ display: "flex", alignItems: "center", gap: 4, color: "var(--good)" }}><Clock size={16} /> Aberto agora</span>}
+                    {p.open_now === false && <span style={{ display: "flex", alignItems: "center", gap: 4, color: "#B45309" }}><Clock size={16} /> Fechado agora</span>}
+                    {p.open_24h && <span style={{ display: "flex", alignItems: "center", gap: 4 }}><Clock size={16} /> 24h</span>}
+                    {p.mobile_service && <span style={{ display: "flex", alignItems: "center", gap: 4 }}><Truck size={16} /> Vai até você</span>}
                   </div>
                   {/* Clube de Parceiros: benefício em destaque + resgate */}
                   {p.provider_status === "parceiro_totex" && p.benefit && (
                     <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 12, background: "var(--brand-soft)" }}>
-                      <div style={{ fontSize: 11, fontWeight: 800, color: "var(--brand)", letterSpacing: ".04em", textTransform: "uppercase", display: "flex", alignItems: "center", gap: 5 }}><Gift size={13} /> Benefício Co-pilot</div>
+                      <div style={{ fontSize: 11, fontWeight: 800, color: "var(--brand)", letterSpacing: ".04em", textTransform: "uppercase", display: "flex", alignItems: "center", gap: 5 }}><Gift size={16} /> Benefício Co-pilot</div>
                       <div style={{ fontSize: 13.5, fontWeight: 700, marginTop: 3 }}>{p.benefit}{p.benefit_value ? <span style={{ fontWeight: 600, color: "var(--muted)" }}> · vale ≈ R$ {Math.round(p.benefit_value)}</span> : null}</div>
                       {p.honor_rate != null && <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 2 }}>{p.honor_rate}% dos clientes confirmaram o benefício</div>}
-                      <button className="btn-primary" style={{ marginTop: 8, height: 40, fontSize: 14 }} onClick={() => resgatar(p)}><Gift size={15} /> Resgatar no WhatsApp</button>
+                      <button className="btn-primary" style={{ marginTop: 8, height: 40, fontSize: 14 }} onClick={() => resgatar(p)}><Gift size={16} /> Resgatar no WhatsApp</button>
                     </div>
                   )}
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 11 }}>
-                    {p.maps_uri && <button className="sbtn" onClick={() => abrir(p.maps_uri, p.provider_id, "opened_route", p.partner_id)}><MapPin size={14} /> Rota</button>}
-                    {p.call_uri && <button className="sbtn" onClick={() => abrir(p.call_uri, p.provider_id, "opened_phone", p.partner_id)}><Phone size={14} /> Ligar</button>}
-                    {p.whatsapp_uri && <button className="sbtn wa" onClick={() => abrir(p.whatsapp_uri, p.provider_id, "opened_whatsapp", p.partner_id)}><MessageCircle size={14} /> WhatsApp</button>}
+                    {p.maps_uri && <button className="sbtn" onClick={() => abrir(p.maps_uri, p.provider_id, "opened_route", p.partner_id)}><MapPin size={16} /> Rota</button>}
+                    {p.call_uri && <button className="sbtn" onClick={() => abrir(p.call_uri, p.provider_id, "opened_phone", p.partner_id)}><Phone size={16} /> Ligar</button>}
+                    {p.whatsapp_uri && <button className="sbtn wa" onClick={() => abrir(p.whatsapp_uri, p.provider_id, "opened_whatsapp", p.partner_id)}><MessageCircle size={16} /> WhatsApp</button>}
                   </div>
                 </div>
               ))}
@@ -209,7 +209,7 @@ export default function Servicos() {
               const Ic = o.ic;
               return (
                 <a key={o.t} className="offer" href={`https://wa.me/${WA}?text=${encodeURIComponent(o.msg)}`} target="_blank" rel="noreferrer">
-                  <span className="offer-ico"><Ic size={19} /></span>
+                  <span className="offer-ico"><Ic size={20} /></span>
                   <div style={{ flex: 1 }}><div className="t">{o.t}</div><div className="s">{o.s}</div></div>
                   <span className="cta">Ver</span>
                 </a>
@@ -220,9 +220,9 @@ export default function Servicos() {
 
         {/* captação orgânica de parceiros */}
         <Link to="/parceiro" className="card list-row">
-          <span className="offer-ico"><Handshake size={19} /></span>
+          <span className="offer-ico"><Handshake size={20} /></span>
           <div style={{ flex: 1 }}><div className="t">Tem uma oficina ou serviço?</div><div className="s">Cadastre um benefício e apareça primeiro aqui. Grátis.</div></div>
-          <ChevronRight size={20} style={{ color: "var(--faint)" }} />
+          <ChevronRight size={16} style={{ color: "var(--faint)" }} />
         </Link>
 
         <p className="foot-note">Resultados públicos + parceiros Totex. A gente mostra o que dá pra confiar; o que não vier, não aparece.</p>

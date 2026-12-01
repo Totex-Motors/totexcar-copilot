@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
-import { Download, Wallet, TrendingDown, Fuel, Gauge, Tag } from "lucide-react";
+import { Download, FileText } from "lucide-react";
 import { MgShell } from "@/components/mg/MgShell";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { HeroiCliente, Reais } from "@/components/cliente/HeroiCliente";
+import { CartaoDado, PecaPronta, Vazio } from "@/components/cliente/Pecas";
+import { lapColunas } from "@/lapidacao/pecas";
 
 interface ReportRow {
   description: string | null;
@@ -91,48 +94,46 @@ const Reports = () => {
           <select className="field" value={months} onChange={(e) => setMonths(e.target.value)}>
             {PERIODS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
           </select>
-          <button className="sbtn" style={{ flex: "none" }} onClick={exportCSV} disabled={!report || report.count === 0}><Download size={15} /> CSV</button>
+          <button className="sbtn" style={{ flex: "none", minHeight: 44 }} onClick={exportCSV} disabled={!report || report.count === 0}><Download size={16} strokeWidth={1.75} /> CSV</button>
         </div>
 
         {isLoading ? (
           <div className="card pad" style={{ textAlign: "center", color: "var(--muted)" }}>Carregando relatório...</div>
         ) : !report || report.count === 0 ? (
-          <div className="card pad" style={{ textAlign: "center", fontSize: 13, color: "var(--muted)" }}>Nenhum gasto no período. Registre gastos pra ver os relatórios.</div>
+          <div className="card">
+            <Vazio icone={FileText} titulo="Nenhum gasto no período" texto="Registre gastos pra ver os relatórios." />
+          </div>
         ) : (
           <>
-            <div className="kpi">
-              <div className="box"><div className="l" style={{ display: "flex", alignItems: "center", gap: 5 }}><Wallet size={12} /> Total gasto</div><div className="v mono" style={{ color: "var(--gain)" }}>{brl(report.totalExpenses)}</div><div style={{ fontSize: 11, color: "var(--muted)", marginTop: 3 }}>{report.count} lançamento(s)</div></div>
-              <div className="box"><div className="l" style={{ display: "flex", alignItems: "center", gap: 5 }}><TrendingDown size={12} /> Média/mês</div><div className="v mono">{brl(report.avgPerMonth)}</div></div>
-            </div>
-            <div className="kpi">
-              <div className="box"><div className="l" style={{ display: "flex", alignItems: "center", gap: 5 }}><Fuel size={12} /> Combustível</div><div className="v mono">{brl(report.fuel)}</div></div>
-              <div className="box"><div className="l" style={{ display: "flex", alignItems: "center", gap: 5 }}><Gauge size={12} /> Custo por km</div><div className="v mono" style={{ color: "var(--brand)" }}>{report.costPerKm > 0 ? brl(report.costPerKm) : "—"}</div><div style={{ fontSize: 11, color: "var(--muted)", marginTop: 3 }}>{report.kmDriven > 0 ? `${report.kmDriven.toLocaleString("pt-BR")} km` : "informe o km"}</div></div>
-            </div>
+            {/* bloco principal: o total do período escolhido e os três recortes que o relatório já calcula */}
+            <HeroiCliente
+              id="heroi-relatorios"
+              textura="grade"
+              rotulo="Total gasto"
+              numero={<Reais valor={report.totalExpenses} />}
+              linha={<><strong>{report.count}</strong> lançamento(s) · {report.kmDriven > 0 ? `${report.kmDriven.toLocaleString("pt-BR")} km` : "informe o km"}</>}
+              numeros={[
+                { rotulo: "Média/mês", valor: brl(report.avgPerMonth) },
+                { rotulo: "Combustível", valor: brl(report.fuel) },
+                { rotulo: "Custo por km", valor: report.costPerKm > 0 ? brl(report.costPerKm) : "—" },
+              ]}
+            />
+
+            {/* gastos por categoria: uma barra por categoria, na cor dela, com o valor e a parte de cada uma */}
+            <CartaoDado titulo="Gastos por categoria" contexto="Onde o dinheiro do carro foi no período">
+              <PecaPronta html={lapColunas(
+                top.map((c) => ({ nome: `${c.name} · ${c.count}x`, valor: c.total, cor: c.color })),
+                { formato: (v: number) => `${brl(v)} · ${top.find((c) => c.total === v)?.pct ?? 0}%`, descricao: "Gastos por categoria no período" },
+              )} />
+            </CartaoDado>
 
             <section className="card pad">
-              <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 4, display: "flex", alignItems: "center", gap: 7 }}><Tag size={16} style={{ color: "var(--brand)" }} /> Gastos por categoria</div>
-              <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 14 }}>Onde o dinheiro do carro foi no período</div>
-              <div className="stack" style={{ gap: 12 }}>
-                {top.map((c) => (
-                  <div key={c.name}>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 5 }}>
-                      <span style={{ display: "flex", alignItems: "center", gap: 8 }}><span style={{ width: 9, height: 9, borderRadius: 999, background: c.color }} /> {c.name} <span style={{ color: "var(--muted)" }}>· {c.count}x</span></span>
-                      <span style={{ fontWeight: 700 }}>{brl(c.total)} <span style={{ color: "var(--muted)", fontWeight: 400 }}>({c.pct}%)</span></span>
-                    </div>
-                    <div style={{ height: 8, borderRadius: 999, background: "var(--card-2)", overflow: "hidden" }}><div style={{ height: "100%", borderRadius: 999, width: `${c.pct}%`, background: c.color }} /></div>
-                  </div>
-                ))}
+              <h2 className="cartao-dado-titulo">Resumo do período</h2>
+              <div className="stack" style={{ gap: 12, fontSize: 14 }}>
+                <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ color: "var(--muted)" }}>Receitas / reembolsos</span><span style={{ fontWeight: 600, color: "var(--good)" }}>{brl(report.totalIncome)}</span></div>
+                <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 12, borderTop: "1px solid var(--line)" }}><span style={{ fontWeight: 600 }}>Saldo do período</span><span style={{ fontWeight: 600, color: report.net >= 0 ? "var(--good)" : "var(--ink)" }}>{brl(report.net)}</span></div>
               </div>
-            </section>
-
-            <section className="card pad">
-              <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 12 }}>Resumo do período</div>
-              <div className="stack" style={{ gap: 10, fontSize: 13.5 }}>
-                <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ color: "var(--muted)" }}>Total de gastos</span><span style={{ fontWeight: 700 }}>{brl(report.totalExpenses)}</span></div>
-                <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ color: "var(--muted)" }}>Receitas / reembolsos</span><span style={{ fontWeight: 700, color: "var(--good)" }}>{brl(report.totalIncome)}</span></div>
-                <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 10, borderTop: "1px solid var(--line)" }}><span style={{ fontWeight: 700 }}>Saldo do período</span><span style={{ fontWeight: 800, color: report.net >= 0 ? "var(--good)" : "var(--ink)" }}>{brl(report.net)}</span></div>
-              </div>
-              <button className="btn-primary" style={{ marginTop: 14 }} onClick={exportCSV}><Download size={16} /> Exportar gastos (CSV)</button>
+              <button className="btn-primary" style={{ marginTop: 16 }} onClick={exportCSV}><Download size={16} strokeWidth={1.75} /> Exportar gastos (CSV)</button>
             </section>
           </>
         )}

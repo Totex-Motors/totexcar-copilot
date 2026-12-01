@@ -117,7 +117,7 @@ export default function Historico() {
             <>
               <div style={{ height: 34 }} />
               <div className="lock">
-                <div className="lt" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}><Lock size={14} /> Veja a ficha do seu carro</div>
+                <div className="lt" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}><Lock size={16} /> Veja a ficha do seu carro</div>
                 <div className="ls">Leilão, sinistro, roubo/furto, gravame e procedência, em uma consulta.</div>
                 <button onClick={consultar} disabled={busy || !placa}>{busy ? "Consultando… (até 2 min)" : `Desbloquear por R$ ${PRECO}`}</button>
               </div>
@@ -129,7 +129,7 @@ export default function Historico() {
           <Link to="/settings" className="card alert-card">
             <span className="alert-ico"><Car size={20} /></span>
             <div style={{ flex: 1 }}><div className="t">Cadastre a placa do carro</div><div className="s">Preciso da placa pra puxar o Raio-X</div></div>
-            <ChevronRight size={20} style={{ color: "var(--faint)" }} />
+            <ChevronRight size={16} style={{ color: "var(--faint)" }} />
           </Link>
         )}
 
@@ -137,7 +137,7 @@ export default function Historico() {
         {res?.ok && (
           <section className="card pad">
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-              <span className="badge-p" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Check size={12} /> Resultado</span>
+              <span className="badge-p" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Check size={16} /> Resultado</span>
               {res.cached && <span className="tag mut">de consulta recente</span>}
             </div>
             {basicos && (
@@ -167,11 +167,11 @@ export default function Historico() {
               <div style={{ marginTop: 12 }}><DocViewer arquivo={laudo} filename={`RaioX-${res.placa || placa}`} /></div>
             ) : (
               <button className="sbtn brand" style={{ marginTop: 12, width: "100%", justifyContent: "center" }} onClick={abrirLaudo} disabled={laudoBusy}>
-                {laudoBusy ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />} {laudoBusy ? "Gerando o laudo…" : "Ver laudo em PDF"}
+                {laudoBusy ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />} {laudoBusy ? "Gerando o laudo…" : "Ver laudo em PDF"}
               </button>
             ))}
             {laudoErro && <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 6 }}>Não consegui abrir o laudo agora. Tente de novo em instantes.</p>}
-            <a className="sbtn wa" style={{ marginTop: 8, width: "100%", justifyContent: "center" }} href={wa} target="_blank" rel="noreferrer"><MessageCircle size={14} /> Entender o resultado com o Co-pilot</a>
+            <a className="sbtn wa" style={{ marginTop: 8, width: "100%", justifyContent: "center" }} href={wa} target="_blank" rel="noreferrer"><MessageCircle size={16} /> Entender o resultado com o Co-pilot</a>
           </section>
         )}
 
@@ -195,7 +195,7 @@ export default function Historico() {
         {/* AÇÃO */}
         {placa && (
           <button className="btn-primary" onClick={consultar} disabled={busy}>
-            {busy ? <Loader2 size={17} className="animate-spin" /> : <Search size={17} />}
+            {busy ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />}
             {busy ? "Consultando… (até 2 min)" : res?.ok ? "Consultar de novo" : `Consultar Raio-X · R$ ${PRECO}`}
           </button>
         )}
@@ -208,9 +208,9 @@ export default function Historico() {
               const Ic = i.ic;
               return (
                 <div key={i.t} className="list-row">
-                  <span className="offer-ico"><Ic size={19} /></span>
+                  <span className="offer-ico"><Ic size={20} /></span>
                   <div style={{ flex: 1 }}><div className="t">{i.t}</div><div className="s">{i.s}</div></div>
-                  <Check size={18} style={{ color: "var(--good)" }} />
+                  <Check size={20} style={{ color: "var(--good)" }} />
                 </div>
               );
             })}
@@ -225,7 +225,7 @@ export default function Historico() {
               {laudos.map((l: any) => (
                 <button key={l.id} className="list-row" style={{ width: "100%", background: "none", border: "none", textAlign: "left", cursor: "pointer" }}
                   onClick={async () => { const r = await fetchConsultaById(l.id); if (r) { setRes(r); window.scrollTo({ top: 0, behavior: "smooth" }); } }}>
-                  <span className="offer-ico"><FileCheck2 size={18} /></span>
+                  <span className="offer-ico"><FileCheck2 size={20} /></span>
                   <div style={{ flex: 1 }}><div className="t">{l.placa}</div><div className="s">{fmtDT(l.created_at)}</div></div>
                   <span className="tag ok" style={{ alignSelf: "center" }}>Ver</span>
                 </button>

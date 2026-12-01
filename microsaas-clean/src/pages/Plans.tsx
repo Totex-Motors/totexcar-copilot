@@ -37,7 +37,7 @@ export default function Plans() {
 
         <div style={{ textAlign: "center", marginBottom: 24 }}>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#DCEDEB", color: "#0C6E6A", padding: "7px 14px", borderRadius: 999, fontSize: 13, fontWeight: 700 }}>
-            <Crown size={15} /> Totex Care
+            <Crown size={16} /> Totex Care
           </div>
           <h1 style={{ fontSize: 26, fontWeight: 800, margin: "16px 0 8px", letterSpacing: "-.01em" }}>Seu acesso é completo e gratuito</h1>
           <p style={{ fontSize: 14.5, color: "#5D6E69", lineHeight: 1.5, maxWidth: 420, margin: "0 auto" }}>
@@ -50,7 +50,7 @@ export default function Plans() {
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             {FEATURES.map((f) => (
               <div key={f} style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ width: 22, height: 22, borderRadius: 999, background: "#DDEFE4", color: "#1F8A54", display: "grid", placeItems: "center", flex: "none" }}><Check size={14} /></span>
+                <span style={{ width: 22, height: 22, borderRadius: 999, background: "#DDEFE4", color: "#1F8A54", display: "grid", placeItems: "center", flex: "none" }}><Check size={16} /></span>
                 <span style={{ fontSize: 14 }}>{f}</span>
               </div>
             ))}
@@ -64,7 +64,7 @@ export default function Plans() {
 
         <a href={`https://wa.me/${WA}?text=${encodeURIComponent("Oi! Quero cuidar do meu carro com o Co-pilot 🚗")}`} target="_blank" rel="noreferrer"
           style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 16, fontSize: 14, fontWeight: 700, color: "#1FA855", textDecoration: "none" }}>
-          <MessageCircle size={17} /> Falar com o Co-pilot no WhatsApp
+          <MessageCircle size={16} /> Falar com o Co-pilot no WhatsApp
         </a>
       </div>
     </div>
