@@ -53,7 +53,7 @@ export default function Indique() {
   }, [events]);
 
   const copy = async (link: string) => {
-    try { await navigator.clipboard.writeText(link); toast({ title: "Link copiado!" }); }
+    try { await navigator.clipboard.writeText(link); toast({ title: "Link copiado" }); }
     catch { toast({ title: "Não foi possível copiar", variant: "destructive" }); }
   };
 
@@ -70,7 +70,7 @@ export default function Indique() {
     <MgShell title="Indique e Ganhe" back="/">
       <div className="stack">
         <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 2px", lineHeight: 1.4 }}>
-          Compartilhe os carros da {storeName}: <b style={{ color: "var(--ink)" }}>você ganha comissão em dinheiro</b> por venda e <b style={{ color: "var(--brand)" }}>seu amigo ganha {offer}</b> 🎁.
+          Compartilhe os carros da {storeName}: <b style={{ color: "var(--ink)" }}>você ganha comissão em dinheiro</b> por venda e <b style={{ color: "var(--brand)" }}>seu amigo ganha {offer}</b>.
         </p>
 
         {/* KPIs */}
@@ -135,7 +135,7 @@ export default function Indique() {
               ))}
             </section>
           ) : (
-            <div className="card pad" style={{ textAlign: "center", fontSize: 13, color: "var(--muted)" }}>Você ainda não tem indicações. Compartilhe um carro abaixo pra começar!</div>
+            <div className="card pad" style={{ textAlign: "center", fontSize: 13, color: "var(--muted)" }}>Você ainda não tem indicações. Compartilhe um carro abaixo para começar.</div>
           )}
         </div>
 
@@ -155,7 +155,7 @@ export default function Indique() {
           )}
         </div>
 
-        <p className="foot-note">Compartilhe em 1 toque — grupos, status ou pra um amigo. A comissão cai no seu PIX quando a venda é confirmada.</p>
+        <p className="foot-note">Compartilhe em grupos, no status ou com um amigo. A comissão cai no seu PIX quando a venda é confirmada.</p>
       </div>
     </MgShell>
   );

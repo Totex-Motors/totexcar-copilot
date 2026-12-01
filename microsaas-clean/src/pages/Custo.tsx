@@ -27,7 +27,7 @@ export default function Custo() {
           <div className="card pad" style={{ textAlign: "center" }}>
             <TrendingDown size={34} style={{ opacity: .4, margin: "6px auto", color: "var(--brand)" }} />
             <div style={{ fontWeight: 700 }}>Ainda sem custo calculado</div>
-            <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 6 }}>Registre alguns gastos com o km do hodômetro que eu calculo quanto seu carro custa por mês e por km. Manda cupom + km no WhatsApp. 🚗</p>
+            <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 6 }}>Registre alguns gastos com o km do hodômetro para ver quanto seu carro custa por mês e por km. Mande o cupom e o km no WhatsApp.</p>
           </div>
         ) : (
           <>
@@ -69,7 +69,7 @@ export default function Custo() {
           <span className="av"><MessageCircle size={22} /></span>
           <div>
             <div className="t">Registre gastos no WhatsApp</div>
-            <div className="s">Manda a foto do cupom + o km — eu lanço e recalculo o custo na hora.</div>
+            <div className="s">Mande a foto do cupom e o km. O gasto é lançado e o custo recalculado na hora.</div>
           </div>
           <span className="go"><ChevronRight size={18} /></span>
         </a>

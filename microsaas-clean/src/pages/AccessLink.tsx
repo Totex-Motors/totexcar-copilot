@@ -1,3 +1,4 @@
+import { Lock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,11 +30,11 @@ export default function AccessLink() {
     <div className="min-h-screen flex items-center justify-center p-6">
       {error ? (
         <div className="text-center max-w-sm space-y-4">
-          <p className="text-2xl">🔒</p>
+          <Lock className="w-7 h-7 mx-auto text-muted-foreground" />
           <h1 className="text-lg font-semibold">Este link de acesso expirou ou já foi usado</h1>
           <p className="text-sm text-muted-foreground">
             Por segurança, cada link vale por 1 hora e só funciona uma vez.
-            Peça um novo no WhatsApp — é só mandar <strong>"acessar o sistema"</strong> pro Co-pilot.
+            Peça um novo no WhatsApp: mande <strong>"acessar o sistema"</strong> para o Co-pilot.
           </p>
           <Button asChild variant="outline"><Link to="/entrar">Entrar com minha conta</Link></Button>
         </div>

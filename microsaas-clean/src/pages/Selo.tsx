@@ -15,11 +15,11 @@ type Statement = {
   ultimos_eventos: { o_que: string; pontos: number; data: string }[];
 };
 
-const TIER_META: Record<string, { label: string; emoji: string; grad: string }> = {
-  ouro: { label: "Ouro", emoji: "🥇", grad: "linear-gradient(120deg,#F0B429,#C9781E)" },
-  prata: { label: "Prata", emoji: "🥈", grad: "linear-gradient(120deg,#B8C2CC,#8A9994)" },
-  bronze: { label: "Bronze", emoji: "🥉", grad: "linear-gradient(120deg,#E0954A,#B8621A)" },
-  none: { label: "Em construção", emoji: "🔧", grad: "linear-gradient(120deg,#12857F,#0A5350)" },
+const TIER_META: Record<string, { label: string; grad: string }> = {
+  ouro: { label: "Ouro", grad: "linear-gradient(120deg,#F0B429,#C9781E)" },
+  prata: { label: "Prata", grad: "linear-gradient(120deg,#B8C2CC,#8A9994)" },
+  bronze: { label: "Bronze", grad: "linear-gradient(120deg,#E0954A,#B8621A)" },
+  none: { label: "Em construção", grad: "linear-gradient(120deg,#12857F,#0A5350)" },
 };
 
 function Faq({ q, children }: { q: string; children: React.ReactNode }) {
@@ -70,14 +70,14 @@ export default function Selo() {
       <style>{`.mg .faq{border-top:1px solid var(--line)}.mg .faq summary::-webkit-details-marker{display:none}.mg .faq[open] summary svg{transform:rotate(180deg)}`}</style>
       <div className="stack">
         <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 2px", lineHeight: 1.4 }}>
-          Seu histórico vale dinheiro: cada cupom, foto de hodômetro e revisão aumenta a garantia de recompra do seu carro na <b style={{ color: "var(--ink)" }}>{st.loja}</b> — que pode chegar a <b style={{ color: "var(--brand)" }}>até {st.programa?.teto_pct ?? 90}% da FIPE</b>.
+          Seu histórico vale dinheiro: cada cupom, foto de hodômetro e revisão aumenta a garantia de recompra do seu carro na <b style={{ color: "var(--ink)" }}>{st.loja}</b>, que pode chegar a <b style={{ color: "var(--brand)" }}>até {st.programa?.teto_pct ?? 90}% da FIPE</b>.
         </p>
 
         {/* selo atual */}
         <section className="card" style={{ overflow: "hidden" }}>
           <div style={{ background: tier.grad, padding: 18, color: "#fff" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-              <div><div style={{ fontSize: 11, fontWeight: 700, opacity: .9, textTransform: "uppercase", letterSpacing: ".06em" }}>Seu selo</div><div style={{ fontSize: 28, fontWeight: 800 }}>{tier.emoji} {tier.label}</div></div>
+              <div><div style={{ fontSize: 11, fontWeight: 700, opacity: .9, textTransform: "uppercase", letterSpacing: ".06em" }}>Seu selo</div><div style={{ fontSize: 28, fontWeight: 800, display: "flex", alignItems: "center", gap: 8 }}><Award size={26} /> {tier.label}</div></div>
               <div style={{ textAlign: "right" }}><div style={{ fontSize: 11, opacity: .9 }}>Score de Cuidado</div><div className="mono" style={{ fontSize: 28, fontWeight: 800 }}>{st.score}</div><div style={{ fontSize: 10.5, opacity: .9 }}>{st.meses_ativos} {st.meses_ativos === 1 ? "mês ativo" : "meses ativos"}{st.delta_mes ? ` · ${st.delta_mes > 0 ? "+" : ""}${st.delta_mes} este mês` : ""}</div></div>
             </div>
             <div style={{ marginTop: 14, height: 8, borderRadius: 999, background: "rgba(255,255,255,.25)", overflow: "hidden" }}><div style={{ height: "100%", background: "rgba(255,255,255,.9)", borderRadius: 999, width: `${pct}%` }} /></div>
@@ -110,14 +110,14 @@ export default function Selo() {
               return (
                 <div key={n.tier} style={{ display: "flex", justifyContent: "space-between", gap: 12, borderRadius: 12, border: `1px solid ${atual ? "var(--brand)" : "var(--line)"}`, background: atual ? "var(--brand-soft)" : "transparent", padding: 12 }}>
                   <div style={{ display: "flex", gap: 10, minWidth: 0, alignItems: "center" }}>
-                    <span style={{ fontSize: 22 }}>{m?.emoji}</span>
+                    <span style={{ width: 30, height: 30, borderRadius: "50%", background: m?.grad, display: "grid", placeItems: "center", color: "#fff", flex: "none" }}><Award size={16} /></span>
                     <div><div style={{ fontWeight: 700, fontSize: 13.5, display: "flex", alignItems: "center", gap: 6 }}>Selo {m?.label}{atual && <span className="tag new">seu nível</span>}</div><div style={{ fontSize: 11.5, color: "var(--muted)" }}>{n.pontos} pontos + {n.meses} meses ativos</div></div>
                   </div>
-                  <div style={{ textAlign: "right", flex: "none" }}><div style={{ fontWeight: 800, color: "var(--brand)", fontSize: 13 }}>mín. {n.fipe_min_pct}%{n.fipe_max_pct ? ` — até ${n.fipe_max_pct}%` : ""}</div><div style={{ fontSize: 10, color: "var(--muted)" }}>da FIPE na troca</div></div>
+                  <div style={{ textAlign: "right", flex: "none" }}><div style={{ fontWeight: 800, color: "var(--brand)", fontSize: 13 }}>mín. {n.fipe_min_pct}%{n.fipe_max_pct ? ` a ${n.fipe_max_pct}%` : ""}</div><div style={{ fontSize: 10, color: "var(--muted)" }}>da FIPE na troca</div></div>
                 </div>
               );
             })}
-            <p style={{ fontSize: 11.5, color: "var(--muted)", paddingTop: 2 }}>🥇 Ouro tem o <b>Bônus Troca em 12 meses</b>: trocando em até 1 ano, a garantia vai ao teto de <b>{st.programa?.troca12m_pct ?? 90}% da FIPE</b>.</p>
+            <p style={{ fontSize: 11.5, color: "var(--muted)", paddingTop: 2 }}>O selo Ouro tem o <b>Bônus Troca em 12 meses</b>: trocando em até 1 ano, a garantia vai ao teto de <b>{st.programa?.troca12m_pct ?? 90}% da FIPE</b>.</p>
           </div>
         </section>
 
@@ -128,7 +128,7 @@ export default function Selo() {
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}><Fuel size={16} style={{ color: "var(--brand)" }} /> Abastecimento com cupom + hodômetro <span className="tag ok">+10</span></div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}><Gauge size={16} style={{ color: "var(--brand)" }} /> Hodômetro atualizado no mês <span className="tag ok">+10</span></div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}><Flame size={16} style={{ color: "var(--brand)" }} /> 3 meses seguidos registrando <span className="tag ok">+50</span></div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}><ShieldCheck size={16} style={{ color: "var(--brand)" }} /> Tudo pelo WhatsApp — foto do cupom e pronto</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}><ShieldCheck size={16} style={{ color: "var(--brand)" }} /> Tudo pelo WhatsApp: basta a foto do cupom</div>
           </div>
         </section>
 
@@ -145,7 +145,7 @@ export default function Selo() {
               ))}
             </div>
           ) : (
-            <p style={{ fontSize: 13, color: "var(--muted)" }}>Nenhum ponto ainda — registre o próximo abastecimento no WhatsApp (foto do cupom + hodômetro) e comece a construir o valor do seu carro.</p>
+            <p style={{ fontSize: 13, color: "var(--muted)" }}>Nenhum ponto ainda. Registre o próximo abastecimento no WhatsApp, com a foto do cupom e do hodômetro.</p>
           )}
         </section>
 
@@ -165,9 +165,9 @@ export default function Selo() {
             <p>• Registro é pelo WhatsApp: foto do cupom e do hodômetro.</p>
           </Faq>
           <Faq q="A garantia na recompra">
-            <p>• O selo garante o <b>MÍNIMO da faixa</b> (Bronze 82% · Prata 85% · Ouro 87%) na loja parceira — até <b>90% da FIPE</b>.</p>
+            <p>• O selo garante o <b>MÍNIMO da faixa</b> (Bronze 82% · Prata 85% · Ouro 87%) na loja parceira, até <b>90% da FIPE</b>.</p>
             <p>• Condicionada à <b>vistoria presencial</b>. Divergência material (km adulterado, dano estrutural, leilão) anula.</p>
-            <p>• A <b>oferta final é sempre da loja</b> — o programa define o piso.</p>
+            <p>• A <b>oferta final é sempre da loja</b>. O programa define o piso.</p>
           </Faq>
           <Faq q="Quem participa">
             <p>• <b>Exclusivo de clientes que compraram numa loja parceira</b> aderida ao Selo.</p>

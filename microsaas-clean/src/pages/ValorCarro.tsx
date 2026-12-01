@@ -111,7 +111,7 @@ export default function ValorCarro() {
         {res && !res.ok && (
           <div className="w-full mt-4 rounded-2xl border border-neutral-800 bg-neutral-950 p-5 text-center">
             <p className="font-semibold">
-              {res.error === "placa_nao_encontrada" ? "Não achei essa placa 😕" : "Não consegui o valor agora"}
+              {res.error === "placa_nao_encontrada" ? "Não achei essa placa" : "Não consegui o valor agora"}
             </p>
             <p className="text-sm text-neutral-400 mt-1">
               {res.error === "placa_nao_encontrada" ? "Confere se digitou certinho (ex.: ABC1D23) e tenta de novo." : "Tenta de novo daqui a pouco."}
@@ -168,7 +168,7 @@ export default function ValorCarro() {
               </button>
             </a>
             <p className="text-[11px] text-neutral-500 text-center mt-2">
-              Grátis, no WhatsApp: te aviso quando seu carro valorizar (ou cair) e te ajudo a vender pelo melhor preço.
+              Grátis, no WhatsApp: aviso quando o valor do seu carro subir ou cair e ajuda para vender pelo melhor preço.
             </p>
           </div>
         )}

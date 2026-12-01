@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Send, Loader2, Sparkles, CheckCircle2 } from "lucide-react";
+import { Send, Loader2, LifeBuoy, CheckCircle2 } from "lucide-react";
 import { MgShell } from "@/components/mg/MgShell";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,7 +15,7 @@ const SUGESTOES = [
 
 const BOAS_VINDAS: Msg = {
   role: "assistant",
-  content: "Oi! Sou o suporte do TotexCar Co-pilot 👋 Posso te ajudar com o uso do app e do WhatsApp, consumo, multas, alertas… E se eu não resolver, aciono o responsável na hora. Como posso ajudar?",
+  content: "Oi! Aqui é o suporte do TotexCar Co-pilot. Me conte o que você precisa. Se eu não resolver por aqui, chamo o responsável.",
 };
 
 // TELA SUPORTE — chat com IA (support-agent), escala pro responsável quando precisa. Padrão Minha Garagem.
@@ -44,7 +44,7 @@ export default function Suporte() {
       setMsgs((p) => [...p, { role: "assistant", content: data.reply || "Desculpe, pode repetir?" }]);
       if (data?.escalated) setEscalated(true);
     } catch (e: any) {
-      setMsgs((p) => [...p, { role: "assistant", content: "Tive um problema pra responder agora 😕 Tenta de novo em instantes — ou me chame no WhatsApp do Co-pilot." }]);
+      setMsgs((p) => [...p, { role: "assistant", content: "Não consegui responder agora. Tente de novo em instantes ou chame no WhatsApp do Co-pilot." }]);
       console.error("suporte:", e?.message || e);
     } finally {
       setSending(false);
@@ -56,7 +56,7 @@ export default function Suporte() {
   return (
     <MgShell title="Suporte" back="/">
       <div className="stack">
-        <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 2px", lineHeight: 1.4 }}>Atendimento com IA, na hora. Se algo precisar de uma pessoa, o responsável é acionado no WhatsApp automaticamente.</p>
+        <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 2px", lineHeight: 1.4 }}>Atendimento automático, na hora. Se precisar de uma pessoa, o responsável é chamado no WhatsApp.</p>
 
         {escalated && (
           <div className="card" style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 13px", background: "var(--good-soft)", borderColor: "transparent", fontSize: 13 }}>
@@ -74,7 +74,7 @@ export default function Suporte() {
                   borderTopRightRadius: m.role === "user" ? 4 : 16, borderTopLeftRadius: m.role === "user" ? 16 : 4,
                 }}>
                   {m.role === "assistant" && i === 0 && (
-                    <span style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 700, color: "var(--brand)", marginBottom: 4 }}><Sparkles size={13} /> Suporte Co-pilot</span>
+                    <span style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 700, color: "var(--brand)", marginBottom: 4 }}><LifeBuoy size={13} /> Suporte Co-pilot</span>
                   )}
                   {m.content}
                 </div>

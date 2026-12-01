@@ -53,7 +53,7 @@ const Settings = () => {
       const payload = { name: car.name || "Meu veículo", type: car.type, marca: car.marca || null, modelo: car.modelo || null, ano_fabricacao: car.ano_fabricacao ? Number(car.ano_fabricacao) : null, ano_modelo: car.ano_modelo ? Number(car.ano_modelo) : null, placa: car.placa ? car.placa.toUpperCase() : null, uf: car.uf || null, renavam: car.renavam || null, chassi: car.chassi ? car.chassi.toUpperCase() : null, cor: car.cor || null, combustivel: car.combustivel || null, hodometro: car.hodometro ? Number(car.hodometro) : 0, seguradora: car.seguradora || null, licenciamento_vencimento: car.licenciamento_vencimento || null, ipva_vencimento: car.ipva_vencimento || null, seguro_vencimento: car.seguro_vencimento || null, valor_compra: car.valor_compra ? Number(car.valor_compra) : null, data_compra: car.data_compra || null };
       if (vehicle) await updateAccount.mutateAsync({ id: vehicle.id, updates: payload });
       else await createAccount.mutateAsync({ user_id: userId, is_active: true, ...payload });
-      toast({ title: "Dados salvos ✅", description: "Proprietário e veículo atualizados." });
+      toast({ title: "Dados salvos", description: "Proprietário e veículo atualizados." });
     } catch { toast({ title: "Erro ao salvar", variant: "destructive" }); }
   };
 
@@ -70,7 +70,7 @@ const Settings = () => {
       const v = payload?.vehicle || {};
       setCar((p) => ({ ...p, marca: v.marca || p.marca, modelo: v.modelo || p.modelo, ano_fabricacao: v.ano_fabricacao ? String(v.ano_fabricacao) : p.ano_fabricacao, ano_modelo: v.ano_modelo ? String(v.ano_modelo) : p.ano_modelo, cor: v.cor || p.cor, chassi: v.chassi || p.chassi, renavam: v.renavam || p.renavam, combustivel: v.combustivel || p.combustivel, uf: (v.uf || v.estado || p.uf || "").toUpperCase() }));
       const got = [v.marca, v.modelo, v.ano_modelo].some(Boolean);
-      toast({ title: got ? "Dados encontrados! 🚗" : "Consulta feita", description: got ? "Confira e complete antes de salvar." : "Não veio muita coisa — preencha manualmente." });
+      toast({ title: got ? "Dados encontrados" : "Consulta feita", description: got ? "Confira e complete antes de salvar." : "Vieram poucos dados. Preencha o restante manualmente." });
     } catch (e: any) {
       const msg = e?.message;
       toast({ title: "Não foi possível consultar", description: msg === "placa_api_nao_configurado" ? "Consulta por placa não ativada." : msg === "placa_invalida" ? "Placa inválida." : "Não achei os dados. Preencha manualmente.", variant: "destructive" });
@@ -155,7 +155,7 @@ const Settings = () => {
         {/* whatsapp */}
         <a className="copilot" href={`https://wa.me/${WA}?text=${encodeURIComponent("Oi! Quero registrar um gasto / atualizar o carro")}`} target="_blank" rel="noreferrer">
           <span className="av"><MessageCircle size={22} /></span>
-          <div><div className="t">Mais fácil pelo WhatsApp</div><div className="s">Manda foto do documento/cupom + km que eu atualizo e lanço sozinho.</div></div>
+          <div><div className="t">Mais fácil pelo WhatsApp</div><div className="s">Mande a foto do documento ou do cupom com o km e os dados são atualizados.</div></div>
           <span className="go"><ChevronRight size={18} /></span>
         </a>
 

@@ -40,9 +40,9 @@ export default function Comunidade() {
           <div className="inline-flex items-center gap-2 text-sm font-semibold" style={{ color: NEON }}>
             <Users className="w-4 h-4" /> Comunidade TotexMotors
           </div>
-          <h1 className="text-2xl font-extrabold leading-tight mt-2">Onde carro bom encontra dono certo 🚗</h1>
+          <h1 className="text-2xl font-extrabold leading-tight mt-2">Onde carro bom encontra dono certo</h1>
           <p className="text-sm text-neutral-400 mt-2">
-            Ofertas reais, oportunidades <b className="text-neutral-200">abaixo da FIPE</b> e avaliação grátis do seu carro — direto no WhatsApp, sem spam. Entre nos grupos que combinam com você.
+            Ofertas reais, oportunidades <b className="text-neutral-200">abaixo da FIPE</b> e avaliação grátis do seu carro, direto no WhatsApp e sem spam. Entre nos grupos do seu interesse.
           </p>
         </div>
 
@@ -77,7 +77,7 @@ export default function Comunidade() {
               );
             })
           ) : (
-            <div className="py-8 text-center text-neutral-500 text-sm">Os grupos estão sendo abertos. Fala com a gente no WhatsApp que já te coloco. 👇</div>
+            <div className="py-8 text-center text-neutral-500 text-sm">Os grupos estão sendo abertos. Fale com a gente no WhatsApp para entrar.</div>
           )}
         </div>
 

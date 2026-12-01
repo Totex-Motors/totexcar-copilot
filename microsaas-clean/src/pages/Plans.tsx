@@ -41,7 +41,7 @@ export default function Plans() {
           </div>
           <h1 style={{ fontSize: 26, fontWeight: 800, margin: "16px 0 8px", letterSpacing: "-.01em" }}>Seu acesso é completo e gratuito</h1>
           <p style={{ fontSize: 14.5, color: "#5D6E69", lineHeight: 1.5, maxWidth: 420, margin: "0 auto" }}>
-            O TotexCar Co-pilot agora é <b style={{ color: "#13211E" }}>grátis pra todo mundo</b> — sem mensalidade. É só usar: cuide do carro pelo app e pelo WhatsApp.
+            O TotexCar Co-pilot agora é <b style={{ color: "#13211E" }}>grátis para todos</b>, sem mensalidade. Cuide do carro pelo app e pelo WhatsApp.
           </p>
         </div>
 

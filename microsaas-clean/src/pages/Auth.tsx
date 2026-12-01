@@ -42,7 +42,7 @@ export function AuthPage() {
         });
       } else {
         toast({
-          title: "Login realizado com sucesso!",
+          title: "Login feito",
           description: "Bem-vindo ao TotexCar Co-pilot",
         });
       }
@@ -82,7 +82,7 @@ export function AuthPage() {
         });
       } else {
         toast({
-          title: "Cadastro realizado com sucesso!",
+          title: "Cadastro concluído",
           description: "Bem-vindo ao TotexCar Co-pilot",
         });
       }

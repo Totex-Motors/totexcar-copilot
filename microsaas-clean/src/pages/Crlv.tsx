@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Navigate, Link, useSearchParams } from "react-router-dom";
-import { FileText, Download, MessageCircle, ChevronRight, FolderLock, ExternalLink, Loader2, FileCheck2, Sparkles } from "lucide-react";
+import { FileText, Download, MessageCircle, ChevronRight, FolderLock, ExternalLink, Loader2, FileCheck2, CreditCard } from "lucide-react";
 import { MgShell } from "@/components/mg/MgShell";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { useVehicle, useUpdateAccount } from "@/hooks/useAccounts";
@@ -105,7 +105,7 @@ export default function Crlv() {
               </select>
             )}
             <button className="btn-primary" disabled={busy || !uf} onClick={async () => { persistUf(uf); setBusy(true); const r = await startGptCheckout("crlv", placa, uf); if (!r.ok) { setBusy(false); alert("Não consegui abrir o pagamento: " + (r.error || "")); } }}>
-              {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />} {uf ? `Pagar ${res.preco ? `R$ ${res.preco}` : `R$ ${PRECO}`}` : "Escolha a UF acima"}
+              {busy ? <Loader2 size={16} className="animate-spin" /> : <CreditCard size={16} />} {uf ? `Pagar ${res.preco ? `R$ ${res.preco}` : `R$ ${PRECO}`}` : "Escolha a UF acima"}
             </button>
             <a style={{ display: "block", marginTop: 10, fontSize: 12.5, color: "var(--muted)" }} href={waCRLV} target="_blank" rel="noreferrer">ou emitir pelo Co-pilot no WhatsApp</a>
           </section>
@@ -127,7 +127,7 @@ export default function Crlv() {
               </>
             )}
             <button className="btn-primary" onClick={emitir} disabled={busy || !uf}>
-              {busy ? <Loader2 size={17} className="animate-spin" /> : <Sparkles size={17} />}
+              {busy ? <Loader2 size={17} className="animate-spin" /> : <FileCheck2 size={17} />}
               {busy ? "Emitindo…" : uf ? `Emitir CRLV-e agora · R$ ${PRECO}` : "Escolha a UF pra emitir"}
             </button>
           </div>

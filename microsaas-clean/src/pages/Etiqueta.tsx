@@ -1,3 +1,4 @@
+import { Car } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,7 +29,7 @@ export default function Etiqueta() {
   return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-[#0b0c0e] text-white">
       <div className="text-center max-w-sm space-y-4">
-        <p className="text-3xl">🚗</p>
+        <Car className="w-9 h-9 mx-auto text-[#2DD4BF]" />
         {erro ? (
           <>
             <h1 className="text-lg font-semibold">{erro}</h1>

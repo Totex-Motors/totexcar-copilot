@@ -41,7 +41,7 @@ export default function Recompra() {
     create.mutate(
       { brand: price.fipe.brand, model: price.fipe.model, year: String(price.fipe.year), fuel: price.fipe.fuel, fipe_code: price.fipe.code, fipe_value: price.fipe.value, offer_pct: price.offer_pct },
       {
-        onSuccess: () => { toast({ title: "Proposta solicitada! 🎉", description: "A loja vai entrar em contato." }); setBrand(null); setModel(null); setYear(null); },
+        onSuccess: () => { toast({ title: "Proposta solicitada", description: "A loja vai entrar em contato." }); setBrand(null); setModel(null); setYear(null); },
         onError: (e: any) => toast({ title: "Não foi possível enviar", description: e?.message === "owner_without_dealership" ? "Sua conta não está vinculada a uma loja." : String(e?.message || e), variant: "destructive" }),
       },
     );
@@ -61,7 +61,7 @@ export default function Recompra() {
         {!dealership && (
           <div className="card" style={{ display: "flex", gap: 10, padding: "12px 13px", background: "var(--gain-soft)", borderColor: "transparent" }}>
             <Info size={16} style={{ color: "var(--warn)", flex: "none", marginTop: 1 }} />
-            <span style={{ fontSize: 12.5, color: "var(--ink)" }}>Sua conta ainda não está vinculada a uma loja parceira — você consegue avaliar, mas o pedido só é enviado quando houver uma loja vinculada.</span>
+            <span style={{ fontSize: 12.5, color: "var(--ink)" }}>Sua conta ainda não está vinculada a uma loja parceira. Você consegue avaliar, mas o pedido só é enviado quando houver uma loja vinculada.</span>
           </div>
         )}
 
@@ -135,7 +135,7 @@ export default function Recompra() {
           )}
         </div>
 
-        <p className="foot-note">O valor da FIPE é referência — a oferta final sai depois da vistoria presencial da loja.</p>
+        <p className="foot-note">O valor da FIPE é uma referência. A oferta final sai depois da vistoria presencial da loja.</p>
       </div>
     </MgShell>
   );

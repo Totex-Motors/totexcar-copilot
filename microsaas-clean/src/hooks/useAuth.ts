@@ -47,7 +47,6 @@ export const useAuth = () => {
 
   const signUpWithEmail = async (email: string, password: string, name?: string, phone?: string) => {
     const phoneNormalized = normalizePhone(phone);
-    console.log('🔐 signUpWithEmail - params:', { email, name, phone });
     // Indicação do Co-pilot: código capturado do ?ref= (Auth.tsx) vai no metadata e o
     // trigger handle_new_user grava em users.referred_by (abono validado depois pelo cron)
     let referredBy: string | null = null;
@@ -65,10 +64,9 @@ export const useAuth = () => {
       }
     });
     if (!error) { try { localStorage.removeItem("copilot_ref"); } catch { /* ok */ } }
-    console.log('🔐 signUpWithEmail - response:', { data, error });
 
     if (error) {
-      console.error('❌ signUpWithEmail - error:', error);
+      console.error('signUpWithEmail - error:', error);
     }
     
     // Se o cadastro foi bem-sucedido, forçar reload da página para recarregar o estado
@@ -83,7 +81,6 @@ export const useAuth = () => {
 
   const signUpWithPhone = async (phone: string, password: string, name?: string, email?: string) => {
     const phoneNormalized = normalizePhone(phone);
-    console.log('🔐 signUpWithPhone - params:', { phone, name, email });
     const { data, error } = await supabase.auth.signUp({
       email: email || `${phoneNormalized}@totexcarfinance.app`, // Usar email fornecido ou phone como fallback
       password,
@@ -95,10 +92,9 @@ export const useAuth = () => {
         }
       }
     });
-    console.log('🔐 signUpWithPhone - response:', { data, error });
 
     if (error) {
-      console.error('❌ signUpWithPhone - error:', error);
+      console.error('signUpWithPhone - error:', error);
     }
     
     // Se o cadastro foi bem-sucedido, forçar reload da página para recarregar o estado
@@ -134,7 +130,6 @@ export const useCurrentUser = () => {
   // usuário pra tela de login mesmo com sessão válida (bug de "desloga ao mudar de módulo").
   const { user, loading: authLoading } = useAuth();
 
-  console.log('🔍 useCurrentUser - user:', user?.id, user?.email);
 
   const [userData, setUserData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -146,9 +141,7 @@ export const useCurrentUser = () => {
 
   useEffect(() => {
     const fetchUserData = async () => {
-      console.log('🔍 useCurrentUser fetchUserData - user:', uid);
       if (!user) {
-        console.log('❌ useCurrentUser - No user, returning null');
         carregadoPara.current = null;
         setUserData(null);
         setLoading(false);
@@ -157,7 +150,6 @@ export const useCurrentUser = () => {
 
       if (carregadoPara.current !== uid) setLoading(true); // outro usuário: carrega o perfil do zero
       try {
-        console.log('🔍 useCurrentUser - Fetching user data for user.id:', user.id);
         // Buscar dados do usuário na tabela users usando o ID do auth.users
         const { data, error } = await supabase
           .from('users')
@@ -165,13 +157,11 @@ export const useCurrentUser = () => {
           .eq('id', user.id)
           .single();
 
-        console.log('🔍 useCurrentUser - Supabase response:', { data, error });
 
         if (error && error.code !== 'PGRST116') { // Não erro se não encontrar
           console.error('Erro ao buscar dados do usuário:', error);
         }
         
-        console.log('🔍 useCurrentUser - Setting userData:', data);
         // renovação silenciosa que falhou não apaga o perfil que já estava na tela
         if (data || carregadoPara.current !== uid) setUserData(data);
         carregadoPara.current = uid ?? null;

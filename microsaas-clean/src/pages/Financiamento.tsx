@@ -31,7 +31,7 @@ export default function Financiamento() {
     const { valor, vencimento } = decodeBoleto(form.boleto_linha);
     if (!valor && !vencimento) { toast({ title: "Não reconheci o boleto", description: "Confira a linha digitável (47 dígitos) ou preencha manualmente.", variant: "destructive" }); return; }
     setForm((p) => ({ ...p, valor_parcela: valor ? String(valor.toFixed(2)) : p.valor_parcela, primeira_parcela: vencimento || p.primeira_parcela }));
-    toast({ title: "Boleto lido! 🧾", description: `${valor ? brl(valor) : "valor —"} · vence ${vencimento ? new Date(vencimento).toLocaleDateString("pt-BR") : "—"}. Confira e complete.` });
+    toast({ title: "Boleto lido", description: `${valor ? brl(valor) : "valor —"} · vence ${vencimento ? new Date(vencimento).toLocaleDateString("pt-BR") : "—"}. Confira e complete.` });
   };
 
   const handleAdd = () => {
@@ -89,7 +89,7 @@ export default function Financiamento() {
                     </div>
                   </div>
                   <div style={{ height: 7, borderRadius: 999, background: "var(--card-2)", overflow: "hidden", marginTop: 9 }}><div style={{ width: `${pct}%`, height: "100%", background: cor, borderRadius: 999 }} /></div>
-                  <div style={{ fontSize: 11, color: "var(--muted)", textAlign: "right", marginTop: 5 }}>{stt.quitado ? "Pago integralmente 🎉" : `Faltam ${stt.restantes} parcelas · saldo ${brl(stt.saldoDevedor)}`}</div>
+                  <div style={{ fontSize: 11, color: "var(--muted)", textAlign: "right", marginTop: 5 }}>{stt.quitado ? "Pago integralmente" : `Faltam ${stt.restantes} parcelas · saldo ${brl(stt.saldoDevedor)}`}</div>
                 </div>
               );
             })}
@@ -130,7 +130,7 @@ export default function Financiamento() {
           </button>
         )}
 
-        <p className="foot-note">Marque "Paguei" a cada parcela — o saldo devedor e a próxima data se atualizam sozinhos.</p>
+        <p className="foot-note">Marque "Paguei" a cada parcela. O saldo devedor e a próxima data são atualizados na hora.</p>
       </div>
     </MgShell>
   );

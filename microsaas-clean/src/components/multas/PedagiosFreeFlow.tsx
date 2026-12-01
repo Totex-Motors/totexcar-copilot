@@ -30,13 +30,13 @@ export function PedagiosFreeFlow({ userId }: { userId?: string | null }) {
   const marcarPago = async (id: string) => {
     const { error } = await (supabase as any).from("pedagios").update({ status: "pago", pago_em: new Date().toISOString(), pago_informado_por: "cliente" }).eq("id", id);
     if (error) { toast({ title: "Não consegui marcar", variant: "destructive" }); return; }
-    toast({ title: "Marcado como pago ✅", description: "Paro de te lembrar desse." });
+    toast({ title: "Marcado como pago", description: "Você não recebe mais lembretes dessa cobrança." });
     qc.invalidateQueries({ queryKey: ["pedagios", userId] });
   };
 
   return (
     <div>
-      <div className="sec-title" style={{ marginBottom: 10 }}>🚧 Pedágio sem cancela (Free Flow)</div>
+      <div className="sec-title" style={{ marginBottom: 10 }}>Pedágio sem cancela (Free Flow)</div>
       {pendentes.length > 0 && (
         <section className="card pad" style={{ marginBottom: 10 }}>
           {pendentes.map((p, i) => {

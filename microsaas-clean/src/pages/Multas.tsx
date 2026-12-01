@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  MessageCircle, FileText, Copy, Download, CalendarClock, CheckCircle2, X, ChevronRight, Loader2, Search, Sparkles,
+  MessageCircle, FileText, Copy, Download, CalendarClock, CheckCircle2, X, ChevronRight, Loader2, Search, CreditCard, Lock,
 } from "lucide-react";
 import { MgShell } from "@/components/mg/MgShell";
 import { useCurrentUser } from "@/hooks/useAuth";
@@ -17,7 +17,7 @@ const brl = (v: number | null) => v != null ? new Intl.NumberFormat("pt-BR", { s
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   nova: { label: "Nova", cls: "due" }, recurso_gerado: { label: "Recurso pronto", cls: "new" },
-  protocolada: { label: "Protocolada", cls: "blue" }, deferida: { label: "Deferida 🎉", cls: "ok" }, indeferida: { label: "Indeferida", cls: "mut" },
+  protocolada: { label: "Protocolada", cls: "blue" }, deferida: { label: "Deferida", cls: "ok" }, indeferida: { label: "Indeferida", cls: "mut" },
 };
 const CHANCE: Record<string, { label: string; cls: string }> = {
   alta: { label: "Chance alta", cls: "ok" }, media: { label: "Chance média", cls: "due" }, baixa: { label: "Chance baixa", cls: "mut" },
@@ -82,7 +82,7 @@ export default function Multas() {
   const qtdFed = Number(ren?.resumo?.quantidadeOcorrencias ?? ren?.resumo?.quantidadeOcorrenciasTotal ?? 0) || 0;
   const consultadoEm = res?.id ? (consultasDeb as any[] | undefined)?.find((c: any) => c.id === res.id)?.created_at : null;
 
-  const copiar = async (t: string) => { try { await navigator.clipboard.writeText(t); toast({ title: "Recurso copiado!", description: "Cole no site/formulário do órgão autuador." }); } catch { toast({ title: "Não consegui copiar", variant: "destructive" }); } };
+  const copiar = async (t: string) => { try { await navigator.clipboard.writeText(t); toast({ title: "Recurso copiado", description: "Cole no site ou formulário do órgão autuador." }); } catch { toast({ title: "Não consegui copiar", variant: "destructive" }); } };
   const baixar = (m: Multa) => { const b = new Blob([m.recurso_texto || ""], { type: "text/plain;charset=utf-8" }); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `recurso-multa-${m.auto_numero || m.id.slice(0, 8)}.txt`; a.click(); URL.revokeObjectURL(a.href); };
 
   const lista = multas || [];
@@ -113,7 +113,7 @@ export default function Multas() {
               <>
                 <div style={{ height: 34 }} />
                 <div className="lock">
-                  <div className="lt">🔒 Veja os débitos do seu carro</div>
+                  <div className="lt" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}><Lock size={14} /> Veja os débitos do seu carro</div>
                   <div className="ls">IPVA, licenciamento e multas estaduais e federais, direto do Detran.</div>
                   <button onClick={consultarDebitos} disabled={busy}>{busy ? "Consultando…" : `Desbloquear por R$ ${PRECO_DEBITOS.toFixed(2).replace(".", ",")}`}</button>
                 </div>
@@ -127,7 +127,7 @@ export default function Multas() {
           <span className="av"><MessageCircle size={22} /></span>
           <div>
             <div className="t">Recebeu uma multa?</div>
-            <div className="s">Manda a foto do auto de infração no WhatsApp — em segundos vem a análise + o recurso pronto.</div>
+            <div className="s">Mande a foto do auto de infração no WhatsApp e receba a análise e o recurso pronto.</div>
           </div>
           <span className="go"><ChevronRight size={18} /></span>
         </a>
@@ -146,7 +146,7 @@ export default function Multas() {
         {res?.ok && (
           <section className="card pad">
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-              <span className="badge-p" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Sparkles size={12} /> Débitos atualizados</span>
+              <span className="badge-p" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><CheckCircle2 size={12} /> Débitos atualizados</span>
               {res.cached && <span className="tag mut">recente</span>}
             </div>
             {est?.restricoesImpedimentos?.situacaoVeiculo && (
@@ -161,7 +161,7 @@ export default function Multas() {
                 ))}
               </div>
             ) : (
-              <div style={{ fontSize: 13, color: "var(--good)" }}>Nenhum débito estadual encontrado. ✅</div>
+              <div style={{ fontSize: 13, color: "var(--good)" }}>Nenhum débito estadual encontrado.</div>
             )}
             {ren?.resumo && (
               <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--line)" }}>
@@ -176,7 +176,7 @@ export default function Multas() {
             <div style={{ fontWeight: 800, fontSize: 15 }}>Débitos atualizados por {res.preco ? `R$ ${res.preco}` : `R$ ${PRECO_DEBITOS}`}</div>
             <p style={{ fontSize: 13, color: "var(--muted)", margin: "6px 0 12px" }}>IPVA, licenciamento e multas (estadual + federal), na hora. Pague no Pix ou cartão.</p>
             <button className="btn-primary" disabled={busy} onClick={async () => { setBusy(true); const r = await startGptCheckout("debitos", placa); if (!r.ok) { setBusy(false); alert("Não consegui abrir o pagamento: " + (r.error || "")); } }}>
-              {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />} Pagar {res.preco ? `R$ ${res.preco}` : `R$ ${PRECO_DEBITOS.toFixed(2).replace(".", ",")}`}
+              {busy ? <Loader2 size={16} className="animate-spin" /> : <CreditCard size={16} />} Pagar {res.preco ? `R$ ${res.preco}` : `R$ ${PRECO_DEBITOS.toFixed(2).replace(".", ",")}`}
             </button>
             <a style={{ display: "block", marginTop: 10, fontSize: 12.5, color: "var(--muted)" }} href={waDebitos} target="_blank" rel="noreferrer">ou consultar pelo Co-pilot no WhatsApp</a>
           </section>
@@ -216,7 +216,7 @@ export default function Multas() {
         ) : !lista.length ? (
           <div className="card pad" style={{ textAlign: "center", color: "var(--muted)" }}>
             <FileText size={34} style={{ opacity: .4, margin: "6px auto" }} />
-            <div style={{ fontSize: 14 }}>Nenhuma multa registrada. Tomara que continue assim! 🍀</div>
+            <div style={{ fontSize: 14 }}>Nenhuma multa registrada.</div>
           </div>
         ) : (
           lista.map((m) => {
@@ -254,7 +254,7 @@ export default function Multas() {
           })
         )}
 
-        <p className="foot-note">⚖️ O recurso é um modelo gerado por IA com base no que você informou. A decisão é do órgão autuador — protocole dentro do prazo.</p>
+        <p className="foot-note">O recurso é um modelo gerado automaticamente com base no que você informou. A decisão é do órgão autuador. Protocole dentro do prazo.</p>
       </div>
 
       {/* bottom sheet do recurso */}
