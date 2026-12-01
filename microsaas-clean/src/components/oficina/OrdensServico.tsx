@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, Send, Search, Wrench, Copy, MessageCircle, Pencil, Plus, FileText } from "lucide-react";
+import { Loader2, Send, Search, Wrench, Copy, MessageCircle, Pencil, Plus, FileText, Clock, AlertTriangle, Droplet, Filter, Banknote, Check } from "lucide-react";
 import { useEstoqueLista, useOficinasParceiras, useOrdensServico, usePosvendaAcao, useScannerLaudos, subirScannerDaLoja, type EstoqueCarro, type OficinaParceira, type OrdemServico } from "@/hooks/useDealer";
 import { STATUS_OS, msgErro, kmBR, quando, carroOS, servicosOS, nomeServico, textoOsCarro, oleoOS, filtrosOS, FotoInput, FotosOS, LinhaDoTempo, ScannerResumo, ComparacaoScanner, PdfScannerInput } from "./comum";
 
@@ -74,7 +74,7 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
     if (!f.foto_painel) return toast({ title: "Tire a foto do painel", variant: "destructive" });
     if (temOleo && !f.foto_etiqueta) return toast({ title: "Tire a foto da etiqueta de troca de óleo", variant: "destructive" });
     const { o, scanner, ...campos } = f;
-    rodar({ action: "os_concluir_loja", id: o.id, ...campos, km_servico: Number(f.km_servico), ...(scanner ? { scanner_path: scanner } : {}) }, "Serviço e volta registrados ✅", () => { setPelaLoja(null); qc.invalidateQueries({ queryKey: ["scanner-laudos"] }); });
+    rodar({ action: "os_concluir_loja", id: o.id, ...campos, km_servico: Number(f.km_servico), ...(scanner ? { scanner_path: scanner } : {}) }, "Serviço e volta registrados", () => { setPelaLoja(null); qc.invalidateQueries({ queryKey: ["scanner-laudos"] }); });
   };
   const [ofForm, setOfForm] = useState<Partial<OficinaParceira> | null>(null);
   useEffect(() => {
@@ -125,7 +125,7 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
       action: "os_criar", oficina_id: envio.oficina_id, servicos: envio.servicos, pedido_obs: envio.pedido_obs, km_saida: Number(envio.km_saida), foto_saida: envio.foto_saida,
       placa: envio.placa,
       ...(envio.carro ? { vehicle_id: envio.carro.id, car_desc: [envio.carro.desc, envio.carro.cor].filter(Boolean).join(" ") } : { car_desc: envio.car_desc }),
-    }, "Carro enviado ✅ A oficina foi avisada no WhatsApp.", () => setEnvio(null));
+    }, "Carro enviado. A oficina foi avisada no WhatsApp.", () => setEnvio(null));
   };
 
   return (
@@ -140,7 +140,7 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
-          <b>A revisão é antes da venda:</b> mande os carros do estoque sem revisão pra uma oficina parceira. O carro sai com km e foto do painel; a oficina confirma a chegada e registra o serviço no link dela (óleo, filtros, km, foto do painel e da etiqueta — tudo obrigatório).
+          <b>A revisão é antes da venda:</b> mande os carros do estoque sem revisão pra uma oficina parceira. O carro sai com km e foto do painel; a oficina confirma a chegada e registra o serviço no link dela (óleo, filtros, km, foto do painel e da etiqueta, tudo obrigatório).
           Algo além do pedido só com aprovação. Prazo: 1 dia. A troca registrada vira a preparação do carro e, na venda, o ponto de partida do Co-pilot do cliente.
           Se o carro já foi vendido, a troca vai direto pro Co-pilot do cliente.
         </p>
@@ -158,20 +158,20 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
                   <div className="flex-1 min-w-0 cursor-pointer" onClick={() => setDetalhe(o)}>
                     <div className="text-sm font-medium truncate">#{o.numero} · {carroOS(o)}{o.vendido && <span className="ml-1.5 text-[10.5px] font-semibold px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 align-middle">Já vendido</span>}</div>
                     <div className="text-xs text-muted-foreground">{o.oficina_nome} · {servicosOS(o, nomes)} · saiu {quando(o.enviada_em)}</div>
-                    {o.atrasada && <div className="text-xs font-medium text-red-700">⏰ Passou do prazo de 1 dia ({o.horas_na_oficina}h)</div>}
-                    {o.km_ida != null && o.km_ida > 50 && <div className="text-xs font-medium text-red-700">⚠️ Rodou {kmBR(o.km_ida)} entre a loja e a oficina</div>}
-                    {o.status === "concluida" && <div className="text-xs text-green-700">🛢️ {oleoOS(o) || o.servico_obs || "Serviço registrado"} · {kmBR(o.km_servico)}</div>}
-                    {o.scanner_entrada && !o.scanner_saida && <div className={`text-xs ${o.scanner_entrada.n_falhas ? "text-red-700 font-medium" : "text-muted-foreground"}`}>🔍 Scanner de entrada: {o.scanner_entrada.n_falhas === 0 ? "sem falhas" : o.scanner_entrada.n_falhas == null ? "ver o PDF" : `${o.scanner_entrada.n_falhas} falha(s) pra oficina corrigir`}{!!o.scanner_entrada.n_falhas && ["concluida", "devolvida"].includes(o.status) ? " · falta o scanner de conferência" : ""}</div>}
-                    {o.scanner_saida && <div className={`text-xs ${o.scanner_saida.n_falhas ? "text-red-700 font-medium" : "text-green-700"}`}>🔍 Scanner depois do reparo: {o.scanner_saida.n_falhas === 0 ? "sem falhas" : o.scanner_saida.n_falhas == null ? "ver o PDF" : `${o.scanner_saida.n_falhas} falha(s)`}</div>}
+                    {o.atrasada && <div className="text-xs font-medium text-red-700"><Clock className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Passou do prazo de 1 dia ({o.horas_na_oficina}h)</div>}
+                    {o.km_ida != null && o.km_ida > 50 && <div className="text-xs font-medium text-red-700"><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Rodou {kmBR(o.km_ida)} entre a loja e a oficina</div>}
+                    {o.status === "concluida" && <div className="text-xs text-green-700"><Droplet className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />{oleoOS(o) || o.servico_obs || "Serviço registrado"} · {kmBR(o.km_servico)}</div>}
+                    {o.scanner_entrada && !o.scanner_saida && <div className={`text-xs ${o.scanner_entrada.n_falhas ? "text-red-700 font-medium" : "text-muted-foreground"}`}><Search className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Scanner de entrada: {o.scanner_entrada.n_falhas === 0 ? "sem falhas" : o.scanner_entrada.n_falhas == null ? "ver o PDF" : `${o.scanner_entrada.n_falhas} falha(s) pra oficina corrigir`}{!!o.scanner_entrada.n_falhas && ["concluida", "devolvida"].includes(o.status) ? " · falta o scanner de conferência" : ""}</div>}
+                    {o.scanner_saida && <div className={`text-xs ${o.scanner_saida.n_falhas ? "text-red-700 font-medium" : "text-green-700"}`}><Search className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Scanner depois do reparo: {o.scanner_saida.n_falhas === 0 ? "sem falhas" : o.scanner_saida.n_falhas == null ? "ver o PDF" : `${o.scanner_saida.n_falhas} falha(s)`}</div>}
                   </div>
                   <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${STATUS_OS[o.status].cls}`}>{STATUS_OS[o.status].label}</span>
                 </div>
                 {o.extra_status === "pendente" && (
                   <div className="rounded-lg border border-red-200 bg-red-50 p-2 text-sm space-y-1.5">
-                    <div><b>⚠️ Extra pedido pela oficina:</b> {o.extra_descricao}{o.extra_valor ? ` · R$ ${Number(o.extra_valor).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : ""}</div>
+                    <div><b><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Extra pedido pela oficina:</b> {o.extra_descricao}{o.extra_valor ? ` · R$ ${Number(o.extra_valor).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : ""}</div>
                     {o.fotos?.extra_foto && <a href={o.fotos.extra_foto} target="_blank" rel="noreferrer"><img src={o.fotos.extra_foto} alt="" className="w-24 h-24 rounded object-cover border" /></a>}
                     {pode && <div className="flex gap-2">
-                      <Button size="sm" className="h-8 bg-green-600 hover:bg-green-700" disabled={acao.isPending} onClick={() => rodar({ action: "os_extra_decidir", id: o.id, aprovado: true }, "Extra aprovado ✅ A oficina foi avisada.")}>Aprovar</Button>
+                      <Button size="sm" className="h-8 bg-green-600 hover:bg-green-700" disabled={acao.isPending} onClick={() => rodar({ action: "os_extra_decidir", id: o.id, aprovado: true }, "Extra aprovado. A oficina foi avisada.")}>Aprovar</Button>
                       <Button size="sm" variant="outline" className="h-8 text-red-700" disabled={acao.isPending} onClick={() => rodar({ action: "os_extra_decidir", id: o.id, aprovado: false }, "Extra recusado. A oficina foi avisada.")}>Recusar</Button>
                     </div>}
                   </div>
@@ -230,7 +230,7 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
               {PLACA_OK.test(envio.placa) && (() => {
                 const l = (laudos || []).find((x) => x.placa === envio.placa);
                 return l ? <ScannerResumo l={l} titulo="Scanner deste carro vai junto" compacto />
-                  : <p className="text-xs text-muted-foreground">🔍 Sem relatório do scanner pra essa placa. Se passou o scanner, envie o PDF em “Scanner do carro” antes: ele vai junto pra oficina.</p>;
+                  : <p className="text-xs text-muted-foreground"><Search className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Sem relatório do scanner pra essa placa. Se passou o scanner, envie o PDF em “Scanner do carro” antes: ele vai junto pra oficina.</p>;
               })()}
               <Button className="w-full" disabled={acao.isPending} onClick={enviar}>{acao.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Enviar e avisar a oficina"}</Button>
             </div>
@@ -254,7 +254,7 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
               )}
               <Button className="w-full" disabled={acao.isPending} onClick={() => {
                 if (!(Number(volta.km) > 0)) return toast({ title: "Informe o km", variant: "destructive" });
-                rodar({ action: "os_devolver", id: volta.o.id, km_volta: Number(volta.km), ...(volta.scanner ? { scanner_path: volta.scanner } : {}) }, "Volta registrada ✅", () => { setVolta(null); qc.invalidateQueries({ queryKey: ["scanner-laudos"] }); });
+                rodar({ action: "os_devolver", id: volta.o.id, km_volta: Number(volta.km), ...(volta.scanner ? { scanner_path: volta.scanner } : {}) }, "Volta registrada", () => { setVolta(null); qc.invalidateQueries({ queryKey: ["scanner-laudos"] }); });
               }}>{acao.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Confirmar"}</Button>
             </div>
           )}
@@ -320,7 +320,7 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
               ))}
               <label className="flex items-center gap-2 text-sm"><Checkbox checked={ofForm.ativo !== false} onCheckedChange={(v) => setOfForm({ ...ofForm, ativo: v === true })} /> Ativa</label>
               {ofForm.id && <label className="flex items-center gap-2 text-sm"><Checkbox checked={!!(ofForm as any).trocar_link} onCheckedChange={(v) => setOfForm({ ...ofForm, trocar_link: v === true } as any)} /> Gerar link novo (o antigo deixa de valer)</label>}
-              <Button className="w-full" disabled={acao.isPending} onClick={() => rodar({ action: "oficina_parceira_save", ...ofForm, link: undefined }, "Oficina salva ✅", () => { setOfForm(null); qc.invalidateQueries({ queryKey: ["oficinas-parceiras"] }); })}>
+              <Button className="w-full" disabled={acao.isPending} onClick={() => rodar({ action: "oficina_parceira_save", ...ofForm, link: undefined }, "Oficina salva", () => { setOfForm(null); qc.invalidateQueries({ queryKey: ["oficinas-parceiras"] }); })}>
                 {acao.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Salvar"}
               </Button>
             </div>
@@ -382,7 +382,7 @@ function EscolherCarro({ dealership, envio, setEnvio }: { dealership?: string; e
             {c.capa ? <img src={c.capa} alt="" loading="lazy" className="w-12 h-9 rounded object-cover" /> : <div className="w-12 h-9 rounded bg-muted" />}
             <span className="min-w-0">
               <span className="block text-sm truncate">{c.desc}{c.cor ? ` · ${c.cor}` : ""}{c.placa && <b className="ml-1.5 text-[11px] tracking-wider px-1 py-0.5 rounded border bg-muted/60">{c.placa}</b>}</span>
-              <span className={`block text-[11px] font-medium ${c.os ? "text-sky-700" : c.preparacao ? "text-green-700" : "text-amber-700"}`}>{c.os ? textoOsCarro(c.os) : c.preparacao ? "🛠️ Já revisado" : "⚠️ Sem revisão"}</span>
+              <span className={`block text-[11px] font-medium ${c.os ? "text-sky-700" : c.preparacao ? "text-green-700" : "text-amber-700"}`}>{c.os ? textoOsCarro(c.os) : c.preparacao ? <><Wrench className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Já revisado</> : <><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Sem revisão</>}</span>
             </span>
           </button>
         ))}
@@ -404,11 +404,11 @@ export function DetalheOS({ o, nomes }: { o: OrdemServico; nomes: Record<string,
       {o.concluida_por && <div className="rounded-lg bg-amber-50 text-amber-900 p-2 text-xs">Serviço registrado <b>pela loja</b> ({o.concluida_por}): a oficina não registrou.{o.concluida_motivo ? ` Motivo: ${o.concluida_motivo}` : ""}</div>}
       {o.concluida_em && (
         <div className="rounded-lg bg-muted/50 p-2 space-y-0.5">
-          {oleoOS(o) && <div>🛢️ <b>Óleo:</b> {oleoOS(o)}</div>}
-          {filtrosOS(o) && <div>🧰 <b>Filtros:</b> {filtrosOS(o)}</div>}
-          {o.servico_obs && <div>📝 {o.servico_obs}</div>}
-          {o.valor ? <div>💵 R$ {Number(o.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</div> : null}
-          {o.preparacao_id && <div className="text-green-700">✅ Virou a preparação do carro (ponto zero do Co-pilot na venda)</div>}
+          {oleoOS(o) && <div><Droplet className="inline w-3.5 h-3.5 mr-1 align-text-bottom" /><b>Óleo:</b> {oleoOS(o)}</div>}
+          {filtrosOS(o) && <div><Filter className="inline w-3.5 h-3.5 mr-1 align-text-bottom" /><b>Filtros:</b> {filtrosOS(o)}</div>}
+          {o.servico_obs && <div><FileText className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />{o.servico_obs}</div>}
+          {o.valor ? <div><Banknote className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />R$ {Number(o.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</div> : null}
+          {o.preparacao_id && <div className="text-green-700"><Check className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Virou a preparação do carro (ponto zero do Co-pilot na venda)</div>}
         </div>
       )}
       {o.extra_status && <div><b>Extra ({o.extra_status}):</b> {o.extra_descricao}{o.extra_decidido_por ? ` · decidido por ${o.extra_decidido_por}` : ""}</div>}

@@ -27,7 +27,7 @@ export function StandQrKit() {
       const loja = (data as any)?.loja_nome || "";
       const wa = (data as any)?.wa_number || "5511963786699";
       if (!slug || !cars.length) {
-        toast({ title: "Nenhum carro encontrado", description: "Não achei estoque desta loja no marketplace.", variant: "destructive" });
+        toast({ title: "Nenhum carro encontrado", description: "Esta loja não tem estoque no marketplace.", variant: "destructive" });
         return;
       }
       const prom = (promotor.trim() || "balcao").toLowerCase().replace(/[^a-z0-9-]/g, "");
@@ -78,9 +78,9 @@ export function StandQrKit() {
       const w = window.open("", "_blank");
       if (!w) { toast({ title: "Libere o pop-up", description: "O navegador bloqueou a janela de impressão. Permita pop-ups e tente de novo." }); return; }
       w.document.write(html); w.document.close();
-      toast({ title: "Folha gerada ✅", description: `${cards.length} QRs prontos. Salve como PDF ou imprima.` });
+      toast({ title: "Folha gerada", description: `${cards.length} QRs prontos. Salve como PDF ou imprima.` });
     } catch (e: any) {
-      toast({ title: "Não consegui gerar", description: String(e?.message || e), variant: "destructive" });
+      toast({ title: "Não foi possível gerar", description: String(e?.message || e), variant: "destructive" });
     } finally { setLoading(false); }
   };
 
@@ -90,7 +90,7 @@ export function StandQrKit() {
         <div className="flex-1">
           <div className="font-semibold flex items-center gap-2"><QrCode className="w-5 h-5 text-primary" /> QR por carro do estoque</div>
           <p className="text-sm text-muted-foreground mt-1">
-            Gera uma folha com <strong>1 QR por veículo</strong> (com foto e preço). Cole um em cada carro do pátio — quem escanear
+            Gera uma folha com <strong>1 QR por veículo</strong> (com foto e preço). Cole um em cada carro do pátio: quem escanear
             recebe aquele carro no WhatsApp + os 30 dias, já atribuído à loja.
           </p>
         </div>

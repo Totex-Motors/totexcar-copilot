@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { QrCode, RefreshCw, ScanLine, Users, Gift, UserCheck, Download, Phone } from "lucide-react";
+import { QrCode, RefreshCw, ScanLine, Users, Gift, UserCheck, Download, Phone, MapPin } from "lucide-react";
 import { StandQrKit } from "./StandQrKit";
 import { CanalLinksCard } from "./CanalLinksCard";
 
@@ -101,7 +101,7 @@ export function StandLeadsPanel({ source, dealership }: { source: "admin" | "dea
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-xl font-bold flex items-center gap-2"><QrCode className="w-5 h-5 text-primary" /> Leads do Stand</h3>
-          <p className="text-sm text-muted-foreground">Quem escaneou o QR do stand — por loja e por promotor.</p>
+          <p className="text-sm text-muted-foreground">Quem escaneou o QR do stand, por loja e por promotor.</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={exportar} disabled={loading || leads.length === 0} className="gap-2">
@@ -123,14 +123,14 @@ export function StandLeadsPanel({ source, dealership }: { source: "admin" | "dea
         <div className="flex justify-center py-10"><div className="animate-spin rounded-full h-7 w-7 border-b-2 border-primary" /></div>
       ) : rows.length === 0 ? (
         <Card className="border-0 shadow-premium-md"><CardContent className="p-8 text-center text-muted-foreground">
-          Nenhum escaneio de stand ainda. Assim que alguém ler o QR, aparece aqui — por loja e por promotor.
+          Nenhum escaneio de stand ainda. Assim que alguém ler o QR, aparece aqui, por loja e por promotor.
         </CardContent></Card>
       ) : (
         <div className="space-y-5">
           {grupos.map((g) => (
             <Card key={g.nome} className="border-0 shadow-premium-md overflow-hidden">
               <div className="px-4 py-3 bg-muted/40 font-semibold flex items-center gap-2 border-b">
-                <span>📍 {g.nome}</span>
+                <span><MapPin className="inline w-4 h-4 mr-1 align-text-bottom" />{g.nome}</span>
                 <span className="text-xs text-muted-foreground font-normal">
                   {g.rows.reduce((s, r) => s + Number(r.escaneios || 0), 0)} escaneios
                 </span>
@@ -151,7 +151,7 @@ export function StandLeadsPanel({ source, dealership }: { source: "admin" | "dea
                   <tbody>
                     {g.rows.map((r, i) => (
                       <tr key={i} className="border-b last:border-0 hover:bg-muted/20">
-                        <td className="px-4 py-2.5 font-medium">{r.promotor === "(sem promotor)" ? "— balcão / sem promotor" : r.promotor}</td>
+                        <td className="px-4 py-2.5 font-medium">{r.promotor === "(sem promotor)" ? "balcão / sem promotor" : r.promotor}</td>
                         <td className="px-3 py-2.5 text-center">{r.escaneios}</td>
                         <td className="px-3 py-2.5 text-center">{r.pessoas}</td>
                         <td className="px-3 py-2.5 text-center text-primary font-medium">{r.presentes}</td>

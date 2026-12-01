@@ -51,7 +51,7 @@ export function CanalLinksCard() {
       setCars(lista);
       salvarCache(lista);
     } catch (e: any) {
-      toast({ title: "Não consegui carregar", description: String(e?.message || e), variant: "destructive" });
+      toast({ title: "Não foi possível carregar", description: String(e?.message || e), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -64,7 +64,7 @@ export function CanalLinksCard() {
   const copiar = async (link: string, label: string) => {
     try {
       await navigator.clipboard.writeText(link);
-      toast({ title: "Link copiado ✅", description: label });
+      toast({ title: "Link copiado", description: label });
     } catch {
       toast({ title: "Copie manualmente", description: link });
     }
@@ -83,9 +83,9 @@ export function CanalLinksCard() {
         salvarCache(lista);
         return lista;
       });
-      toast({ title: novo ? "Estado garantido ✅" : "Garantia removida", description: novo ? "Os posts deste carro podem afirmar a conservação." : "Volta a falar do estado só como convite." });
+      toast({ title: novo ? "Estado garantido" : "Garantia removida", description: novo ? "Os posts deste carro podem afirmar a conservação." : "Volta a falar do estado só como convite." });
     } catch (e: any) {
-      toast({ title: "Não consegui salvar", description: String(e?.message || e), variant: "destructive" });
+      toast({ title: "Não foi possível salvar", description: String(e?.message || e), variant: "destructive" });
     } finally {
       setGarantindo(null);
     }
@@ -99,9 +99,9 @@ export function CanalLinksCard() {
       const post = (data as any)?.post;
       if (error || !post) throw error || new Error((data as any)?.error || "sem_post");
       await navigator.clipboard.writeText(post);
-      toast({ title: "Post copiado ✨", description: `${label} — cola no Canal junto com a foto do carro.` });
+      toast({ title: "Post copiado", description: `${label}: cole no Canal junto com a foto do carro.` });
     } catch (e: any) {
-      toast({ title: "Não consegui gerar o post", description: String(e?.message || e), variant: "destructive" });
+      toast({ title: "Não foi possível gerar o post", description: String(e?.message || e), variant: "destructive" });
     } finally {
       setGerandoPost(null);
     }
@@ -114,10 +114,10 @@ export function CanalLinksCard() {
           <div>
             <div className="font-semibold flex items-center gap-2"><Radio className="w-5 h-5 text-primary" /> Links do Canal do WhatsApp</div>
             <p className="text-sm text-muted-foreground mt-1">
-              <strong>Post ✨</strong> escreve a legenda pronta no estilo animado da marca (com o preço certo, direto
-              do anúncio) — cola no Canal junto com a foto do carro. <strong>Copiar link</strong> dá só o link com
+              <strong>Post</strong> escreve a legenda pronta no estilo animado da marca (com o preço certo, direto
+              do anúncio). Cole no Canal junto com a foto do carro. <strong>Copiar link</strong> dá só o link com
               prévia. Quem tocar cai no Co-pilot naquele carro (marcado <strong>origem canal</strong> pra medir o funil).
-              <br /><strong>Eu garanto o estado</strong>: marque nos carros que você conferiu — só nesses o post
+              <br /><strong>Eu garanto o estado</strong>: marque nos carros que você conferiu. Só nesses o post
               afirma "pintura impecável, interior preservado". Nos demais, ele fala do estado só como convite.
             </p>
           </div>
@@ -133,7 +133,7 @@ export function CanalLinksCard() {
         )}
 
         {cars && cars.length === 0 && (
-          <p className="text-sm text-muted-foreground">Não achei estoque desta loja no marketplace.</p>
+          <p className="text-sm text-muted-foreground">Esta loja não tem estoque no marketplace.</p>
         )}
 
         {cars && cars.length > 0 && (

@@ -64,7 +64,7 @@ export function RoletaLojaCard({ dealership }: { dealership?: string }) {
     setSalvando(true);
     try {
       await chamar({ action: "cfg_save", ativo, fatias, missoes, ...escopo });
-      toast({ title: "Roleta salva 🎡", description: ativo ? "Ativa para os clientes da loja no app." : "Configuração guardada (roleta desligada)." });
+      toast({ title: "Roleta salva", description: ativo ? "Ativa para os clientes da loja no app." : "Configuração guardada (roleta desligada)." });
       qc.invalidateQueries({ queryKey: ["roleta-cfg"] });
     } catch (e: any) {
       toast({ title: "Erro ao salvar", description: String(e?.message || e), variant: "destructive" });
@@ -75,7 +75,7 @@ export function RoletaLojaCard({ dealership }: { dealership?: string }) {
     setLiberando(true);
     try {
       const r = await chamar({ action: "liberar", phone: fone, missao: missaoLib, ...escopo });
-      toast({ title: `Giro liberado para ${r.cliente} ✅` });
+      toast({ title: `Giro liberado para ${r.cliente}` });
       setFone("");
       qc.invalidateQueries({ queryKey: ["roleta-resgates"] });
     } catch (e: any) {
@@ -112,7 +112,7 @@ export function RoletaLojaCard({ dealership }: { dealership?: string }) {
           <Button variant="outline" size="sm" className="h-8" onClick={() => setAberto((v) => !v)}>{aberto ? "Fechar" : "Configurar"}</Button>
         </CardTitle>
         <p className="text-[12px] text-muted-foreground">
-          O cliente ganha giros cumprindo missões que valem ouro pra loja (avaliar no Google, seguir no Instagram, engajar no Co-pilot) — e você controla prêmios, chances e estoque.
+          O cliente ganha giros cumprindo missões que valem ouro pra loja (avaliar no Google, seguir no Instagram, engajar no Co-pilot). Você controla prêmios, chances e estoque.
         </p>
       </CardHeader>
       {aberto && (
@@ -132,7 +132,7 @@ export function RoletaLojaCard({ dealership }: { dealership?: string }) {
               </div>
             ))}
             <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setFatias((p) => [...p, { ...FATIA_NOVA }])}><Plus className="w-3.5 h-3.5" /> Adicionar prêmio</Button>
-            <p className="text-[11px] text-muted-foreground">Chance = peso relativo entre as fatias. Estoque vazio = ilimitado; com estoque esgotado a fatia deixa de ser sorteada — a roleta nunca dá mais do que você definiu.</p>
+            <p className="text-[11px] text-muted-foreground">Chance = peso relativo entre as fatias. Estoque vazio = ilimitado; com estoque esgotado a fatia deixa de ser sorteada: a roleta nunca dá mais do que você definiu.</p>
           </div>
 
           {/* missões */}

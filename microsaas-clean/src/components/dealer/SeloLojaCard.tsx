@@ -3,14 +3,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
-import { Award, Loader2, Flame, Phone } from "lucide-react";
+import { Award, Loader2, Flame, Phone, Medal } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 // SELO TOTEX — adesão da loja + Central de Valor (Fase 4)
 // Sem adesão, NENHUM cliente da loja vê o programa. A garantia (mín. 82/85/87%, teto 90% da FIPE)
 // é da LOJA, condicionada à vistoria — por isso a adesão é explícita.
 
-const TIER_EMOJI: Record<string, string> = { ouro: "🥇", prata: "🥈", bronze: "🥉" };
+const TIER_NOME: Record<string, string> = { ouro: "Ouro", prata: "Prata", bronze: "Bronze" };
 
 export function SeloLojaCard({ dealership }: { dealership?: string }) {
   const [status, setStatus] = useState<any>(null);
@@ -37,7 +37,7 @@ export function SeloLojaCard({ dealership }: { dealership?: string }) {
     try {
       const { data } = await supabase.functions.invoke("dealer-api", { body: { action: "selo_aderir", aderir: valor, dealership } });
       if (data?.ok) {
-        toast({ title: valor ? "Loja aderida ao Selo Totex! 🏅" : "Adesão desativada", description: valor ? "Seus clientes já podem construir a garantia de recompra." : undefined });
+        toast({ title: valor ? "Loja aderida ao Selo Totex" : "Adesão desativada", description: valor ? "Seus clientes já podem construir a garantia de recompra." : undefined });
         await load();
       } else {
         toast({ title: "Não foi possível salvar", description: String(data?.error || ""), variant: "destructive" });
@@ -57,7 +57,7 @@ export function SeloLojaCard({ dealership }: { dealership?: string }) {
     <Card className="border-0 shadow-premium-md">
       <CardHeader className="pb-2">
         <CardTitle className="text-base flex items-center gap-2">
-          <Award className="w-4 h-4 text-primary" /> Selo Totex — Recompra Garantida
+          <Award className="w-4 h-4 text-primary" /> Selo Totex: Recompra Garantida
           {status?.aderido && <Badge className="bg-green-500/15 text-green-600 border-0">programa ativo</Badge>}
         </CardTitle>
       </CardHeader>
@@ -66,7 +66,7 @@ export function SeloLojaCard({ dealership }: { dealership?: string }) {
           <>
             <p className="text-sm text-muted-foreground">
               Transforme o histórico dos seus clientes em <strong>recompra garantida</strong>: quem cuida do
-              carro e comprova (cupom, hodômetro, revisões) conquista o Selo — Bronze mín. {f.bronze}%,
+              carro e comprova (cupom, hodômetro, revisões) conquista o Selo: Bronze mín. {f.bronze}%,
               Prata mín. {f.prata}%, Ouro mín. {f.ouro_min}% (teto {f.ouro_max}%) da FIPE na troca AQUI na sua loja.
               Carro com histórico verificado gira mais rápido e revende com prêmio.
             </p>
@@ -82,7 +82,7 @@ export function SeloLojaCard({ dealership }: { dealership?: string }) {
         ) : (
           <>
             <div className="grid grid-cols-4 gap-3 text-center">
-              {[["🥇 Ouro", carteira?.resumo?.ouro], ["🥈 Prata", carteira?.resumo?.prata], ["🥉 Bronze", carteira?.resumo?.bronze], ["Sem selo", carteira?.resumo?.sem_selo]].map(([l, v], i) => (
+              {[["Ouro", carteira?.resumo?.ouro], ["Prata", carteira?.resumo?.prata], ["Bronze", carteira?.resumo?.bronze], ["Sem selo", carteira?.resumo?.sem_selo]].map(([l, v], i) => (
                 <div key={i} className="rounded-xl bg-muted/50 p-3">
                   <p className="text-xl font-extrabold tabular-nums">{Number(v) || 0}</p>
                   <p className="text-[11px] text-muted-foreground">{l as string}</p>
@@ -96,8 +96,8 @@ export function SeloLojaCard({ dealership }: { dealership?: string }) {
                   {carteira.prontos.map((c: any) => (
                     <div key={c.id} className="flex items-center justify-between gap-2 text-sm border rounded-lg px-3 py-2">
                       <div className="min-w-0">
-                        <p className="font-semibold truncate">{TIER_EMOJI[c.selo] || "🏅"} {c.name || c.phone}</p>
-                        <p className="text-xs text-muted-foreground truncate">{c.veiculo || "—"}{c.km ? ` · ${Number(c.km).toLocaleString("pt-BR")} km` : ""}{c.selo_desde ? ` · selo desde ${new Date(c.selo_desde + "T12:00:00").toLocaleDateString("pt-BR")}` : ""}</p>
+                        <p className="font-semibold truncate"><Medal className="inline w-4 h-4 mr-1 align-text-bottom text-primary" />{c.name || c.phone}</p>
+                        <p className="text-xs text-muted-foreground truncate">{TIER_NOME[c.selo] ? `Selo ${TIER_NOME[c.selo]} · ` : ""}{c.veiculo || "—"}{c.km ? ` · ${Number(c.km).toLocaleString("pt-BR")} km` : ""}{c.selo_desde ? ` · selo desde ${new Date(c.selo_desde + "T12:00:00").toLocaleDateString("pt-BR")}` : ""}</p>
                       </div>
                       {c.phone && (
                         <a href={`https://wa.me/${String(c.phone).replace(/\D/g, "")}`} target="_blank" rel="noreferrer">
@@ -110,7 +110,7 @@ export function SeloLojaCard({ dealership }: { dealership?: string }) {
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
-                Nenhum cliente com Selo Prata/Ouro ainda — os pontos deles já estão acumulando a cada registro no Co-pilot.
+                Nenhum cliente com Selo Prata/Ouro ainda. Os pontos deles já estão acumulando a cada registro no Co-pilot.
               </p>
             )}
             <button className="text-[11px] text-muted-foreground underline" onClick={() => aderir(false)} disabled={saving}>

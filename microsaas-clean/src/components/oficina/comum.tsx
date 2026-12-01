@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Camera, Loader2, CheckCircle2, FileText } from "lucide-react";
+import { Camera, Loader2, CheckCircle2, FileText, Check, Circle, Search, Battery, AlertTriangle, Plus } from "lucide-react";
 import { fotoComprimida } from "@/lib/foto";
 import type { OrdemServico, StatusOS, ScannerLaudo, ScannerComparacao } from "@/hooks/useDealer";
 
@@ -44,12 +44,12 @@ const ERROS: Record<string, string> = {
   os_nao_encontrada: "Ordem de serviço não encontrada.",
   envie_o_pdf_do_scanner: "Envie o relatório em PDF exportado pelo app do scanner (Doutor-IE).",
   arquivo_grande_demais: "O PDF passou de 15 MB. Exporte de novo pelo app do scanner.",
-  falha_no_upload: "Não consegui enviar o arquivo. Confira a internet e tente de novo.",
+  falha_no_upload: "Não foi possível enviar o arquivo. Confira a internet e tente de novo.",
   arquivo_invalido: "Arquivo inválido. Envie o PDF de novo.",
   arquivo_ja_registrado: "Esse relatório já foi registrado.",
   arquivo_nao_chegou: "O arquivo não chegou inteiro. Envie de novo.",
-  nao_consegui_ler_o_pdf: "Não consegui ler esse PDF. Exporte o relatório de novo pelo app do scanner.",
-  nao_parece_relatorio_do_scanner: "Esse PDF não parece o relatório do scanner (não achei placa, códigos de falha nem teste de bateria).",
+  nao_consegui_ler_o_pdf: "Não foi possível ler esse PDF. Exporte o relatório de novo pelo app do scanner.",
+  nao_parece_relatorio_do_scanner: "Esse PDF não parece o relatório do scanner (sem placa, códigos de falha nem teste de bateria).",
   relatorio_sem_placa: "O relatório veio sem placa. Preencha a placa no app do scanner e exporte de novo.",
   rode_o_sql_do_scanner: "Falta criar a tabela do scanner no Supabase.",
 };
@@ -62,7 +62,7 @@ export const msgErro = (e: unknown) => {
 
 // onde está o carro do estoque que foi pra oficina parceira
 export const textoOsCarro = (os: { numero: number; status: string; oficina: string }) =>
-  os.status === "concluida" ? `✅ Pronto na ${os.oficina} (OS #${os.numero}): falta buscar` : `🔧 Na oficina ${os.oficina} (OS #${os.numero})`;
+  os.status === "concluida" ? `Pronto na ${os.oficina} (OS #${os.numero}): falta buscar` : `Na oficina ${os.oficina} (OS #${os.numero})`;
 export const kmBR = (n?: number | null) => (n != null ? `${Number(n).toLocaleString("pt-BR")} km` : "");
 export const quando = (s?: string | null) => (s ? new Date(s).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
 export const carroOS = (o: OrdemServico) => `${o.car_desc || "Carro"}${o.placa ? ` · ${o.placa}` : ""}`;
@@ -93,7 +93,7 @@ export function FotoInput({ label, valor, onChange, obrigatoria }: { label: stri
       </button>
       {/* se a câmera do celular fechar a página, dá pra tirar a foto no app da câmera e escolher aqui */}
       <button type="button" onClick={() => galeria.current?.click()} className="text-[11.5px] text-primary underline">ou escolher da galeria</button>
-      {erro && <div className="text-[11.5px] text-red-600">Não consegui ler essa foto. Tente de novo ou escolha da galeria.</div>}
+      {erro && <div className="text-[11.5px] text-red-600">Não foi possível ler essa foto. Tente de novo ou escolha da galeria.</div>}
       <input ref={ref} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { escolher(e.target.files?.[0]); e.target.value = ""; }} />
       <input ref={galeria} type="file" accept="image/*" hidden onChange={(e) => { escolher(e.target.files?.[0]); e.target.value = ""; }} />
     </div>
@@ -127,7 +127,7 @@ export function LinhaDoTempo({ o }: { o: OrdemServico }) {
   ];
   return (
     <ol className="space-y-1 text-xs">
-      {passos.map((p, i) => <li key={i} className={p.ok ? "text-foreground" : "text-muted-foreground"}>{p.ok ? "✅" : "⬜"} {p.t}</li>)}
+      {passos.map((p, i) => <li key={i} className={p.ok ? "text-foreground" : "text-muted-foreground"}>{p.ok ? <Check className="inline w-3.5 h-3.5 mr-1 align-text-bottom text-green-600" aria-label="feito" /> : <Circle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" aria-label="a fazer" />}{p.t}</li>)}
     </ol>
   );
 }
@@ -146,7 +146,7 @@ export function ScannerResumo({ l, titulo, compacto }: { l: ScannerLaudo; titulo
   return (
     <div className={`rounded-lg border p-2 text-sm space-y-1 ${l.n_falhas ? "border-red-200 bg-red-50/60" : "bg-muted/40"}`}>
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="font-medium">🔍 {titulo}</span>
+        <span className="font-medium"><Search className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />{titulo}</span>
         <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${selo.cls}`}>{selo.t}</span>
         <span className="text-xs text-muted-foreground">{diaBR(l.gerado_em)}{l.km ? ` · ${kmBR(l.km)}` : ""}</span>
       </div>
@@ -157,7 +157,7 @@ export function ScannerResumo({ l, titulo, compacto }: { l: ScannerLaudo; titulo
         </ul>
       )}
       {l.n_falhas == null && <div className="text-xs text-amber-800">Não deu pra ler a lista de falhas automaticamente. Abra o PDF.</div>}
-      {b?.status && <div className={`text-xs ${b.status === "reprovada" ? "text-red-700 font-medium" : "text-muted-foreground"}`}>🔋 Bateria {b.status}{b.inicial != null ? ` · ${String(b.inicial).replace(".", ",")} V` : ""}{b.minima != null ? ` (mínima ${String(b.minima).replace(".", ",")} V)` : ""}</div>}
+      {b?.status && <div className={`text-xs ${b.status === "reprovada" ? "text-red-700 font-medium" : "text-muted-foreground"}`}><Battery className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Bateria {b.status}{b.inicial != null ? ` · ${String(b.inicial).replace(".", ",")} V` : ""}{b.minima != null ? ` (mínima ${String(b.minima).replace(".", ",")} V)` : ""}</div>}
       {l.url && <a href={l.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-primary underline"><FileText className="w-3.5 h-3.5" /> Abrir o relatório (PDF)</a>}
     </div>
   );
@@ -167,9 +167,9 @@ export function ComparacaoScanner({ c }: { c: ScannerComparacao }) {
   if (!c.resolvidas.length && !c.continuam.length && !c.novas.length) return null;
   return (
     <div className="text-xs space-y-0.5">
-      {!!c.resolvidas.length && <div className="text-green-700">✅ Resolvidas: {c.resolvidas.join(", ")}</div>}
-      {!!c.continuam.length && <div className="text-red-700 font-medium">⚠️ Continuam depois do reparo: {c.continuam.join(", ")}</div>}
-      {!!c.novas.length && <div className="text-amber-800">🆕 Novas: {c.novas.join(", ")}</div>}
+      {!!c.resolvidas.length && <div className="text-green-700"><Check className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Resolvidas: {c.resolvidas.join(", ")}</div>}
+      {!!c.continuam.length && <div className="text-red-700 font-medium"><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Continuam depois do reparo: {c.continuam.join(", ")}</div>}
+      {!!c.novas.length && <div className="text-amber-800"><Plus className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Novas: {c.novas.join(", ")}</div>}
     </div>
   );
 }

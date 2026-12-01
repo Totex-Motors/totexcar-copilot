@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, UserPlus, Star, Settings2, Smile, Meh, Frown, Send, FileCheck, ShieldCheck, Gift } from "lucide-react";
+import { Loader2, UserPlus, Star, Settings2, Smile, Meh, Frown, Send, FileCheck, ShieldCheck, Gift, Wrench, AlertTriangle, Tag, Check } from "lucide-react";
 import {
   usePostsaleList, usePostsaleStats, usePostsaleConfig, usePostsaleCreate, usePostsaleConfigSave, usePostsaleTransferSave,
   useEstoqueLista, usePosvenda, usePosvendaAcao, type PostsaleJourney, type EstoqueCarro,
@@ -112,11 +112,11 @@ export function PostSaleTab({ dealership }: { dealership?: string }) {
     }, {
       onSuccess: (r: any) => {
         toast({
-          title: "Cliente registrado! 🎉",
+          title: "Cliente registrado",
           description: (r?.sponsored
-            ? `Cortesia de 1 ano ativada — conta premium criada${r?.vehicle_created ? " e veículo cadastrado" : ""}.`
-            : r?.welcome_sent ? "Mensagem de boas-vindas enviada no WhatsApp." : "Jornada criada (WhatsApp não enviou — confira as credenciais).")
-            + (r?.tag ? ` Etiqueta ${r.tag.label} vinculada.` : r?.tag_error ? ` Etiqueta NÃO vinculada (${r.tag_error}).` : "")
+            ? `Cortesia de 1 ano ativada: conta premium criada${r?.vehicle_created ? " e veículo cadastrado" : ""}.`
+            : r?.welcome_sent ? "Mensagem de boas-vindas enviada no WhatsApp." : "Jornada criada (WhatsApp não enviou: confira as credenciais).")
+            + (r?.tag ? ` Etiqueta ${r.tag.label} vinculada.` : r?.tag_error ? ` Etiqueta não vinculada (${r.tag_error}).` : "")
             + (r?.foto_estoque?.fotoUrl ? " Foto do carro enviada pro app do cliente." : "")
             + (r?.revisado ? " Troca de óleo da preparação ligada ao Co-pilot do cliente." : ""),
         });
@@ -132,7 +132,7 @@ export function PostSaleTab({ dealership }: { dealership?: string }) {
 
   const salvarConfig = () => {
     saveCfg.mutate({ google_review_url: reviewUrl || undefined, nps_delay_days: Number(delay) || 3, dealership: dealership || undefined }, {
-      onSuccess: () => { toast({ title: "Configuração salva ✅" }); qc.invalidateQueries({ queryKey: ["postsale-config"] }); },
+      onSuccess: () => { toast({ title: "Configuração salva" }); qc.invalidateQueries({ queryKey: ["postsale-config"] }); },
       onError: (e: any) => toast({ title: "Erro ao salvar", description: String(e?.message || e), variant: "destructive" }),
     });
   };
@@ -159,7 +159,7 @@ export function PostSaleTab({ dealership }: { dealership?: string }) {
           <CardContent className="p-4 flex items-center gap-3">
             <Gift className="w-5 h-5 text-primary shrink-0" />
             <p className="text-sm">
-              <strong>{stats?.cortesias_ativas}</strong> cortesia(s) ativa(s) — saldo a acertar:{" "}
+              <strong>{stats?.cortesias_ativas}</strong> cortesia(s) ativa(s). Saldo a acertar:{" "}
               <strong>{(stats?.cortesias_valor ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</strong>
               <span className="text-muted-foreground"> · você oferece 1 ano do Co-pilot e acerta com a Totex depois (pós-pago).</span>
             </p>
@@ -183,9 +183,9 @@ export function PostSaleTab({ dealership }: { dealership?: string }) {
                     <div className="text-sm font-medium truncate">{carroEstoque.desc}</div>
                     <div className="text-[12px] text-muted-foreground truncate">{[carroEstoque.versao, carroEstoque.cor].filter(Boolean).join(" · ")}</div>
                     {carroEstoque.preparacao
-                      ? <div className="text-[12px] text-green-700 font-medium">🛠️ Revisado: óleo e filtro em {fmtPrep(carroEstoque.preparacao)}</div>
+                      ? <div className="text-[12px] text-green-700 font-medium"><Wrench className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Revisado: óleo e filtro em {fmtPrep(carroEstoque.preparacao)}</div>
                       : carroEstoque.os ? <div className="text-[12px] text-sky-700 font-medium">{textoOsCarro(carroEstoque.os)}. A revisão é antes da entrega.</div>
-                      : <div className="text-[12px] text-amber-700 font-medium">⚠️ Sem revisão registrada. A revisão é antes da venda: o gerente de manutenção manda o carro pra oficina parceira na aba Preparação.</div>}
+                      : <div className="text-[12px] text-amber-700 font-medium"><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Sem revisão registrada. A revisão é antes da venda: o gerente de manutenção manda o carro pra oficina parceira na aba Preparação.</div>}
                   </div>
                   <Button size="sm" variant="ghost" onClick={() => setCarroEstoque(null)}>Trocar</Button>
                 </div>
@@ -203,7 +203,7 @@ export function PostSaleTab({ dealership }: { dealership?: string }) {
                           <span className="min-w-0">
                             <span className="block text-sm truncate">{c.desc}</span>
                             <span className="block text-[11.5px] text-muted-foreground truncate">{[c.versao, c.cor, c.preco ? `R$ ${Number(c.preco).toLocaleString("pt-BR")}` : null].filter(Boolean).join(" · ")}</span>
-                            <span className={`block text-[11px] font-medium ${c.preparacao ? "text-green-700" : c.os ? "text-sky-700" : "text-amber-700"}`}>{c.preparacao ? `🛠️ Revisado ${fmtPrep(c.preparacao)}` : c.os ? textoOsCarro(c.os) : "⚠️ Sem revisão registrada"}</span>
+                            <span className={`block text-[11px] font-medium ${c.preparacao ? "text-green-700" : c.os ? "text-sky-700" : "text-amber-700"}`}>{c.preparacao ? <><Wrench className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Revisado {fmtPrep(c.preparacao)}</> : c.os ? textoOsCarro(c.os) : <><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Sem revisão registrada</>}</span>
                           </span>
                         </button>
                       ))}
@@ -239,7 +239,7 @@ export function PostSaleTab({ dealership }: { dealership?: string }) {
 
             {/* Etiqueta QR do para-brisa colada na entrega (opcional): vincula ao cliente na hora */}
             <div className="grid grid-cols-3 gap-3 rounded-lg border border-dashed p-3">
-              <div className="col-span-3 text-[12px] text-muted-foreground -mb-1">🏷️ Colou a etiqueta QR no para-brisa? Informe o nº impresso e o km pra ela já ficar vinculada a este cliente.</div>
+              <div className="col-span-3 text-[12px] text-muted-foreground -mb-1"><Tag className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Colou a etiqueta QR no para-brisa? Informe o nº impresso e o km pra ela já ficar vinculada a este cliente.</div>
               <div className="space-y-1"><Label className="text-xs">Etiqueta nº</Label><Input value={form.tag_label} onChange={(e) => setForm((p) => ({ ...p, tag_label: e.target.value.toUpperCase() }))} placeholder="CV-0001" /></div>
               <div className="space-y-1"><Label className="text-xs">Placa</Label><Input value={form.placa} onChange={(e) => setForm((p) => ({ ...p, placa: e.target.value.toUpperCase() }))} placeholder="ABC1D23" maxLength={8} /></div>
               <div className="space-y-1"><Label className="text-xs">Km na entrega</Label><Input type="number" inputMode="numeric" value={form.km_entrega} onChange={(e) => setForm((p) => ({ ...p, km_entrega: e.target.value }))} placeholder="48200" /></div>
@@ -250,14 +250,14 @@ export function PostSaleTab({ dealership }: { dealership?: string }) {
               <Checkbox checked={cortesia} onCheckedChange={(v) => setCortesia(v === true)} className="mt-0.5" />
               <span className="text-sm">
                 <span className="font-medium flex items-center gap-1.5"><Gift className="w-4 h-4 text-primary" /> Oferecer 1 ano de cortesia (por conta da loja)</span>
-                <span className="text-[12px] text-muted-foreground">A conta premium é criada na hora e o cliente usa grátis por 12 meses. Você não paga agora — vira saldo a acertar (R$ 109,90) e, ao vencer, o cliente continua por R$ 10,99/mês.</span>
+                <span className="text-[12px] text-muted-foreground">A conta premium é criada na hora e o cliente usa grátis por 12 meses. Você não paga agora: vira saldo a acertar (R$ 109,90) e, ao vencer, o cliente continua por R$ 10,99/mês.</span>
               </span>
             </label>
 
             {/* Com cortesia, já provisionamos o veículo do cliente — placa autopreenche marca/modelo/ano */}
             {cortesia && (
               <div className="grid grid-cols-2 gap-3 rounded-lg border border-dashed p-3">
-                <div className="col-span-2 text-[12px] text-muted-foreground -mb-1">Dados do veículo (opcional) — deixa a conta do cliente pronta pra usar. A placa (acima) autopreenche marca, modelo, ano e mais.</div>
+                <div className="col-span-2 text-[12px] text-muted-foreground -mb-1">Dados do veículo (opcional). Deixa a conta do cliente pronta pra usar. A placa (acima) autopreenche marca, modelo, ano e mais.</div>
                 <div className="space-y-1"><Label className="text-xs">Valor de compra (R$)</Label><Input type="number" inputMode="decimal" value={form.valor_compra} onChange={(e) => setForm((p) => ({ ...p, valor_compra: e.target.value }))} placeholder="Ex.: 55000" /></div>
               </div>
             )}
@@ -296,7 +296,7 @@ export function PostSaleTab({ dealership }: { dealership?: string }) {
           {isLoading ? (
             <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
           ) : !list?.length ? (
-            <p className="text-sm text-muted-foreground text-center py-6">Nenhum cliente registrado ainda. Comece pelo formulário acima. 👆</p>
+            <p className="text-sm text-muted-foreground text-center py-6">Nenhum cliente registrado ainda. Comece pelo formulário acima.</p>
           ) : (
             <div className="divide-y divide-border">
               {list.map((j) => {
@@ -325,7 +325,7 @@ export function PostSaleTab({ dealership }: { dealership?: string }) {
                       <Badge className={`gap-1 ${st.cls}`}><st.Icon className="w-3 h-3" /> {st.label}</Badge>
                       <Button variant="outline" size="sm" className="gap-1.5 h-8" onClick={() => setEditing(j)}>
                         <FileCheck className="w-3.5 h-3.5" />
-                        {j.transfer_status === "concluida" ? "Transf. ✅" : "Documentação"}
+                        {j.transfer_status === "concluida" ? <>Transf. <Check className="w-3.5 h-3.5" aria-label="concluída" /></> : "Documentação"}
                       </Button>
                     </div>
                   </div>
@@ -359,7 +359,7 @@ function TransferDialog({ journey, dealership, onClose, onSaved }: { journey: Po
       { id: journey.id, transfer: steps, transfer_status: status === "concluida" ? "concluida" : autoStatus, warranty_until: warranty || null, revisao_proxima: revisao || null, dealership: dealership || undefined },
       {
         onSuccess: (r: any) => {
-          toast({ title: "Salvo ✅", description: r?.notificado ? "Cliente avisado da conclusão no WhatsApp." : undefined });
+          toast({ title: "Salvo", description: r?.notificado ? "Cliente avisado da conclusão no WhatsApp." : undefined });
           onSaved(); onClose();
         },
         onError: (e: any) => toast({ title: "Erro ao salvar", description: String(e?.message || e), variant: "destructive" }),
@@ -371,7 +371,7 @@ function TransferDialog({ journey, dealership, onClose, onSaved }: { journey: Po
     <Dialog open onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><FileCheck className="w-5 h-5 text-primary" /> Transferência — {journey.customer_name || journey.customer_phone}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2"><FileCheck className="w-5 h-5 text-primary" /> Transferência: {journey.customer_name || journey.customer_phone}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
@@ -379,7 +379,7 @@ function TransferDialog({ journey, dealership, onClose, onSaved }: { journey: Po
             {TRANSFER_STEPS.map(([k, label]) => (
               <button key={k} type="button" onClick={() => toggle(k)}
                 className="w-full flex items-center gap-2.5 rounded-lg border p-2.5 text-left text-sm hover:bg-muted/50 transition-colors">
-                <span className={`w-5 h-5 rounded flex items-center justify-center shrink-0 ${steps[k] ? "bg-primary text-white" : "border"}`}>{steps[k] ? "✓" : ""}</span>
+                <span className={`w-5 h-5 rounded flex items-center justify-center shrink-0 ${steps[k] ? "bg-primary text-white" : "border"}`}>{steps[k] ? <Check className="w-3.5 h-3.5" /> : null}</span>
                 {label}
               </button>
             ))}

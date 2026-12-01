@@ -22,7 +22,7 @@ import {
   Phone, Mail, Gauge, AlertTriangle, ShieldCheck, BadgeCheck, Fuel,
   Megaphone, Sparkles, Send, Loader2, MessageCircle, Banknote, HeartHandshake,
   ExternalLink, KanbanSquare, MessagesSquare, Bot, UserRound, XCircle, Gift, Star, QrCode, Tag,
-  Headset, Wrench,
+  Headset, Wrench, Zap, Trophy,
 } from "lucide-react";
 import { MgPanelShell } from "@/components/mg/MgPanelShell";
 import { PostSaleTab } from "@/components/dealer/PostSaleTab";
@@ -74,31 +74,31 @@ const VARIAVEIS = ["{nome}", "{veiculo}", "{placa}", "{vencimento}", "{dias}", "
 // linha (parâmetro de template Meta não aceita \n).
 const CAMPANHAS_PRONTAS: { titulo: string; texto: string }[] = [
   {
-    titulo: "💰 Indique e Ganhe",
+    titulo: "Indique e Ganhe",
     texto: "Você já conhece o Indique e Ganhe? Compartilhe carros do nosso estoque com amigos pelo TotexCar Co-pilot e ganhe comissão em PIX quando a venda sair. Abra o app e toque em Indique e Ganhe para pegar seu link. 💰",
   },
   {
-    titulo: "💵 Avaliação FIPE / Recompra",
+    titulo: "Avaliação FIPE / Recompra",
     texto: "Quer saber quanto o seu {veiculo} vale hoje? Responda 'avaliar meu carro' e veja a tabela FIPE ao vivo — e a {loja} pode te fazer uma proposta de recompra. 💵",
   },
   {
-    titulo: "🔎 Radar de Serviços",
+    titulo: "Radar de Serviços",
     texto: "Precisando de oficina, borracharia, guincho ou elétrica pro {veiculo}? Manda /radar aqui no WhatsApp que o Co-pilot encontra os serviços mais perto de você, com telefone e endereço. 🔎",
   },
   {
-    titulo: "🏖️ Modo Viagem",
+    titulo: "Modo Viagem",
     texto: "Vai pegar estrada com o {veiculo}? Responda 'planejar viagem' que o Co-pilot monta seu roteiro com pedágios, consumo real do seu carro e boas paradas no caminho. 🏖️",
   },
   {
-    titulo: "🗓️ Calendário do Carro",
+    titulo: "Calendário do Carro",
     texto: "Tá tudo em dia com o {veiculo}? Pergunte 'o que vence?' que o Co-pilot mostra IPVA, licenciamento, parcelas e a próxima revisão no ritmo real do seu carro. 🗓️",
   },
   {
-    titulo: "🚗 Vitrine da loja",
+    titulo: "Vitrine da loja",
     texto: "Pensando em trocar de carro? Responda 'quero ver carros' que o Co-pilot mostra o estoque da {loja} com fotos e preços, direto aqui no WhatsApp. 🚗",
   },
   {
-    titulo: "📄 Relatório IR/MEI (motoristas)",
+    titulo: "Relatório IR/MEI (motoristas)",
     texto: "Dirige de aplicativo? O Co-pilot gera seu relatório de ganhos e gastos pronto pra IR/MEI. Responda 'relatório' e receba o PDF na hora. 📄",
   },
 ];
@@ -494,7 +494,7 @@ function TimelineItem({ it }: { it: ConversaItem }) {
         <Store className="w-4 h-4 mt-0.5 text-foreground flex-shrink-0" />
         <div className="min-w-0 flex-1 text-sm">
           <span className="font-medium">Cliente registrado pela loja</span>
-          {it.car ? ` — ${it.car}` : ""}{it.cortesia ? " · cortesia de 1 ano" : ""}
+          {it.car ? `: ${it.car}` : ""}{it.cortesia ? " · cortesia de 1 ano" : ""}
         </div>
         {when}
       </div>
@@ -602,7 +602,7 @@ function SellMarginsCard() {
       const { data, error } = await supabase.functions.invoke("dealer-api", { body });
       if (error || (data as any)?.error) throw new Error((data as any)?.error || error?.message);
       setUsandoPadrao(false);
-      toast({ title: "Margens salvas ✅", description: "As avaliações da sua loja passam a usar a sua margem." });
+      toast({ title: "Margens salvas", description: "As avaliações da sua loja passam a usar a sua margem." });
     } catch (e: any) {
       toast({ title: "Erro ao salvar", description: String(e?.message || e), variant: "destructive" });
     } finally { setSaving(false); }
@@ -628,7 +628,7 @@ function SellMarginsCard() {
     <Card className="border-0 shadow-premium-md">
       <CardHeader>
         <CardTitle className="text-lg flex items-center gap-2">
-          <Banknote className="w-5 h-5" /> Venda seu carro — sua margem
+          <Banknote className="w-5 h-5" /> Venda seu carro: sua margem
           {loading ? null : usandoPadrao
             ? <Badge className="border-0 bg-muted text-muted-foreground">usando padrão da rede</Badge>
             : <Badge className="border-0 bg-success/15 text-success">margem da sua loja</Badge>}
@@ -641,7 +641,7 @@ function SellMarginsCard() {
         </p>
 
         <div className="rounded-lg border p-4 space-y-3">
-          <div className="font-semibold flex items-center gap-2">⚡ Venda Express <span className="text-xs font-normal text-muted-foreground">à vista (grupo de repasse, até 48h)</span></div>
+          <div className="font-semibold flex items-center gap-2"><Zap className="w-4 h-4" /> Venda Express <span className="text-xs font-normal text-muted-foreground">à vista (grupo de repasse, até 48h)</span></div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2"><Label>% da FIPE</Label><Input type="number" step="1" value={exPct} onChange={(e) => setExPct(e.target.value)} /></div>
             <div className="space-y-2"><Label>Piso (R$)</Label><Input type="number" step="100" value={exPiso} onChange={(e) => setExPiso(e.target.value)} /></div>
@@ -649,7 +649,7 @@ function SellMarginsCard() {
         </div>
 
         <div className="rounded-lg border p-4 space-y-3">
-          <div className="font-semibold flex items-center gap-2">🏆 Venda Vitrine <span className="text-xs font-normal text-muted-foreground">quanto mais prazo, menor a margem → vendedor recebe mais</span></div>
+          <div className="font-semibold flex items-center gap-2"><Trophy className="w-4 h-4" /> Venda Vitrine <span className="text-xs font-normal text-muted-foreground">quanto mais prazo, menor a margem e mais o vendedor recebe</span></div>
           <div className="grid grid-cols-3 gap-3 text-xs text-muted-foreground font-medium"><span>Prazo (dias)</span><span>% da FIPE</span><span>Piso (R$)</span></div>
           {p.map((row, i) => (
             <div key={i} className="grid grid-cols-3 gap-3">
@@ -661,11 +661,11 @@ function SellMarginsCard() {
         </div>
 
         <div className="rounded-lg bg-muted/40 p-4">
-          <p className="text-xs text-muted-foreground mb-2">Prévia — num carro de <strong>FIPE {money(FIPE)}</strong>, o vendedor recebe:</p>
+          <p className="text-xs text-muted-foreground mb-2">Prévia: num carro de <strong>FIPE {money(FIPE)}</strong>, o vendedor recebe:</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <div className="rounded-md bg-background p-2 text-center"><div className="text-xs text-muted-foreground">⚡ Express</div><div className="font-bold">{money(calc(exPct, exPiso))}</div></div>
+            <div className="rounded-md bg-background p-2 text-center"><div className="text-xs text-muted-foreground"><Zap className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Express</div><div className="font-bold">{money(calc(exPct, exPiso))}</div></div>
             {p.map((row, i) => (
-              <div key={i} className="rounded-md bg-background p-2 text-center"><div className="text-xs text-muted-foreground">🏆 até {row.dias} dias</div><div className="font-bold">{money(calc(row.pct, row.piso))}</div></div>
+              <div key={i} className="rounded-md bg-background p-2 text-center"><div className="text-xs text-muted-foreground"><Trophy className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />até {row.dias} dias</div><div className="font-bold">{money(calc(row.pct, row.piso))}</div></div>
             ))}
           </div>
         </div>
@@ -718,8 +718,8 @@ function BuybackTab({ dealership, antesDaLista }: { dealership?: string; antesDa
                     </p>
                     <p className="text-sm text-muted-foreground truncate">
                       <Car className="w-3.5 h-3.5 inline mr-1" />{[r.brand, r.model, r.year].filter(Boolean).join(" ")}
-                      {r.modalidade === "express" && <Badge className="border-0 ml-2 bg-amber-500/15 text-amber-600">Venda Express ⚡</Badge>}
-                      {r.modalidade === "vitrine" && <Badge className="border-0 ml-2 bg-primary/15 text-primary">Venda Vitrine 🏆</Badge>}
+                      {r.modalidade === "express" && <Badge className="border-0 ml-2 bg-amber-500/15 text-amber-600">Venda Express</Badge>}
+                      {r.modalidade === "vitrine" && <Badge className="border-0 ml-2 bg-primary/15 text-primary">Venda Vitrine</Badge>}
                     </p>
                     {r.qualificacao ? (
                       <p className="text-xs text-muted-foreground">
@@ -817,7 +817,7 @@ function CampaignComposer({ fixedClient, dealership }: { fixedClient?: DealerCli
 
   const handleSend = () => {
     send.mutate({ audience, message, clientId: fixedClient?.id, clientIds: audience === "selected" ? [...selectedIds] : undefined, dealership }, {
-      onSuccess: (r) => { toast({ title: "Campanha enviada ✅", description: `${r.sent} enviada(s)${r.failed ? `, ${r.failed} falhou(aram)` : ""}.` }); setConfirmOpen(false); },
+      onSuccess: (r) => { toast({ title: "Campanha enviada", description: `${r.sent} enviada(s)${r.failed ? `, ${r.failed} falhou(aram)` : ""}.` }); setConfirmOpen(false); },
       onError: (e: any) => { toast({ title: "Erro ao enviar", description: String(e?.message || e), variant: "destructive" }); setConfirmOpen(false); },
     });
   };
@@ -891,7 +891,7 @@ function CampaignComposer({ fixedClient, dealership }: { fixedClient?: DealerCli
         {single ? (
           <>Enviando para <b className="text-foreground">{fixedClient?.name || "este cliente"}</b> ({fixedClient?.phone})</>
         ) : loadingRec ? "Calculando destinatários..." : (
-          <><b className="text-foreground">{count}</b> destinatário(s) com WhatsApp{count === 0 ? (audience === "selected" ? " — marque pelo menos 1 cliente acima." : " — ninguém se encaixa nesse público.") : "."}</>
+          <><b className="text-foreground">{count}</b> destinatário(s) com WhatsApp{count === 0 ? (audience === "selected" ? ". Marque pelo menos 1 cliente acima." : ". Ninguém se encaixa nesse público.") : "."}</>
         )}
       </div>
 
@@ -907,7 +907,7 @@ function CampaignComposer({ fixedClient, dealership }: { fixedClient?: DealerCli
             </button>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground">Toque numa campanha pra preencher a mensagem — dá pra editar antes de enviar.</p>
+        <p className="text-xs text-muted-foreground">Toque numa campanha pra preencher a mensagem. Dá pra editar antes de enviar.</p>
       </div>
 
       {/* Gerar com IA */}
@@ -1116,7 +1116,7 @@ function ReferralTab() {
     setBusy(leadId);
     try {
       const { data } = await supabase.functions.invoke("dealer-api", { body: { action: "referral_confirm_sale", lead_id: leadId, value: v } });
-      if ((data as any)?.ok) { toast({ title: "Venda confirmada ✅", description: "Comissão lançada como 'a receber'." }); setValores((s) => ({ ...s, [leadId]: "" })); await carregar(); }
+      if ((data as any)?.ok) { toast({ title: "Venda confirmada", description: "Comissão lançada como 'a receber'." }); setValores((s) => ({ ...s, [leadId]: "" })); await carregar(); }
       else toast({ title: "Não deu", description: String((data as any)?.error || ""), variant: "destructive" });
     } catch (e: any) { toast({ title: "Erro", description: String(e?.message || e), variant: "destructive" }); }
     finally { setBusy(null); }
@@ -1126,7 +1126,7 @@ function ReferralTab() {
     setBusy(id);
     try {
       const { data } = await supabase.functions.invoke("dealer-api", { body: { action: "referral_mark_paid", id } });
-      if ((data as any)?.ok) { toast({ title: "Comissão liberada 💸", description: "Marcada como paga." }); await carregar(); }
+      if ((data as any)?.ok) { toast({ title: "Comissão liberada", description: "Marcada como paga." }); await carregar(); }
     } catch (e: any) { toast({ title: "Erro", description: String(e?.message || e), variant: "destructive" }); }
     finally { setBusy(null); }
   };

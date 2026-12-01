@@ -126,7 +126,7 @@ async function baixarPdfVerso(tags: { label: string; token: string }[], appUrl: 
   a.href = URL.createObjectURL(new Blob([pdf.slice(0)], { type: "application/pdf" }));
   a.download = nome; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-  toast({ title: "PDF baixado", description: `${nome} — abra no leitor de PDF e imprima em A4, Retrato, "Tamanho real" (100%).` });
+  toast({ title: "PDF baixado", description: `${nome}: abra no leitor de PDF e imprima em A4, Retrato, "Tamanho real" (100%).` });
 }
 
 export function EtiquetasTab({ dealership }: { dealership?: string }) {
@@ -176,7 +176,7 @@ export function EtiquetasTab({ dealership }: { dealership?: string }) {
         if (modo === "verso15") await baixarPdfVerso(r.tags, r.app_url || appUrl(), logoAtual);
         else await imprimirFolha(r.tags, r.loja || loja, r.app_url || appUrl(), logoAtual, modo);
       },
-      onError: (e: any) => toast({ title: "Não consegui gerar o lote", description: String(e?.message || e), variant: "destructive" }),
+      onError: (e: any) => toast({ title: "Não foi possível gerar o lote", description: String(e?.message || e), variant: "destructive" }),
     });
   };
 
@@ -186,7 +186,7 @@ export function EtiquetasTab({ dealership }: { dealership?: string }) {
       if (modo === "verso15") await baixarPdfVerso(lote, appUrl(), logoAtual);
       else await imprimirFolha(lote, loja, appUrl(), logoAtual, modo);
     } catch (e: any) {
-      toast({ title: "Não consegui gerar o arquivo", description: String(e?.message || e), variant: "destructive" });
+      toast({ title: "Não foi possível gerar o arquivo", description: String(e?.message || e), variant: "destructive" });
     } finally { setPrinting(false); }
   };
 
@@ -213,7 +213,7 @@ export function EtiquetasTab({ dealership }: { dealership?: string }) {
 
   const gravarLogo = () => {
     salvarLogo.mutate({ logo_url: logoAtual, dealership: dealership || undefined }, {
-      onSuccess: () => { toast({ title: "Logo salvo ✅" }); setLogoUrl(null); refresh(); },
+      onSuccess: () => { toast({ title: "Logo salvo" }); setLogoUrl(null); refresh(); },
       onError: (e: any) => toast({ title: "Erro ao salvar o logo", description: String(e?.message || e), variant: "destructive" }),
     });
   };
@@ -233,7 +233,7 @@ export function EtiquetasTab({ dealership }: { dealership?: string }) {
       dealership: dealership || undefined,
     }, {
       onSuccess: (r: any) => {
-        toast({ title: `Etiqueta ${r?.tag?.label} vinculada ✅`, description: "Quando o cliente escanear, o Co-pilot já reconhece o carro dele." });
+        toast({ title: `Etiqueta ${r?.tag?.label} vinculada`, description: "Quando o cliente escanear, o Co-pilot já reconhece o carro dele." });
         setBind({ label: "", journey_id: "", customer_name: "", customer_phone: "", car_desc: "", placa: "", km_entrega: "" });
         refresh();
       },
@@ -284,7 +284,7 @@ export function EtiquetasTab({ dealership }: { dealership?: string }) {
                   <Button type="button" size="sm" variant={modo === "a4" ? "default" : "outline"} className="flex-1" onClick={() => setModo("a4")}>Folha A4: 12 por página</Button>
                   <Button type="button" size="sm" variant={modo === "verso15" ? "default" : "outline"} className="flex-1" onClick={() => setModo("verso15")}>Só verso + logo: 15 por folha A4</Button>
                 </div>
-                <p className="text-[11px] text-muted-foreground">{modo === "grafica" ? "Páginas de 50×65 mm, frente e verso de cada etiqueta em sequência (frente, verso, frente, verso…). É o formato que a gráfica pede quando cada adesivo tem código próprio." : modo === "verso15" ? "Baixa um ARQUIVO PDF (não abre a impressão do navegador): só o lado do QR, com o logo da loja junto, 15 por folha A4 (etiquetas deitadas, 50×65 mm exatos), com linha de corte. Abra o PDF no leitor e imprima: papel A4, Retrato, \"Tamanho real\" / 100% (nunca \"Ajustar\")." : "Página 1 = verso (QR, lado do motorista), página 2 = frente (logo, lado do vidro), com linha de corte. Bom pra impressora comum e conferência."}</p>
+                <p className="text-[11px] text-muted-foreground">{modo === "grafica" ? "Páginas de 50×65 mm, frente e verso de cada etiqueta em sequência (frente, verso, frente, verso…). É o formato que a gráfica pede quando cada adesivo tem código próprio." : modo === "verso15" ? "Baixa um arquivo PDF (não abre a impressão do navegador): só o lado do QR, com o logo da loja junto, 15 por folha A4 (etiquetas deitadas, 50×65 mm exatos), com linha de corte. Abra o PDF no leitor e imprima: papel A4, Retrato, \"Tamanho real\" / 100% (nunca \"Ajustar\")." : "Página 1 = verso (QR, lado do motorista), página 2 = frente (logo, lado do vidro), com linha de corte. Bom pra impressora comum e conferência."}</p>
               </div>
               <div className="col-span-2 space-y-1">
                 <Label className="text-xs">Logo da loja (frente da etiqueta)</Label>
@@ -338,7 +338,7 @@ export function EtiquetasTab({ dealership }: { dealership?: string }) {
               <div className="space-y-1">
                 <Label className="text-xs">Cliente do pós-venda</Label>
                 <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={bind.journey_id} onChange={(e) => escolherJornada(e.target.value)}>
-                  <option value="">— escolher ou preencher abaixo —</option>
+                  <option value="">Escolher ou preencher abaixo</option>
                   {(journeys || []).map((j) => <option key={j.id} value={j.id}>{j.customer_name || j.customer_phone}{j.car_desc ? ` · ${j.car_desc}` : ""}</option>)}
                 </select>
               </div>
@@ -371,7 +371,7 @@ export function EtiquetasTab({ dealership }: { dealership?: string }) {
           {isLoading ? (
             <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
           ) : !lista.length ? (
-            <p className="text-sm text-muted-foreground text-center py-8">Nenhuma etiqueta ainda. Gere o primeiro lote acima. 👆</p>
+            <p className="text-sm text-muted-foreground text-center py-8">Nenhuma etiqueta ainda. Gere o primeiro lote acima.</p>
           ) : (
             <div className="divide-y divide-border">
               {lista.map((t) => {
