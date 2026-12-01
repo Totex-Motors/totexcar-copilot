@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
 import { Navigate } from "react-router-dom";
-import { Gift, Share2, Copy, Store, Car, KeyRound, Save, ExternalLink } from "lucide-react";
+import { Gift, Share2, Copy, Store, Car, KeyRound, Save, ExternalLink, Droplet, MessageCircle, ChevronDown } from "lucide-react";
 import { MgShell } from "@/components/mg/MgShell";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
@@ -8,11 +8,12 @@ import { HeroiCliente, Reais } from "@/components/cliente/HeroiCliente";
 import { PecaMontada } from "@/components/cliente/Pecas";
 import { lapLinhaDoTempo } from "@/lapidacao/pecas";
 import {
-  useMarketplaceFeed, useReferralEvents, useUpdatePixKey,
+  useMarketplaceFeed, useReferralEvents, useUpdatePixKey, useUpdatePresente, presenteDoAmigo,
   carReferralLink, storeReferralLink, type MarketplaceCar,
 } from "@/hooks/useReferral";
 
 const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
+const brl0 = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(v || 0);
 
 function shareToFriend(link: string, msg: string) {
   try { navigator.clipboard?.writeText(link); } catch { /* */ }
@@ -38,13 +39,31 @@ export default function Indique() {
   const { data: feed, isLoading: loadingFeed } = useMarketplaceFeed(!!userId);
   const { data: events } = useReferralEvents(userId);
   const updatePix = useUpdatePixKey();
+  const updatePresente = useUpdatePresente();
 
   const [pix, setPix] = useState("");
   useEffect(() => { if (userData?.pix_key != null) setPix(userData.pix_key); }, [userData?.pix_key]);
 
   const code = (feed?.referral_code || userData?.referral_code) as string | undefined;
   const storeName = feed?.dealership?.name || userData?.dealership || "Totexmotors";
-  const offer = feed?.buyer_offer || "Transferência grátis";
+  // bônus por venda indicada: o indicador escolhe quanto vira presente para o amigo
+  const bonus = Number(feed?.bonus_total) || 1000;
+  const [presente, setPresente] = useState<number | null>(null);
+  useEffect(() => {
+    const p = feed?.presente ?? (userData as any)?.indicacao_presente;
+    if (p != null && presente == null) setPresente(Math.min(Math.max(Number(p) || 0, 0), bonus));
+  }, [feed?.presente, (userData as any)?.indicacao_presente, bonus, presente]);
+  const presenteAtual = presente ?? Math.min(500, bonus);
+  const offer = presenteDoAmigo(presenteAtual);
+  const escolherPresente = (v: number) => {
+    if (!userId || v === presenteAtual) return;
+    const antes = presenteAtual;
+    setPresente(v);
+    updatePresente.mutate({ userId, presente: v }, {
+      onSuccess: () => toast({ title: "Divisão salva", description: v > 0 ? `Seu amigo ganha ${brl0(v)} de presente.` : "O bônus inteiro fica com você." }),
+      onError: () => { setPresente(antes); toast({ title: "Não foi possível salvar", variant: "destructive" }); },
+    });
+  };
   const cars = feed?.cars || [];
 
   const stats = useMemo(() => {
@@ -52,7 +71,8 @@ export default function Indique() {
     const sales = list.filter((e) => e.type === "sale");
     const aReceber = sales.filter((e) => e.status === "pending").reduce((s, e) => s + Number(e.value || 0), 0);
     const pago = sales.filter((e) => e.status === "paid").reduce((s, e) => s + Number(e.value || 0), 0);
-    return { vendas: sales.length, aReceber, pago };
+    const oleos = sales.filter((e) => !e.oleo_indicador_at).length;   // trocas de óleo grátis ainda não usadas
+    return { vendas: sales.length, aReceber, pago, oleos };
   }, [events]);
 
   const copy = async (link: string) => {
@@ -63,7 +83,7 @@ export default function Indique() {
   const shareStore = () => {
     const link = storeReferralLink(feed?.dealership?.url, code);
     if (!link) { toast({ title: "Loja indisponível no marketplace", variant: "destructive" }); return; }
-    shareToFriend(link, `Conheça os carros da ${storeName}! Pela minha indicação você ganha: ${offer}. Veja o estoque:`);
+    shareToFriend(link, `Conheça os carros da ${storeName}! Pela minha indicação você ganha ${offer}. Veja o estoque:`);
   };
 
   if (loading) return <div className="min-h-screen grid place-items-center bg-[#EEF2F0]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0C6E6A]" /></div>;
@@ -103,9 +123,51 @@ export default function Indique() {
           </div>
         )}
 
-        <p style={{ fontSize: 12, color: "var(--muted)", margin: 0, lineHeight: "16px" }}>
-          Compartilhe os carros da {storeName}: <b style={{ color: "var(--ink)", fontWeight: 600 }}>você ganha comissão em dinheiro</b> por venda e <b style={{ color: "var(--brand)", fontWeight: 600 }}>seu amigo ganha {offer}</b>.
-        </p>
+        {/* bônus da indicação: o indicador decide quanto vira presente para o amigo */}
+        <section className="card pad ind-bonus" aria-labelledby="ind-bonus-titulo">
+          <h2 id="ind-bonus-titulo" className="cartao-dado-titulo" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 0 }}><Gift size={20} strokeWidth={1.75} style={{ color: "var(--brand)", flex: "none" }} /> Cada venda indicada vale {brl0(bonus)}</h2>
+          <p style={{ fontSize: 13, color: "var(--muted)", margin: "8px 0 12px", lineHeight: "18px" }}>Você decide quanto vira presente para o amigo na compra. O resto cai no seu PIX quando a {storeName} confirma a venda.</p>
+          <div className="ind-opcoes" role="radiogroup" aria-label="Como dividir o bônus">
+            {[
+              { v: 0, t: "Tudo para mim", s: `${brl0(bonus)} no seu PIX` },
+              { v: Math.round(bonus / 2), t: "Metade de presente", s: `${brl0(bonus - Math.round(bonus / 2))} para você e ${brl0(Math.round(bonus / 2))} para o amigo` },
+              { v: bonus, t: "Tudo de presente", s: `${brl0(bonus)} de presente para o amigo` },
+            ].map((o) => (
+              <button key={o.v} type="button" role="radio" aria-checked={presenteAtual === o.v} className={`ind-opcao${presenteAtual === o.v ? " on" : ""}`} onClick={() => escolherPresente(o.v)} disabled={updatePresente.isPending}>
+                <span className="ind-radio" aria-hidden="true" />
+                <span><b>{o.t}</b><small>{o.s}</small></span>
+              </button>
+            ))}
+          </div>
+          {/* a divisão desenhada: a parte de quem indica e a do amigo, na proporção */}
+          <div className="ind-divisao" aria-hidden="true">
+            <div className="ind-barra">
+              {bonus - presenteAtual > 0 && <span className="voce" style={{ flex: bonus - presenteAtual }} />}
+              {presenteAtual > 0 && <span className="amigo" style={{ flex: presenteAtual }} />}
+            </div>
+            <div className="ind-legenda"><span><i className="voce" />Você <b>{brl0(bonus - presenteAtual)}</b></span><span><i className="amigo" />Amigo <b>{brl0(presenteAtual)}</b></span></div>
+          </div>
+          <p className="ind-oleo"><Droplet size={16} strokeWidth={1.75} /> Venda confirmada: a primeira troca de óleo é grátis para você e para o amigo.</p>
+          <details className="ind-regras">
+            <summary>Regras da indicação <ChevronDown size={16} strokeWidth={1.75} /></summary>
+            <ul>
+              <li>Vale para indicações feitas a partir de 01/12/2026. Não é retroativo.</li>
+              <li>O amigo precisa chegar pelo seu link ou com o seu código.</li>
+              <li>A divisão que estiver escolhida quando o amigo chega vale para aquela indicação.</li>
+              <li>O presente do amigo é abatido no fechamento da compra.</li>
+              <li>A sua parte cai no seu PIX depois que a loja confirma a venda.</li>
+              <li>A troca de óleo grátis vale uma vez por venda indicada, para você e para o amigo, na loja.</li>
+            </ul>
+          </details>
+        </section>
+
+        {stats.oleos > 0 && (
+          <a className="card pad ind-oleo-card" href={`https://wa.me/5511963786699?text=${encodeURIComponent("Oi! Quero agendar a troca de óleo grátis da minha indicação.")}`} target="_blank" rel="noreferrer">
+            <span className="offer-ico"><Droplet size={20} strokeWidth={1.75} /></span>
+            <span style={{ flex: 1, minWidth: 0 }}><b>{stats.oleos === 1 ? "Você tem 1 troca de óleo grátis" : `Você tem ${stats.oleos} trocas de óleo grátis`}</b><small>Agende pelo WhatsApp do Copiloto</small></span>
+            <MessageCircle size={20} strokeWidth={1.75} style={{ color: "var(--brand)", flex: "none" }} />
+          </a>
+        )}
 
         {/* indicar o Co-pilot */}
         <section className="card pad">

@@ -21,6 +21,8 @@ export interface MarketplaceFeed {
   dealership: { name: string; slug: string | null; phone: string | null; url: string } | null;
   referral_code: string | null;
   buyer_offer?: string | null;
+  bonus_total?: number;    // bônus por venda indicada que a loja paga (dividido entre indicador e amigo)
+  presente?: number;       // parte que o indicador escolheu dar de presente ao amigo
   cars: MarketplaceCar[];
   reason?: string;
 }
@@ -34,6 +36,8 @@ export interface ReferralEvent {
   status: "pending" | "paid" | "logged" | string;
   created_at: string;
   paid_at: string | null;
+  presente?: number | null;
+  oleo_indicador_at?: string | null;
 }
 
 // Feed ao vivo do marketplace (via edge function, escopado pela loja do dono).
@@ -78,6 +82,24 @@ export const useUpdatePixKey = () => {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["user-profile"] }),
   });
 };
+
+// Quanto do bônus por indicação vira presente para o amigo (o resto é a comissão do indicador)
+export const useUpdatePresente = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ userId, presente }: { userId: string; presente: number }) => {
+      const { error } = await (supabase as any).from("users").update({ indicacao_presente: presente }).eq("id", userId);
+      if (error) throw error;
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["marketplace-feed"] }); qc.invalidateQueries({ queryKey: ["user-profile"] }); },
+  });
+};
+
+// Frase do que o amigo ganha pela indicação
+export function presenteDoAmigo(presente: number): string {
+  const brl = (v: number) => `R$ ${Number(v).toLocaleString("pt-BR")}`;
+  return presente > 0 ? `${brl(presente)} de presente na compra e a primeira troca de óleo grátis` : "a primeira troca de óleo grátis";
+}
 
 // Link rastreável da página do carro no marketplace, com o código do dono
 export function carReferralLink(carUrl: string, code: string | null | undefined): string {

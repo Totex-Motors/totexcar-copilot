@@ -4392,7 +4392,25 @@ async function handleCanalOferta(phone: string, text: string, contactName?: stri
     }).select("id").single();
     const leadId = (leadRow as any)?.id || null;
     const nome = contactName ? `, ${contactName.split(" ")[0]}` : "";
-    await sendText(phone, `Opa${nome}! 👋 Que bom que veio${indCode ? " pela indicação de um amigo" : " do nosso canal"}. Já te mostro os carros — desliza pro lado e toca em *Ver carro* no que curtir. Ou me diz o que procura (ex.: "SUV até 80 mil", "Strada"). 🚗`);
+    // Indique e Ganhe: quem indicou e o presente que escolheu dar (parte do bônus da indicação)
+    let indUser: any = null, presenteInd = 0, bonusInd = 1000;
+    if (indCode) {
+      try {
+        const { data: u } = await supabase.from("users").select("id, name, dealership, indicacao_presente").ilike("referral_code", indCode).maybeSingle();
+        indUser = u || null;
+        const { data: cfgInd } = await supabase.from("app_settings").select("referral_bonus_total").eq("id", 1).single();
+        bonusInd = Number((cfgInd as any)?.referral_bonus_total) || 1000;
+        presenteInd = Math.min(Math.max(Number(indUser?.indicacao_presente ?? 500) || 0, 0), bonusInd);
+      } catch (e) { console.error("referral indicador:", e); }
+    }
+    const quemIndicou = indUser?.name ? String(indUser.name).trim().split(/\s+/)[0] : null;
+    const presenteTxt = presenteInd > 0
+      ? `*R$ ${presenteInd.toLocaleString("pt-BR")} de presente* na compra do carro e a *primeira troca de óleo grátis*`
+      : `a *primeira troca de óleo grátis*`;
+    const saudacao = indCode
+      ? `Opa${nome}! 👋 Que bom que veio${quemIndicou ? ` pela indicação de ${quemIndicou}` : " pela indicação de um amigo"}. Pela indicação, você ganha ${presenteTxt}${quemIndicou ? `, presente escolhido por ${quemIndicou}` : ""}. 🎁\n\nJá te mostro os carros — desliza pro lado e toca em *Ver carro* no que curtir. Ou me diz o que procura (ex.: "SUV até 80 mil", "Strada"). 🚗`
+      : `Opa${nome}! 👋 Que bom que veio do nosso canal. Já te mostro os carros — desliza pro lado e toca em *Ver carro* no que curtir. Ou me diz o que procura (ex.: "SUV até 80 mil", "Strada"). 🚗`;
+    await sendText(phone, saudacao);
     let indTitle: string | null = null;
     if (carroId) {
       try {
@@ -4422,11 +4440,12 @@ async function handleCanalOferta(phone: string, text: string, contactName?: stri
     // credita o LEAD ao indicador (só clique/lead aqui; a VENDA é confirmada pelo lojista no painel)
     if (indCode) {
       try {
-        const { data: indUser } = await supabase.from("users").select("id, dealership").ilike("referral_code", indCode).maybeSingle();
         if (indUser?.id) {
+          // grava o presente prometido ao amigo: se o indicador mudar a escolha depois, esta indicação não muda
           await supabase.from("referral_events").insert({
             owner_id: indUser.id, referral_code: indCode, dealership: indUser.dealership || null,
             car_external_id: carroId, car_title: indTitle, type: "lead", value: 0, status: "logged",
+            presente: presenteInd, bonus_total: bonusInd,
           });
         }
       } catch (e) { console.error("referral lead:", e); }

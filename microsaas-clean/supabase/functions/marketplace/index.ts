@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
   if (uErr || !ud?.user) return json({ error: "invalid_token" }, 401);
 
   const { data: me } = await admin.from("users")
-    .select("id, name, dealership, referral_code").eq("id", ud.user.id).single();
+    .select("id, name, dealership, referral_code, indicacao_presente").eq("id", ud.user.id).single();
   if (!me) return json({ error: "no_profile" }, 403);
 
   let p: any = {};
@@ -73,6 +73,14 @@ Deno.serve(async (req) => {
       return json({ ok: true, dealerships });
     }
 
+    // bônus por indicação (a loja paga o total; o indicador escolhe quanto vira presente para o amigo)
+    const configIndicacao = async () => {
+      const { data: cfg } = await admin.from("app_settings").select("referral_buyer_offer, referral_bonus_total").eq("id", 1).single();
+      const total = Number(cfg?.referral_bonus_total) || 1000;
+      const presente = Math.min(Math.max(Number(me.indicacao_presente ?? 500) || 0, 0), total);
+      return { buyer_offer: cfg?.referral_buyer_offer || "Transferência grátis", bonus_total: total, presente };
+    };
+
     if (action === "feed") {
       // CLIENTE DE SHOPPING (sem loja vinculada): vê o estoque COMPLETO do marketplace —
       // todas as lojas — e indica qualquer carro (comissão via ?ref= do mesmo jeito).
@@ -84,11 +92,11 @@ Deno.serve(async (req) => {
           const raw = Array.isArray(body) ? body : (body?.data || body?.vehicles || []);
           cars = raw.filter((v: any) => (v.status || "ACTIVE") === "ACTIVE").map(normalizeCar);
         }
-        const { data: cfg } = await admin.from("app_settings").select("referral_buyer_offer").eq("id", 1).single();
+        const cfg = await configIndicacao();
         return json({
           ok: true, dealership: null, marketplace_wide: true,
           referral_code: me.referral_code,
-          buyer_offer: cfg?.referral_buyer_offer || "Transferência grátis",
+          ...cfg,
           cars,
         });
       }
@@ -102,12 +110,12 @@ Deno.serve(async (req) => {
         const raw = Array.isArray(body) ? body : (body?.data || body?.vehicles || []);
         cars = raw.filter((v: any) => (v.status || "ACTIVE") === "ACTIVE").map(normalizeCar);
       }
-      const { data: cfg } = await admin.from("app_settings").select("referral_buyer_offer").eq("id", 1).single();
+      const cfg = await configIndicacao();
       return json({
         ok: true,
         dealership: { name: d.name, slug: d.slug, phone: d.phone || null, url: `${MARKETPLACE}/loja/${d.slug}` },
         referral_code: me.referral_code,
-        buyer_offer: cfg?.referral_buyer_offer || "Transferência grátis",
+        ...cfg,
         cars,
       });
     }

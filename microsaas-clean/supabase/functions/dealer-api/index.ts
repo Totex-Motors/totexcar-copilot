@@ -753,31 +753,66 @@ Deno.serve(async (req) => {
       // INDIQUE E GANHE (lado do lojista): lista indicações da loja, confirma venda indicada e libera comissão.
       case "referral_list": {
         let q = admin.from("referral_events")
-          .select("id, owner_id, referral_code, dealership, car_title, type, value, status, created_at, paid_at")
+          .select("id, owner_id, referral_code, dealership, car_title, type, value, status, created_at, paid_at, presente, bonus_total, oleo_indicador_at, oleo_amigo_at")
           .order("created_at", { ascending: false }).limit(100);
         if (writeStore) q = q.eq("dealership", writeStore);
         const { data, error } = await q;
         if (error) throw error;
         const ids = [...new Set((data || []).map((e: any) => e.owner_id).filter(Boolean))];
         const nomes: Record<string, string> = {};
+        const presentes: Record<string, number> = {};
         if (ids.length) {
-          const { data: us } = await admin.from("users").select("id, name, phone").in("id", ids);
-          (us || []).forEach((u: any) => { nomes[u.id] = u.name || u.phone || "—"; });
+          const { data: us } = await admin.from("users").select("id, name, phone, indicacao_presente").in("id", ids);
+          (us || []).forEach((u: any) => { nomes[u.id] = u.name || u.phone || "—"; presentes[u.id] = Number(u.indicacao_presente ?? 500); });
         }
-        return json({ ok: true, eventos: (data || []).map((e: any) => ({ ...e, indicador: nomes[e.owner_id] || e.referral_code || "—" })) });
+        const { data: cfgInd } = await admin.from("app_settings").select("referral_bonus_total").eq("id", 1).single();
+        const bonusTotal = Number(cfgInd?.referral_bonus_total) || 1000;
+        // presente do amigo: o gravado no lead (o que foi prometido); lead antigo sem registro usa a escolha atual do indicador
+        const presenteDe = (e: any) => Math.min(Math.max(Number(e.presente ?? presentes[e.owner_id] ?? 500) || 0, 0), Number(e.bonus_total) || bonusTotal);
+        return json({
+          ok: true, bonus_total: bonusTotal,
+          eventos: (data || []).map((e: any) => {
+            const total = Number(e.bonus_total) || bonusTotal, presente = presenteDe(e);
+            return { ...e, indicador: nomes[e.owner_id] || e.referral_code || "—", presente, bonus_total: total, comissao_sugerida: total - presente };
+          }),
+        });
       }
 
       // confirma que a indicação (lead) VIROU VENDA → cria o evento de comissão (a receber)
       case "referral_confirm_sale": {
-        const leadId = p.lead_id, value = Number(p.value);
-        if (!leadId || !(value > 0)) return json({ error: "lead_id_e_valor_obrigatorios" }, 400);
-        const { data: lead } = await admin.from("referral_events").select("owner_id, referral_code, dealership, car_title, car_external_id").eq("id", leadId).single();
+        const leadId = p.lead_id;
+        if (!leadId) return json({ error: "lead_id_obrigatorio" }, 400);
+        const { data: lead } = await admin.from("referral_events").select("owner_id, referral_code, dealership, car_title, car_external_id, presente, bonus_total").eq("id", leadId).single();
         if (!lead?.owner_id) return json({ error: "lead_nao_encontrado" }, 404);
         if (writeStore && lead.dealership && lead.dealership !== writeStore) return json({ error: "outra_loja" }, 403);
+        // bônus dividido: comissão = bônus total − presente do amigo (a loja pode ajustar o valor da comissão)
+        const { data: cfgInd } = await admin.from("app_settings").select("referral_bonus_total").eq("id", 1).single();
+        const total = Number(lead.bonus_total) || Number(cfgInd?.referral_bonus_total) || 1000;
+        let presente = lead.presente;
+        if (presente == null) {
+          const { data: ind } = await admin.from("users").select("indicacao_presente").eq("id", lead.owner_id).maybeSingle();
+          presente = Number(ind?.indicacao_presente ?? 500);
+        }
+        presente = Math.min(Math.max(Number(presente) || 0, 0), total);
+        const value = p.value != null && String(p.value).trim() !== "" ? Number(p.value) : total - presente;
+        if (!(value >= 0)) return json({ error: "valor_invalido" }, 400);
         const { error } = await admin.from("referral_events").insert({
           owner_id: lead.owner_id, referral_code: lead.referral_code, dealership: lead.dealership || writeStore || null,
-          car_external_id: lead.car_external_id, car_title: lead.car_title, type: "sale", value, status: "pending",
+          car_external_id: lead.car_external_id, car_title: lead.car_title, type: "sale", value,
+          status: value > 0 ? "pending" : "paid", paid_at: value > 0 ? null : new Date().toISOString(),
+          presente, bonus_total: total,
         });
+        if (error) throw error;
+        return json({ ok: true });
+      }
+
+      // troca de óleo grátis da venda indicada: marca como feita (do indicador ou do amigo) ou desfaz
+      case "referral_oleo": {
+        if (!p.id || !["indicador", "amigo"].includes(p.quem)) return json({ error: "id_e_quem_obrigatorios" }, 400);
+        const col = p.quem === "indicador" ? "oleo_indicador_at" : "oleo_amigo_at";
+        let q = admin.from("referral_events").update({ [col]: p.desfazer ? null : new Date().toISOString() }).eq("id", p.id).eq("type", "sale");
+        if (writeStore) q = q.eq("dealership", writeStore);
+        const { error } = await q;
         if (error) throw error;
         return json({ ok: true });
       }
