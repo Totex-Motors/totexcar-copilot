@@ -60,21 +60,23 @@ function CarCard({ car }: { car: GaragemCar }) {
   const [sent, setSent] = useState(false);
   const [finOpen, setFinOpen] = useState(false);
   const abaixoFipe = car.fipe_price != null && car.price < car.fipe_price;
+  // só na exibição: tira a palavra repetida em sequência ("CAPTUR CAPTUR Life" vira "CAPTUR Life")
+  const titulo = String(car.title || "").split(/\s+/).filter((w, i, t) => i === 0 || w.toLowerCase() !== t[i - 1].toLowerCase()).join(" ");
   return (
     <div className="card" style={{ overflow: "hidden" }}>
       <div style={{ height: 168, background: "var(--card-2)", position: "relative" }}>
         {car.photo
-          ? <img src={car.photo} alt={car.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />
+          ? <img src={car.photo} alt={titulo} style={{ width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />
           : <div style={{ width: "100%", height: "100%", display: "grid", placeItems: "center" }}><Car size={40} style={{ color: "var(--faint)" }} /></div>}
         {abaixoFipe && <span className="tag ok" style={{ position: "absolute", top: 10, left: 10 }}>Abaixo da FIPE</span>}
         {car.is_particular && <span className="tag blue" style={{ position: "absolute", top: 10, right: 10 }}>Particular</span>}
       </div>
       <div style={{ padding: 14, display: "flex", flexDirection: "column", gap: 8 }}>
         <div>
-          <div style={{ fontWeight: 800, fontSize: 15.5, lineHeight: 1.2 }}>{car.title}</div>
+          <div style={{ fontWeight: 800, fontSize: 15.5, lineHeight: 1.2 }}>{titulo}</div>
           <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>{car.year} · {Number(car.km).toLocaleString("pt-BR")} km{car.dealership ? ` · ${car.dealership}` : ""}</div>
         </div>
-        <div style={{ fontSize: 21, fontWeight: 800, color: "var(--brand)" }} className="mono">{brl(car.price)}</div>
+        <div style={{ fontSize: 21, fontWeight: 800, color: "var(--ink)" }} className="mono">{brl(car.price)}</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 2 }}>
           {car.is_particular ? (
             <a href={car.url} target="_blank" rel="noreferrer"><button className="sbtn brand" style={{ width: "100%", justifyContent: "center" }}><ExternalLink size={16} /> Ver anúncio</button></a>
