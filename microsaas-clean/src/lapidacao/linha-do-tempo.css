@@ -1,0 +1,26 @@
+/* linha-do-tempo.css · a lista no tempo dentro do herói (lapLinhaDoTempo). Branco tingido pela marca;
+   o destaque (o que pede ação) no tom claro do alerta, com aro. */
+
+.lap-tempo { position: relative; }
+.lap-tempo-topo {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-3); flex-wrap: wrap;
+  margin-bottom: var(--espaco-1); font: var(--peso-normal) var(--texto-xs)/var(--linha-xs) var(--fonte-mono); color: var(--lap-h-texto-2);
+}
+.lap-tempo-legenda { display: inline-flex; align-items: center; gap: var(--espaco-2); }
+.lap-tempo-chave { width: 8px; height: 8px; border-radius: 50%; background: var(--lap-h-alerta); box-shadow: 0 0 0 2px color-mix(in oklch, var(--lap-h-alerta) 30%, transparent); }
+.lap-tempo-pontos {
+  position: relative; height: calc(var(--lap-pilha, 1) * 10px + 4px);
+  border-bottom: 1px solid oklch(1 0 0 / .3);
+}
+.lap-tempo-ponto {
+  position: absolute; bottom: calc(2px + var(--nivel) * 10px); width: 8px; height: 8px; translate: -50% 0; border-radius: 50%;
+  background: var(--lap-branco); box-shadow: 0 0 0 1px oklch(1 0 0 / .3), 0 0 8px oklch(1 0 0 / .35);
+  animation: lap-tempo-entra .6s var(--lap-ease) both; animation-delay: calc(var(--i, 0) * 40ms + .25s);
+}
+.lap-tempo-ponto--destaque { background: var(--lap-h-alerta); box-shadow: 0 0 0 2px color-mix(in oklch, var(--lap-h-alerta) 35%, transparent), 0 0 10px color-mix(in oklch, var(--lap-h-alerta) 60%, transparent); }
+@keyframes lap-tempo-entra { from { opacity: 0; transform: translateY(6px); } }
+.lap-tempo-eixo { position: relative; height: 20px; font: var(--peso-normal) var(--texto-xs)/var(--linha-xs) var(--fonte-mono); color: var(--lap-h-texto-2); }
+.lap-tempo-tique { position: absolute; top: 0; width: 1px; height: 4px; background: oklch(1 0 0 / .3); }
+.lap-tempo-tique > span { position: absolute; top: 4px; left: 0; translate: -50% 0; white-space: nowrap; }
+.lap-tempo-tique.lap-ini > span { translate: 0 0; }
+@media (prefers-reduced-motion: reduce) { .lap-tempo-ponto { animation: none; } }

@@ -1,0 +1,33 @@
+/* previa-viva.css · o herói lateral do formulário: a marca como material, e dentro dele a placa
+   do que está sendo criado, em 3D, montando-se a cada tecla (precisa de cena-3d.css e pilha-3d.css).
+   Fica À DIREITA dos campos, na altura do cartão do formulário (é o herói desta tela/aba).
+   No celular ele some: a prévia viria depois do botão, quando já não serve (o formulário mostra o que se digita). */
+
+.lap-heroi--previa { --lap-foco: 52% 55%; min-height: 360px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.lap-heroi--previa .lap-previa-topo { position: relative; z-index: 2; padding: var(--espaco-5) var(--espaco-6) 0; }
+.lap-heroi--previa .lap-heroi-arte { min-height: 280px; }
+.lap-heroi--previa .lap-previa-nota { position: relative; z-index: 2; margin: 0; padding: 0 var(--espaco-6) var(--espaco-5); font-size: var(--texto-sm); line-height: var(--linha-sm); color: var(--lap-h-texto-2); }
+.lap-objeto--previa {
+  --lap-pose-de:   rotateX(16deg) rotateY(-22deg) rotateZ(6deg);
+  --lap-pose-meio: rotateX(13deg) rotateY(-15deg) rotateZ(5deg);
+  --lap-pose-ate:  rotateX(10deg) rotateY(-8deg) rotateZ(4deg);
+  --lap-x: 50%; --lap-y: 50%;
+}
+/* a placa da prévia: a mesma placa da frente da pilha, com espaço para os campos */
+.lap-placa--previa { --lap-pos: translateZ(30px); --lap-placa-l: 280px; --lap-placa-a: 196px; padding: var(--espaco-5) var(--espaco-6); display: grid; align-content: space-between; }
+.lap-previa-linha { display: flex; align-items: center; gap: var(--espaco-2); min-width: 0; }
+.lap-previa-titulo { font-size: var(--texto-md); line-height: var(--linha-md); font-weight: var(--peso-medio); letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lap-previa-grande { font-size: var(--texto-2xl); line-height: 1; font-weight: var(--lap-peso-display); letter-spacing: var(--lap-entreletra-display); }
+.lap-previa-meta { font: var(--peso-normal) var(--texto-xs)/var(--linha-xs) var(--fonte-mono); color: var(--lap-p-tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lap-previa-cat { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--cor-cat, var(--lap-p-tinta-2)); box-shadow: 0 0 0 3px color-mix(in oklch, var(--cor-cat, transparent) 20%, transparent); }
+/* campo ainda vazio: linha falsa na largura que o texto vai ocupar */
+.lap-previa-vazio { display: inline-block; min-width: 40%; height: .7em; border-radius: 99px; background: currentColor; opacity: .14; vertical-align: middle; }
+.lap-previa-grande.lap-previa-vazio { min-width: 46%; height: .55em; }
+
+/* herói lateral estreito (a coluna de 300 a 380 px): a placa inteira dentro da caixa, a de trás sem corte */
+@container lap-heroi (max-width: 720px) {
+  .lap-heroi--previa .lap-heroi-arte { position: relative; width: auto; height: auto; order: 0; margin-bottom: 0; min-height: 260px; }
+  .lap-heroi--previa .lap-objeto--previa { --lap-escala: .86; --lap-x: 48%; --lap-y: 50%; }
+}
+@container lap-heroi (max-width: 340px) { .lap-heroi--previa .lap-objeto--previa { --lap-escala: .7; --lap-x: 46%; } }
+@media (max-width: 767px) { .lap-heroi--previa { display: none; } }

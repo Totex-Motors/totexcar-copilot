@@ -1,0 +1,47 @@
+/* capa-3d.css · a capa REAL do item (curso, produto, projeto) como um quadro inclinado em 3D,
+   com a placa da marca atrás (precisa de cena-3d.css e pilha-3d.css).
+   Sem imagem no sistema: um bloco na cor da categoria do item com o ícone dela (nunca um desenho igual para todos).
+   A trilha (aulas feitas, a atual, as que faltam) vai na ficha: ela desenha o que o texto não diz. */
+
+.lap-objeto--capa {
+  --lap-pose-de:   rotateX(12deg) rotateY(-26deg) rotateZ(4deg);
+  --lap-pose-meio: rotateX(9deg) rotateY(-18deg) rotateZ(3deg);
+  --lap-pose-ate:  rotateX(6deg) rotateY(-10deg) rotateZ(2deg);
+  --lap-x: 56%; --lap-y: 44%;
+}
+.lap-capa {
+  position: absolute; left: -160px; top: -100px; width: 320px; height: 200px;
+  border-radius: var(--lap-raio-placa); overflow: hidden; transform-style: preserve-3d;
+  transform: translateZ(30px);
+  background: var(--lap-m-sombra);
+  box-shadow:
+    inset 0 0 0 1px oklch(1 0 0 / .18),
+    0 44px 60px -22px var(--lap-m-sombra),
+    0 14px 24px -10px color-mix(in oklch, var(--lap-m-sombra) 70%, transparent);
+}
+.lap-capa img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* moldura de luz por cima da foto: aresta de cima e brilho no canto */
+.lap-capa::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(90% 80% at 0% 0%, oklch(1 0 0 / .22), transparent 55%);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / .45), inset 0 0 0 1px oklch(1 0 0 / .14);
+}
+/* sem imagem: a cor da categoria como material, com o ícone dela grande */
+.lap-capa-sem-imagem {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  color: var(--lap-branco);
+  background:
+    radial-gradient(70% 90% at 80% 0%, color-mix(in oklch, var(--cor-cat) 40%, white), transparent 60%),
+    linear-gradient(150deg, var(--cor-cat), color-mix(in oklch, var(--cor-cat) 55%, black));
+}
+.lap-capa-sem-imagem svg { width: 56px; height: 56px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 6px 12px oklch(0 0 0 / .25)); }
+
+/* trilha do item: uma marca por aula (feitas cheias, a atual com anel, as que faltam vazadas);
+   vão maior entre módulos. Fila reta: nunca onda (onda finge desempenho). */
+.lap-trilha { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
+.lap-trilha i { width: 8px; height: 8px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1.5px oklch(1 0 0 / .5); }
+.lap-trilha i.lap-feita { background: var(--lap-branco); box-shadow: none; }
+.lap-trilha i.lap-atual { width: 10px; height: 10px; background: var(--lap-branco); box-shadow: 0 0 0 3px oklch(1 0 0 / .28), 0 0 10px oklch(1 0 0 / .6); }
+.lap-trilha .lap-modulo-vao { width: 8px; }
+
+@container lap-heroi (max-width: 720px) { .lap-objeto--capa { --lap-escala: .62; --lap-x: 58%; --lap-y: 52%; } }
