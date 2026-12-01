@@ -165,7 +165,7 @@ export default function Cnh() {
   const d = daysUntil(venc);
   const st = venc == null ? null
     : d! < 0 ? { txt: "Vencida", cls: "due", cor: "var(--alert)" }
-    : d! <= 30 ? { txt: `Vence em ${d} dia(s)`, cls: "due", cor: "var(--gain)" }
+    : d! <= 30 ? { txt: d === 1 ? "Vence amanhã" : `Vence em ${d} dias`, cls: "due", cor: "var(--gain)" }
     : { txt: "Em dia", cls: "ok", cor: "var(--good)" };
 
   return (

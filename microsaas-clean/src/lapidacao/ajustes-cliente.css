@@ -210,3 +210,20 @@
 :root .mg[data-theme="dark"] .brand-loja { filter: brightness(0) invert(1); opacity: .9; }
 :root .mg .hero-assinatura { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.18); font-family: "Geist Mono", ui-monospace, monospace; font-size: 10.5px; letter-spacing: .04em; color: rgba(255,255,255,.75); }
 :root .mg .hero-assinatura img { height: 15px; width: auto; filter: brightness(0) invert(1); }
+
+/* Cartão inicial: valor numa linha só, do tamanho que cabe na tela (R$ pequeno à frente) */
+:root .mg .hero .val { white-space: nowrap; font-size: clamp(34px, 10.5vw, 48px); }
+:root .mg .hero .val .lap-unidade { color: rgba(255,255,255,.75); }
+:root .mg .hero-tend-linha { display: flex; align-items: center; gap: 8px; }
+:root .mg .hero-tend-linha svg { flex: none; }
+
+/* Topo com assinatura da loja: marcas menores para caber ao lado dos três botões, até em 360 px */
+:root .mg .bar:has(.brand-co) { gap: 8px; }
+:root .mg .brand-co { gap: 8px; flex: 1 1 auto; overflow: hidden; }
+:root .mg .brand-co .brand-logo { height: 28px; flex: none; }
+:root .mg .brand-co .brand-sep { height: 22px; }
+:root .mg .brand-co .brand-loja { height: 15px; max-width: 64px; flex: none; }
+@media (max-width: 374px) {
+  :root .mg .brand-co .brand-logo { height: 24px; }
+  :root .mg .brand-co .brand-by { display: none; }
+}

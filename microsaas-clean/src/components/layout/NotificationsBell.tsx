@@ -23,7 +23,7 @@ const daysUntil = (dateStr?: string | null): number | null => {
 };
 
 const fmtPrazo = (dias: number) =>
-  dias < 0 ? `venceu há ${Math.abs(dias)} dia(s)` : dias === 0 ? "vence HOJE" : dias === 1 ? "vence amanhã" : `vence em ${dias} dias`;
+  dias < 0 ? `venceu há ${Math.abs(dias)} ${Math.abs(dias) === 1 ? "dia" : "dias"}` : dias === 0 ? "vence HOJE" : dias === 1 ? "vence amanhã" : `vence em ${dias} dias`;
 
 // Notificações REAIS do usuário: documentos vencendo (≤30d), manutenção por km e prazo de multa.
 export function NotificationsBell() {
