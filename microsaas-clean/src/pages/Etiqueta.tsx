@@ -16,11 +16,11 @@ export default function Etiqueta() {
       try {
         const { data, error } = await supabase.functions.invoke("etiqueta", { body: { action: "scan", token } });
         if (cancelled) return;
-        if (error || !data?.wa_link) { setErro("Não reconheci essa etiqueta. Confere se o QR está inteiro e tenta de novo."); return; }
+        if (error || !data?.wa_link) { setErro("Não reconheci essa etiqueta. Confira se o QR está inteiro e tente de novo."); return; }
         setLink(data.wa_link);
         window.location.replace(data.wa_link);
       } catch {
-        if (!cancelled) setErro("Não consegui abrir agora. Tenta de novo em instantes.");
+        if (!cancelled) setErro("Não consegui abrir agora. Tente de novo em instantes.");
       }
     })();
     return () => { cancelled = true; };

@@ -333,7 +333,7 @@ export default function Cnh() {
         </a>
 
         <Link to="/settings"><button className="btn-primary"><Pencil size={17} /> Editar dados da CNH</button></Link>
-        <p className="foot-note">Não substitui a CNH digital oficial (Carteira Digital de Trânsito). Te aviso antes de vencer.</p>
+        <p className="foot-note">Não substitui a CNH digital oficial (Carteira Digital de Trânsito). Você recebe um aviso antes do vencimento.</p>
       </div>
     </MgShell>
   );

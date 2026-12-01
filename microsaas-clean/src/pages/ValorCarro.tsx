@@ -114,7 +114,7 @@ export default function ValorCarro() {
               {res.error === "placa_nao_encontrada" ? "Não achei essa placa" : "Não consegui o valor agora"}
             </p>
             <p className="text-sm text-neutral-400 mt-1">
-              {res.error === "placa_nao_encontrada" ? "Confere se digitou certinho (ex.: ABC1D23) e tenta de novo." : "Tenta de novo daqui a pouco."}
+              {res.error === "placa_nao_encontrada" ? "Confira se digitou certo (ex.: ABC1D23) e tente de novo." : "Tente de novo daqui a pouco."}
             </p>
           </div>
         )}

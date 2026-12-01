@@ -67,7 +67,7 @@ export function PedagiosFreeFlow({ userId }: { userId?: string | null }) {
         <span className="av"><MessageCircle size={22} /></span>
         <div>
           <div className="t">Passou por pedágio sem cancela?</div>
-          <div className="s">Me manda a cobrança (foto ou print) ou me conta onde passou: eu guardo o vencimento e te lembro até você pagar.</div>
+          <div className="s">Mande a cobrança (foto ou print) ou diga onde passou. O vencimento fica guardado e você recebe lembretes até pagar.</div>
         </div>
         <span className="go"><ChevronRight size={18} /></span>
       </a>
