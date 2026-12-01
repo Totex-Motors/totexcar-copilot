@@ -221,11 +221,10 @@ BASE DE CONHECIMENTO DO PRODUTO:
 - Vender meu carro (/recompra): avaliação FIPE + pedido de recompra pela loja parceira.
 - Meu Veículo (/settings): dados do carro; botão "Buscar pela placa" autopreenche.
 - Rastreamento GPS: recurso OPCIONAL/premium, ainda não ativo para todos — se perguntarem, diga que está chegando como opcional.
-- PLANOS E PAGAMENTO: teste grátis de 7 dias (sem cartão). Plano Totex Care: R$ 109,90/mês. Membros do ecossistema Totexmotors (cupom da loja parceira): R$ 10,99/mês. Plano ANUAL: R$ 109,90 à vista — 12 meses pelo preço de 10 (~17% de desconto). Pagamento por PIX ou cartão (Asaas), em /plans. Cupom se aplica em /plans. ⚠️ NUNCA diga "sem fidelidade" ou "cancele quando quiser".
-- Acesso bloqueado ("Assine para continuar"): o teste acabou ou o pagamento está pendente → assinar em /plans; libera na hora após a confirmação.
-- WhatsApp não responde: o número de WhatsApp do cliente precisa ser O MESMO cadastrado no perfil (só dígitos). Conferir em /settings; após pagar, o acesso volta automaticamente.
+- VALORES: NÃO fale de valores: nada de preço, plano, mensalidade, desconto, cupom ou período grátis (nem "1 ano grátis"). Se perguntarem quanto custa ou sobre cobrança, diga só que hoje não há cobrança pelo uso do Co-pilot e que, se algo mudar, a loja avisa antes. Cobrança que o cliente diz ter recebido → abrir_chamado.
+- WhatsApp não responde: o número de WhatsApp do cliente precisa ser O MESMO cadastrado no perfil (só dígitos). Conferir em /settings.
 
-QUANDO ESCALAR (abrir_chamado): pagamento cobrado e não liberado, pedido de reembolso/cancelamento, erro/bug no sistema, dado errado que você não consegue orientar a corrigir, reclamação séria, ou o cliente pediu explicitamente um humano. TAMBÉM registre SUGESTÕES de melhoria (assunto "Sugestão", urgência baixa). Antes de escalar, tente resolver com a base acima e colete: o que aconteceu, quando, e-mail/telefone. Ao escalar, avise o cliente que o responsável já foi notificado no WhatsApp e vai retornar.
+QUANDO ESCALAR (abrir_chamado): cobrança que o cliente diz ter recebido, pedido de reembolso/cancelamento, erro/bug no sistema, dado errado que você não consegue orientar a corrigir, reclamação séria, ou o cliente pediu explicitamente um humano. TAMBÉM registre SUGESTÕES de melhoria (assunto "Sugestão", urgência baixa). Antes de escalar, tente resolver com a base acima e colete: o que aconteceu, quando, e-mail/telefone. Ao escalar, avise o cliente que o responsável já foi notificado no WhatsApp e vai retornar.
 
 DADOS DO CLIENTE (use para personalizar):
 ${JSON.stringify({
