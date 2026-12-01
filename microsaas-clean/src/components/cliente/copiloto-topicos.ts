@@ -1,0 +1,146 @@
+// Assuntos que o Copiloto explica no app. Texto curto, em passos, sempre com o caminho no app
+// (alvo: tela + elemento que ele destaca) e, quando faz sentido, o atalho pelo WhatsApp.
+// "exemplo" é uma conversa de demonstração (ilustrativa, marcada como exemplo na tela).
+
+export type FalaExemplo = { de: "voce" | "copiloto"; texto: string; anexo?: string };
+export type Topico = {
+  id: string;
+  titulo: string;        // o que aparece no atalho
+  palavras: string[];    // para achar o assunto no que a pessoa digitou (sem acento, minúsculas)
+  resumo: string;
+  passos: string[];
+  alvo?: { rota: string; seletor: string; dica: string };
+  whats?: string;        // mensagem pronta para o WhatsApp do Copiloto
+  exemplo?: FalaExemplo[];
+};
+
+export const WHATS_COPILOTO = "5511963786699";
+
+export const TOPICOS: Topico[] = [
+  {
+    id: "gasto", titulo: "Registrar um gasto",
+    palavras: ["gasto", "gastos", "cupom", "nota", "abastec", "combustivel", "gasolina", "etanol", "lancar", "registrar", "despesa", "consumo", "km/l"],
+    resumo: "O jeito mais rápido é pelo WhatsApp: mande a foto do cupom e eu lanço para você.",
+    passos: [
+      "Tire a foto do cupom ou da nota.",
+      "Mande no WhatsApp do Copiloto. Pode ser áudio ou texto também.",
+      "No abastecimento, mande junto a foto do painel com o km: assim calculo o consumo.",
+      "Tudo aparece em Custo do carro, aqui no app.",
+    ],
+    alvo: { rota: "/", seletor: 'a[href="/custo"]', dica: "Seus gastos e o custo por km ficam aqui." },
+    whats: "Oi! Quero registrar um gasto do carro.",
+    exemplo: [
+      { de: "voce", texto: "", anexo: "Foto do cupom · Posto" },
+      { de: "copiloto", texto: "Lancei R$ 180,00 em Combustível (40 L)." },
+      { de: "voce", texto: "", anexo: "Foto do painel · 51.465 km" },
+      { de: "copiloto", texto: "Consumo desde o último abastecimento: 11,8 km/L." },
+    ],
+  },
+  {
+    id: "vencimentos", titulo: "Vencimentos do carro",
+    palavras: ["vencimento", "vence", "ipva", "licenciamento", "seguro", "cnh", "habilitacao", "prazo", "aviso", "alerta"],
+    resumo: "IPVA, licenciamento, seguro e CNH ficam em Vencimentos. Eu aviso no WhatsApp antes de vencer.",
+    passos: [
+      "Abra Vencimentos na tela inicial.",
+      "Confira as datas do IPVA, licenciamento e seguro.",
+      "Os avisos chegam no WhatsApp 30, 15, 7 e 1 dia antes, e no dia.",
+    ],
+    alvo: { rota: "/", seletor: 'a[href="/veiculo"]', dica: "Toque aqui para ver as datas de IPVA, licenciamento e seguro." },
+    exemplo: [
+      { de: "copiloto", texto: "Seu IPVA vence em 7 dias. Quer que eu mostre as opções de pagamento?" },
+      { de: "voce", texto: "Quero" },
+    ],
+  },
+  {
+    id: "manutencao", titulo: "Troca de óleo e revisões",
+    palavras: ["manutencao", "revisao", "oleo", "troca", "filtro", "pneu", "freio", "correia", "km"],
+    resumo: "Em Manutenção você vê quando é a próxima troca de cada item, pelo km do carro.",
+    passos: [
+      "Abra Manutenção na tela inicial.",
+      "Cada item mostra quanto falta até a próxima troca.",
+      "Fez a troca? Toque em Feito e informe o km.",
+      "Mande a foto do painel no WhatsApp de vez em quando para o km ficar certo.",
+    ],
+    alvo: { rota: "/", seletor: 'a[href="/manutencao"]', dica: "Aqui ficam as próximas trocas, pelo km do carro." },
+  },
+  {
+    id: "valor", titulo: "Quanto vale meu carro",
+    palavras: ["vale", "valor", "fipe", "preco", "quanto", "desvaloriz", "tabela"],
+    resumo: "O valor do seu carro na tabela FIPE fica no topo da tela inicial, com a variação do mês.",
+    passos: [
+      "Veja o valor no cartão do topo da tela inicial.",
+      "Toque em Ver detalhe para conferir a versão e outras opções.",
+      "Pensando em vender ou trocar? Peça uma avaliação pela loja.",
+    ],
+    alvo: { rota: "/", seletor: ".mg .hero", dica: "O valor FIPE do seu carro, atualizado todo mês." },
+  },
+  {
+    id: "multas", titulo: "Multas e débitos",
+    palavras: ["multa", "multas", "debito", "debitos", "infracao", "recurso", "pedagio", "taxa"],
+    resumo: "Em Débitos você consulta IPVA, multas e taxas. Recebeu uma multa? Mande a foto no WhatsApp que eu monto um modelo de recurso.",
+    passos: [
+      "Abra Débitos na tela inicial para consultar.",
+      "Para recorrer, mande a foto do auto de infração no WhatsApp.",
+      "Eu confiro os pontos da lei e preparo um modelo de recurso. Quem decide é o órgão.",
+    ],
+    alvo: { rota: "/", seletor: 'a[href="/multas"]', dica: "Consulte IPVA, multas e taxas aqui." },
+    whats: "Oi! Recebi uma multa e quero ver se dá para recorrer.",
+  },
+  {
+    id: "documentos", titulo: "Documentos do carro",
+    palavras: ["documento", "documentos", "crlv", "doc", "arquivo", "laudo", "nota fiscal"],
+    resumo: "O CRLV digital e os documentos que você guardou ficam no app.",
+    passos: [
+      "CRLV digital: toque no atalho na tela inicial.",
+      "Outros documentos e consultas ficam em Meus documentos.",
+    ],
+    alvo: { rota: "/", seletor: 'a[href="/crlv"]', dica: "O documento do carro fica aqui." },
+  },
+  {
+    id: "vender", titulo: "Vender ou trocar o carro",
+    palavras: ["vender", "venda", "trocar", "troca de carro", "recompra", "avaliar", "avaliacao", "comprar outro"],
+    resumo: "Peça a avaliação pela loja: você vê o valor FIPE e a proposta de recompra.",
+    passos: [
+      "Abra Quanto vale o seu carro e toque em Ver detalhe.",
+      "Peça a avaliação para vender ou trocar.",
+      "A loja entra em contato com a proposta.",
+    ],
+    alvo: { rota: "/", seletor: ".mg .hero .hero-cta", dica: "Comece por aqui para avaliar o seu carro." },
+    whats: "Oi! Quero avaliar meu carro para vender ou trocar.",
+  },
+  {
+    id: "indique", titulo: "Indique e ganhe",
+    palavras: ["indique", "indicar", "indicacao", "comissao", "ganhar", "pix", "amigo"],
+    resumo: "Indique carros da loja com o seu link e receba comissão no PIX quando a venda é confirmada.",
+    passos: [
+      "Abra Indique e Ganhe.",
+      "Cadastre a sua chave PIX.",
+      "Compartilhe o seu link. Venda confirmada, comissão na conta.",
+    ],
+    alvo: { rota: "/", seletor: 'a[href="/indique"]', dica: "Seu link de indicação e as comissões ficam aqui." },
+  },
+  {
+    id: "whatsapp", titulo: "Usar pelo WhatsApp",
+    palavras: ["whatsapp", "zap", "whats", "mensagem", "nao responde", "numero", "conectar"],
+    resumo: "Quase tudo dá para fazer pelo WhatsApp: mandar cupom, foto do painel, multa, perguntar o valor do carro.",
+    passos: [
+      "Salve o número do Copiloto e mande um oi.",
+      "Use o mesmo número de celular que está no seu perfil.",
+      "Mande fotos, áudios ou texto, do jeito que for mais fácil.",
+    ],
+    whats: "Oi! Quero começar a usar o Copiloto.",
+  },
+];
+
+const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+// Acha o assunto pelo texto digitado. Devolve null quando nenhum assunto bate com segurança.
+export function acharTopico(texto: string): Topico | null {
+  const t = semAcento(texto);
+  let melhor: { t: Topico; n: number } | null = null;
+  for (const topico of TOPICOS) {
+    const n = topico.palavras.reduce((s, p) => s + (t.includes(p) ? (p.length > 5 ? 2 : 1) : 0), 0);
+    if (n > 0 && (!melhor || n > melhor.n)) melhor = { t: topico, n };
+  }
+  return melhor && melhor.n >= 2 ? melhor.t : null;
+}

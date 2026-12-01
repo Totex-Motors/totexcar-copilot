@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bell, Sun, Moon, User, ChevronLeft, Home as HomeIcon, Car, IdCard, Wrench } from "lucide-react";
 import { useMarcaDaLoja } from "./marcaDaLoja";
+import { Copiloto } from "@/components/cliente/Copiloto";
 
 // Moldura do "app de carro" (Minha Garagem) — barra superior + abas inferiores + tema claro/escuro.
 // Toda tela da versão grátis vive dentro dela, pra ficar tudo consistente (padrão do protótipo).
@@ -67,6 +68,7 @@ export function MgShell({ children, tab = null, title, back }: {
           );
         })}
       </nav>
+      <Copiloto />
     </div>
   );
 }
