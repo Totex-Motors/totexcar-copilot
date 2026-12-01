@@ -1,7 +1,8 @@
 // Assuntos que o Copiloto explica no app. Texto curto, em passos, sempre com o caminho no app
-// (alvo: tela + elemento que ele destaca) e, quando faz sentido, o atalho pelo WhatsApp.
+// (tour: telas e elementos que ele destaca, um por vez) e, quando faz sentido, o atalho pelo WhatsApp.
 // "exemplo" é uma conversa de demonstração (ilustrativa, marcada como exemplo na tela).
 
+export type PassoTela = { rota: string; seletor: string; dica: string };
 export type FalaExemplo = { de: "voce" | "copiloto"; texto: string; anexo?: string };
 export type Topico = {
   id: string;
@@ -9,7 +10,7 @@ export type Topico = {
   palavras: string[];    // para achar o assunto no que a pessoa digitou (sem acento, minúsculas)
   resumo: string;
   passos: string[];
-  alvo?: { rota: string; seletor: string; dica: string };
+  tour?: PassoTela[];    // passo a passo na tela: o Copiloto leva até cada ponto e destaca, em sequência
   whats?: string;        // mensagem pronta para o WhatsApp do Copiloto
   exemplo?: FalaExemplo[];
 };
@@ -27,7 +28,11 @@ export const TOPICOS: Topico[] = [
       "No abastecimento, mande junto a foto do painel com o km: assim calculo o consumo.",
       "Tudo aparece em Custo do carro, aqui no app.",
     ],
-    alvo: { rota: "/", seletor: 'a[href="/custo"]', dica: "Seus gastos e o custo por km ficam aqui." },
+    tour: [
+      { rota: "/", seletor: "a[href=\"/custo\"]", dica: "Toque em Custo do carro." },
+      { rota: "/custo", seletor: "section[aria-labelledby=\"heroi-custo\"], .mg .stack > *", dica: "Aqui fica o custo por km e quanto o carro já custou, com cada grupo de gasto." },
+      { rota: "/custo", seletor: "a[href=\"/transactions\"]", dica: "Em Ver todos os gastos você confere cada lançamento. Para lançar, é só mandar a foto do cupom no WhatsApp." },
+    ],
     whats: "Oi! Quero registrar um gasto do carro.",
     exemplo: [
       { de: "voce", texto: "", anexo: "Foto do cupom · Posto" },
@@ -45,7 +50,11 @@ export const TOPICOS: Topico[] = [
       "Confira as datas do IPVA, licenciamento e seguro.",
       "Os avisos chegam no WhatsApp 30, 15, 7 e 1 dia antes, e no dia.",
     ],
-    alvo: { rota: "/", seletor: 'a[href="/veiculo"]', dica: "Toque aqui para ver as datas de IPVA, licenciamento e seguro." },
+    tour: [
+      { rota: "/", seletor: "a[href=\"/veiculo\"]", dica: "Toque em Vencimentos." },
+      { rota: "/veiculo", seletor: "section[aria-labelledby=\"heroi-veiculo\"]", dica: "Aqui cada vencimento aparece no tempo. O que está perto de vencer fica em destaque." },
+      { rota: "/veiculo", seletor: ".mg .eyebrow + section.card", dica: "E aqui a situação de cada documento: licenciamento, IPVA, seguro e CNH." },
+    ],
     exemplo: [
       { de: "copiloto", texto: "Seu IPVA vence em 7 dias. Quer que eu mostre as opções de pagamento?" },
       { de: "voce", texto: "Quero" },
@@ -103,7 +112,11 @@ export const TOPICOS: Topico[] = [
       "Fez a troca? Toque em Feito e informe o km.",
       "Mande a foto do painel no WhatsApp de vez em quando para o km ficar certo.",
     ],
-    alvo: { rota: "/", seletor: 'a[href="/manutencao"]', dica: "Aqui ficam as próximas trocas, pelo km do carro." },
+    tour: [
+      { rota: "/", seletor: "a[href=\"/manutencao\"]", dica: "Toque em Manutenção." },
+      { rota: "/manutencao", seletor: "section[aria-labelledby=\"heroi-manutencao\"]", dica: "O km atual do carro e as próximas trocas no trilho." },
+      { rota: "/manutencao", seletor: ".mg .stack button.card.list-row, .mg .stack .sbtn.brand", dica: "Toque aqui para cadastrar uma troca. Fez a troca? Use Feito no item da lista." },
+    ],
   },
   {
     id: "valor", titulo: "Quanto vale meu carro",
@@ -114,7 +127,10 @@ export const TOPICOS: Topico[] = [
       "Toque em Ver detalhe para conferir a versão e outras opções.",
       "Pensando em vender ou trocar? Peça uma avaliação pela loja.",
     ],
-    alvo: { rota: "/", seletor: ".mg .hero", dica: "O valor FIPE do seu carro, atualizado todo mês." },
+    tour: [
+      { rota: "/", seletor: ".mg .hero", dica: "O valor FIPE do seu carro, com a variação do mês." },
+      { rota: "/", seletor: ".mg .hero .hero-cta", dica: "Em Ver detalhe você confere a versão e pode pedir a avaliação." },
+    ],
   },
   {
     id: "multas", titulo: "Multas e débitos",
@@ -125,7 +141,10 @@ export const TOPICOS: Topico[] = [
       "Para recorrer, mande a foto do auto de infração no WhatsApp.",
       "Eu confiro os pontos da lei e preparo um modelo de recurso. Quem decide é o órgão.",
     ],
-    alvo: { rota: "/", seletor: 'a[href="/multas"]', dica: "Consulte IPVA, multas e taxas aqui." },
+    tour: [
+      { rota: "/", seletor: "a[href=\"/multas\"]", dica: "Toque em Débitos." },
+      { rota: "/multas", seletor: ".mg .stack > section, .mg .stack > div", dica: "Aqui você consulta IPVA, multas e taxas do carro. Para recorrer de uma multa, mande a foto dela no WhatsApp." },
+    ],
     whats: "Oi! Recebi uma multa e quero ver se dá para recorrer.",
   },
   {
@@ -136,7 +155,11 @@ export const TOPICOS: Topico[] = [
       "CRLV digital: toque no atalho na tela inicial.",
       "Outros documentos e consultas ficam em Meus documentos.",
     ],
-    alvo: { rota: "/", seletor: 'a[href="/crlv"]', dica: "O documento do carro fica aqui." },
+    tour: [
+      { rota: "/", seletor: "a[href=\"/crlv\"]", dica: "Toque em CRLV digital." },
+      { rota: "/crlv", seletor: ".mg .hero", dica: "O documento do carro, sempre à mão." },
+      { rota: "/", seletor: "a[href=\"/documentos\"]", dica: "E em Meus documentos ficam as consultas e arquivos que você guardou." },
+    ],
   },
   {
     id: "vender", titulo: "Vender ou trocar o carro",
@@ -147,7 +170,10 @@ export const TOPICOS: Topico[] = [
       "Peça a avaliação para vender ou trocar.",
       "A loja entra em contato com a proposta.",
     ],
-    alvo: { rota: "/", seletor: ".mg .hero .hero-cta", dica: "Comece por aqui para avaliar o seu carro." },
+    tour: [
+      { rota: "/", seletor: ".mg .hero", dica: "Comece pelo valor do seu carro na tabela FIPE." },
+      { rota: "/", seletor: ".mg .hero .hero-cta", dica: "Toque em Ver detalhe para pedir a avaliação de venda ou troca." },
+    ],
     whats: "Oi! Quero avaliar meu carro para vender ou trocar.",
   },
   {
@@ -159,7 +185,11 @@ export const TOPICOS: Topico[] = [
       "Cadastre a sua chave PIX.",
       "Compartilhe o seu link. Venda confirmada, comissão na conta.",
     ],
-    alvo: { rota: "/", seletor: 'a[href="/indique"]', dica: "Seu link de indicação e as comissões ficam aqui." },
+    tour: [
+      { rota: "/", seletor: "a[href=\"/indique\"]", dica: "Toque em Indique e Ganhe." },
+      { rota: "/indique", seletor: "section[aria-labelledby=\"heroi-indique\"]", dica: "Aqui você vê quanto tem a receber e as vendas indicadas." },
+      { rota: "/indique", seletor: ".mg .stack input.field", dica: "Cadastre a sua chave PIX aqui para receber as comissões." },
+    ],
   },
   {
     id: "whatsapp", titulo: "Usar pelo WhatsApp",

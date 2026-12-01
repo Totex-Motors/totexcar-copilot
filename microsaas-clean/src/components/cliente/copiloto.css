@@ -68,7 +68,22 @@
 .mg .cop-recorte::after { content: ""; position: absolute; inset: -4px; border-radius: 20px; border: 2px solid #5EEAD4; animation: cop-anel-holofote 1.6s ease-out infinite; }
 .mg .cop-dica { position: fixed; left: 16px; right: 16px; max-width: 428px; margin: 0 auto; display: flex; align-items: center; gap: 12px; background: var(--card); color: var(--ink); border-radius: 16px; padding: 12px; box-shadow: var(--shadow); animation: cop-surge .3s ease-out .15s both; }
 .mg .cop-dica img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; object-position: 50% 15%; background: var(--brand-soft); flex: none; }
-.mg .cop-dica p { flex: 1; margin: 0; font-size: 14px; line-height: 20px; }
+.mg .cop-dica { align-items: flex-start; }
+.mg .cop-dica-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.mg .cop-dica-passo { font-family: "Geist Mono", ui-monospace, monospace; font-size: 11px; color: var(--muted); }
+.mg .cop-dica p { margin: 0; font-size: 14px; line-height: 20px; }
+.mg .cop-dica-acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.mg .cop-escuro { position: fixed; inset: 0; background: rgba(8, 20, 18, .62); animation: cop-esmaece .25s ease-out both; }
+.mg .cop-recorte { transition: top .3s ease, left .3s ease, width .3s ease, height .3s ease; }
+
+/* contagem para começar o passo a passo sozinho */
+.mg .cop-contagem { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding: 8px 12px; border-radius: 10px; background: var(--brand-soft); color: var(--brand-deep); font-size: 13px; font-weight: 500; animation: cop-surge .3s ease-out both; }
+.mg[data-theme="dark"] .cop-contagem { color: var(--ink); }
+.mg .cop-contagem-barra { flex: 1 0 100%; height: 3px; border-radius: 2px; background: rgba(12, 110, 106, .18); overflow: hidden; }
+.mg .cop-contagem-barra i { display: block; height: 100%; width: 100%; background: var(--brand); transform-origin: left; animation: cop-encher linear both; }
+.mg .cop-contagem-ficar { margin-left: auto; min-height: 32px; padding: 4px 8px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; position: relative; }
+.mg .cop-contagem-ficar::after { content: ""; position: absolute; inset: -6px 0; }
+@keyframes cop-encher { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 @keyframes cop-respira { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-3px) scale(1.03); } }
 @keyframes cop-aceno { 0%, 76%, 100% { transform: rotate(0); } 80% { transform: rotate(-9deg); } 84% { transform: rotate(7deg); } 88% { transform: rotate(-6deg); } 92% { transform: rotate(3deg); } }

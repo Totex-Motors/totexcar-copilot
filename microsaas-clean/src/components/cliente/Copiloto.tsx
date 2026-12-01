@@ -1,24 +1,40 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { X, Send, MapPin, Play, MessageCircle, Image as ImageIcon, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { TOPICOS, WHATS_COPILOTO, acharTopico, type Topico } from "./copiloto-topicos";
+import { TOPICOS, WHATS_COPILOTO, acharTopico, type Topico, type PassoTela } from "./copiloto-topicos";
 import "./copiloto.css";
 
-// COPILOTO: botão flutuante com o personagem e o chat de ajuda do app do cliente.
-// Assuntos comuns respondem na hora (com "me mostra no app", que leva até a tela e destaca onde tocar);
-// perguntas livres vão para o mesmo atendimento automático da página Suporte (support-agent).
+// COPILOTO: miniatura do personagem e o chat de ajuda do app do cliente.
+// Escolheu um assunto: ele explica em passos e, logo em seguida, leva pela tela destacando cada ponto
+// (passo a passo com "Próximo"). Assuntos que acontecem no WhatsApp mostram o exemplo animado sozinhos.
+// Perguntas livres vão para o atendimento automático da página Suporte (support-agent).
+//
+// O estado (conversa, chat aberto, passo a passo) fica fora do componente: cada tela monta a sua moldura,
+// então trocar de tela no meio do passo a passo não pode apagar nada.
 
 type Msg =
   | { id: number; de: "copiloto" | "voce"; tipo: "texto"; texto: string }
-  | { id: number; de: "copiloto"; tipo: "topico"; topico: Topico }
+  | { id: number; de: "copiloto"; tipo: "topico"; topico: Topico; auto: boolean }
   | { id: number; de: "copiloto"; tipo: "exemplo"; topico: Topico };
 
-type Destaque = { rect: DOMRect; dica: string } | null;
+type Tour = { titulo: string; passos: PassoTela[]; i: number };
+type Estado = { aberto: boolean; msgs: Msg[]; tour: Tour | null; historico: { role: "user" | "assistant"; content: string }[] };
+
+let estado: Estado = { aberto: false, msgs: [], tour: null, historico: [] };
+const ouvintes = new Set<() => void>();
+function mudar(f: (e: Estado) => Estado) { estado = f(estado); ouvintes.forEach((l) => l()); }
+function useEstado(): Estado {
+  return useSyncExternalStore((cb) => { ouvintes.add(cb); return () => { ouvintes.delete(cb); }; }, () => estado);
+}
+let seq = 1;
+// Omit distribuído por cada tipo de mensagem (Omit direto na união perde os campos de cada uma)
+type SemId<T> = T extends unknown ? Omit<T, "id"> : never;
+const nova = (m: SemId<Msg>): Msg => ({ ...m, id: seq++ }) as Msg;
+const falar = (...ms: SemId<Msg>[]) => mudar((e) => ({ ...e, msgs: [...e.msgs, ...ms.map(nova)] }));
 
 const linkWhats = (texto: string) => `https://wa.me/${WHATS_COPILOTO}?text=${encodeURIComponent(texto)}`;
-let seq = 1;
 
 function usePrimeiroNome(): string | null {
   const { data } = useQuery({
@@ -36,17 +52,51 @@ function usePrimeiroNome(): string | null {
   return data ?? null;
 }
 
+// responde um assunto: passos na hora; com passo a passo na tela, ele começa sozinho;
+// sem passo a passo (coisas do WhatsApp), o exemplo animado entra logo abaixo
+function responder(t: Topico, perguntou: string) {
+  mudar((e) => ({
+    ...e,
+    msgs: [
+      ...e.msgs.map((m) => (m.tipo === "topico" && m.auto ? { ...m, auto: false } : m)),
+      nova({ de: "voce", tipo: "texto", texto: perguntou }),
+      nova({ de: "copiloto", tipo: "topico", topico: t, auto: !!t.tour?.length }),
+      ...(!t.tour?.length && t.exemplo ? [nova({ de: "copiloto", tipo: "exemplo", topico: t })] : []),
+    ],
+  }));
+}
+
+function iniciarTour(t: Topico) {
+  if (!t.tour?.length) return;
+  mudar((e) => ({
+    ...e, aberto: false, tour: { titulo: t.titulo, passos: t.tour!, i: 0 },
+    msgs: e.msgs.map((m) => (m.tipo === "topico" && m.auto ? { ...m, auto: false } : m)),
+  }));
+}
+function cancelarAuto() {
+  mudar((e) => ({ ...e, msgs: e.msgs.map((m) => (m.tipo === "topico" && m.auto ? { ...m, auto: false } : m)) }));
+}
+function avancarTour() {
+  mudar((e) => {
+    if (!e.tour) return e;
+    if (e.tour.i + 1 < e.tour.passos.length) return { ...e, tour: { ...e.tour, i: e.tour.i + 1 } };
+    return {
+      ...e, tour: null, aberto: true,
+      msgs: [...e.msgs, nova({ de: "copiloto", tipo: "texto", texto: `Pronto, esse é o caminho de ${e.tour.titulo.toLowerCase()}. Quer ver outro assunto?` })],
+    };
+  });
+}
+const sairTour = () => mudar((e) => ({ ...e, tour: null }));
+
 export function Copiloto() {
   const nav = useNavigate();
   const loc = useLocation();
   const nome = usePrimeiroNome();
-  const [aberto, setAberto] = useState(false);
+  const st = useEstado();
   const [convite, setConvite] = useState(false);
-  const [msgs, setMsgs] = useState<Msg[]>([]);
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
-  const [destaque, setDestaque] = useState<Destaque>(null);
-  const historico = useRef<{ role: "user" | "assistant"; content: string }[]>([]);
+  const [destaque, setDestaque] = useState<DOMRect | null>(null);
   const fimRef = useRef<HTMLDivElement>(null);
 
   // convite "Precisa de ajuda?" uma vez por dia, só na tela inicial
@@ -61,68 +111,66 @@ export function Copiloto() {
 
   // primeira fala ao abrir
   useEffect(() => {
-    if (!aberto || msgs.length) return;
-    setMsgs([{ id: seq++, de: "copiloto", tipo: "texto", texto: `Oi${nome ? `, ${nome}` : ""}! Sou o Copiloto. Me diz o que você quer fazer que eu te mostro onde fica.` }]);
-  }, [aberto, msgs.length, nome]);
+    if (!st.aberto || st.msgs.length) return;
+    falar({ de: "copiloto", tipo: "texto", texto: `Oi${nome ? `, ${nome}` : ""}! Sou o Copiloto. Escolha um assunto ou escreva sua dúvida: eu explico e te mostro na tela, passo a passo.` });
+  }, [st.aberto, st.msgs.length, nome]);
 
-  useEffect(() => { fimRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs, pensando]);
+  useEffect(() => { if (st.aberto) fimRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [st.msgs, pensando, st.aberto]);
 
-  // fecha o chat com Esc
   useEffect(() => {
-    if (!aberto) return;
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setAberto(false); };
+    if (!st.aberto) return;
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") mudar((x) => ({ ...x, aberto: false })); };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [aberto]);
+  }, [st.aberto]);
+
+  // PASSO A PASSO: vai para a tela do passo, acha o elemento e destaca
+  const passo = st.tour ? st.tour.passos[st.tour.i] : null;
+  useEffect(() => {
+    setDestaque(null);
+    if (!passo) return;
+    if (loc.pathname !== passo.rota) { nav(passo.rota); return; }
+    let vivo = true, tentativas = 0;
+    let alvo: HTMLElement | null = null;
+    const medir = () => { if (vivo && alvo) setDestaque(alvo.getBoundingClientRect()); };
+    const procurar = () => {
+      if (!vivo) return;
+      alvo = document.querySelector(passo.seletor) as HTMLElement | null;
+      if (!alvo) { if (tentativas++ < 25) setTimeout(procurar, 150); else avancarTour(); return; }
+      alvo.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(medir, 500);
+    };
+    const t = setTimeout(procurar, 250);
+    window.addEventListener("scroll", medir, { passive: true });
+    window.addEventListener("resize", medir);
+    return () => { vivo = false; clearTimeout(t); window.removeEventListener("scroll", medir); window.removeEventListener("resize", medir); };
+  }, [passo, loc.pathname, nav]);
 
   const abrir = () => {
     setConvite(false);
     try { localStorage.setItem("copiloto_convite", new Date().toISOString().slice(0, 10)); } catch { /* */ }
-    setAberto(true);
+    mudar((e) => ({ ...e, aberto: true, tour: null }));
   };
-
-  const escolher = (t: Topico) => {
-    setMsgs((m) => [...m, { id: seq++, de: "voce", tipo: "texto", texto: t.titulo }, { id: seq++, de: "copiloto", tipo: "topico", topico: t }]);
-  };
-
-  const verExemplo = (t: Topico) => setMsgs((m) => [...m, { id: seq++, de: "copiloto", tipo: "exemplo", topico: t }]);
-
-  // leva até a tela e destaca o elemento
-  const mostrar = (t: Topico) => {
-    if (!t.alvo) return;
-    const { rota, seletor, dica } = t.alvo;
-    setAberto(false);
-    if (loc.pathname !== rota) nav(rota);
-    let tentativas = 0;
-    const procurar = () => {
-      const el = document.querySelector(seletor) as HTMLElement | null;
-      if (!el) { if (tentativas++ < 20) setTimeout(procurar, 150); return; }
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
-      setTimeout(() => setDestaque({ rect: el.getBoundingClientRect(), dica }), 450);
-    };
-    setTimeout(procurar, 250);
-  };
+  const fechar = () => { cancelarAuto(); mudar((e) => ({ ...e, aberto: false })); };
 
   const enviar = async (bruto?: string) => {
     const t = (bruto ?? texto).trim();
     if (!t || pensando) return;
     setTexto("");
     const topico = acharTopico(t);
-    if (topico) {
-      setMsgs((m) => [...m, { id: seq++, de: "voce", tipo: "texto", texto: t }, { id: seq++, de: "copiloto", tipo: "topico", topico }]);
-      return;
-    }
-    setMsgs((m) => [...m, { id: seq++, de: "voce", tipo: "texto", texto: t }]);
-    historico.current = [...historico.current, { role: "user", content: t }];
+    if (topico) { responder(topico, t); return; }
+    cancelarAuto();
+    falar({ de: "voce", tipo: "texto", texto: t });
+    mudar((e) => ({ ...e, historico: [...e.historico, { role: "user", content: t }] }));
     setPensando(true);
     try {
-      const { data, error } = await supabase.functions.invoke("support-agent", { body: { messages: historico.current } });
+      const { data, error } = await supabase.functions.invoke("support-agent", { body: { messages: estado.historico } });
       if (error || data?.error) throw new Error("falha");
       const resp = String(data?.reply || "").trim() || "Pode me contar de outro jeito?";
-      historico.current = [...historico.current, { role: "assistant", content: resp }];
-      setMsgs((m) => [...m, { id: seq++, de: "copiloto", tipo: "texto", texto: resp }]);
+      mudar((e) => ({ ...e, historico: [...e.historico, { role: "assistant", content: resp }] }));
+      falar({ de: "copiloto", tipo: "texto", texto: resp });
     } catch {
-      setMsgs((m) => [...m, { id: seq++, de: "copiloto", tipo: "texto", texto: "Não consegui responder agora. Tente de novo em instantes ou fale comigo no WhatsApp." }]);
+      falar({ de: "copiloto", tipo: "texto", texto: "Não consegui responder agora. Tente de novo em instantes ou fale comigo no WhatsApp." });
     } finally {
       setPensando(false);
     }
@@ -130,8 +178,7 @@ export function Copiloto() {
 
   return (
     <>
-      {/* botão flutuante */}
-      {!aberto && (
+      {!st.aberto && !st.tour && (
         <button type="button" className={`cop-flutua${convite ? " cop-flutua--convite" : ""}`} onClick={abrir} aria-label="Abrir o Copiloto, ajuda do app">
           <img className="cop-mini" src="/copiloto/corpo.webp" alt="" aria-hidden="true" />
           <span className="cop-balaozinho" aria-hidden="true">
@@ -144,9 +191,8 @@ export function Copiloto() {
         </button>
       )}
 
-      {/* chat */}
-      {aberto && (
-        <div className="cop-fundo" onClick={() => setAberto(false)}>
+      {st.aberto && (
+        <div className="cop-fundo" onClick={fechar}>
           <section className="cop-chat" role="dialog" aria-modal="true" aria-labelledby="cop-titulo" onClick={(e) => e.stopPropagation()}>
             <header className="cop-topo">
               <img className="cop-corpo" src="/copiloto/corpo.webp" alt="" aria-hidden="true" />
@@ -154,13 +200,11 @@ export function Copiloto() {
                 <span className="cop-rotulo">Ajuda do app</span>
                 <h2 id="cop-titulo">Copiloto Totex</h2>
               </div>
-              <button type="button" className="cop-fechar" onClick={() => setAberto(false)} aria-label="Fechar"><X size={20} strokeWidth={1.75} /></button>
+              <button type="button" className="cop-fechar" onClick={fechar} aria-label="Fechar"><X size={20} strokeWidth={1.75} /></button>
             </header>
 
             <div className="cop-msgs" aria-live="polite">
-              {msgs.map((m) => (
-                <Fala key={m.id} m={m} onMostrar={mostrar} onExemplo={verExemplo} />
-              ))}
+              {st.msgs.map((m) => <Fala key={m.id} m={m} />)}
               {pensando && (
                 <div className="cop-linha cop-linha--copiloto">
                   <img className="cop-av cop-av--pensando" src="/copiloto/busto.webp" alt="" aria-hidden="true" />
@@ -172,7 +216,7 @@ export function Copiloto() {
 
             <div className="cop-atalhos" role="list" aria-label="Assuntos">
               {TOPICOS.map((t) => (
-                <button key={t.id} type="button" role="listitem" className="cop-atalho" onClick={() => escolher(t)}>{t.titulo}</button>
+                <button key={t.id} type="button" role="listitem" className="cop-atalho" onClick={() => responder(t, t.titulo)}>{t.titulo}</button>
               ))}
             </div>
 
@@ -184,12 +228,14 @@ export function Copiloto() {
         </div>
       )}
 
-      {destaque && <Holofote destaque={destaque} onFechar={() => setDestaque(null)} />}
+      {st.tour && passo && (
+        <Holofote rect={destaque} dica={passo.dica} n={st.tour.i + 1} total={st.tour.passos.length} />
+      )}
     </>
   );
 }
 
-function Fala({ m, onMostrar, onExemplo }: { m: Msg; onMostrar: (t: Topico) => void; onExemplo: (t: Topico) => void }) {
+function Fala({ m }: { m: Msg }) {
   if (m.tipo === "texto") {
     return (
       <div className={`cop-linha cop-linha--${m.de}`}>
@@ -206,7 +252,7 @@ function Fala({ m, onMostrar, onExemplo }: { m: Msg; onMostrar: (t: Topico) => v
         <div className="cop-exemplo" aria-label={`Exemplo de conversa: ${t.titulo}`}>
           <span className="cop-exemplo-rotulo">Exemplo no WhatsApp</span>
           {(t.exemplo || []).map((f, i) => (
-            <div key={i} className={`cop-ex cop-ex--${f.de}`} style={{ animationDelay: `${0.25 + i * 0.9}s` }}>
+            <div key={i} className={`cop-ex cop-ex--${f.de}`} style={{ animationDelay: `${0.6 + i * 0.9}s` }}>
               {f.anexo ? <span className="cop-ex-anexo"><ImageIcon size={16} strokeWidth={1.75} /> {f.anexo}</span> : f.texto}
             </div>
           ))}
@@ -222,9 +268,10 @@ function Fala({ m, onMostrar, onExemplo }: { m: Msg; onMostrar: (t: Topico) => v
         <ol className="cop-passos">
           {t.passos.map((p, i) => <li key={i} style={{ animationDelay: `${0.15 + i * 0.22}s` }}><span>{i + 1}</span>{p}</li>)}
         </ol>
+        {m.auto && t.tour?.length ? <ContagemTour t={t} atraso={0.15 + t.passos.length * 0.22} /> : null}
         <div className="cop-acoes">
-          {t.alvo && <button type="button" className="cop-acao cop-acao--forte" onClick={() => onMostrar(t)}><MapPin size={16} strokeWidth={1.75} /> Me mostra no app</button>}
-          {t.exemplo && <button type="button" className="cop-acao" onClick={() => onExemplo(t)}><Play size={16} strokeWidth={1.75} /> Ver exemplo</button>}
+          {t.tour?.length ? <button type="button" className="cop-acao cop-acao--forte" onClick={() => iniciarTour(t)}><MapPin size={16} strokeWidth={1.75} /> {m.auto ? "Mostrar agora" : "Me mostra de novo"}</button> : null}
+          {t.exemplo && <button type="button" className="cop-acao" onClick={() => falar({ de: "copiloto", tipo: "exemplo", topico: t })}><Play size={16} strokeWidth={1.75} /> Ver exemplo</button>}
           {t.whats && <a className="cop-acao" href={linkWhats(t.whats)} target="_blank" rel="noreferrer"><MessageCircle size={16} strokeWidth={1.75} /> Fazer pelo WhatsApp</a>}
         </div>
       </div>
@@ -232,26 +279,50 @@ function Fala({ m, onMostrar, onExemplo }: { m: Msg; onMostrar: (t: Topico) => v
   );
 }
 
-// Escurece a tela e recorta um anel pulsante em volta do elemento, com a dica do Copiloto.
-function Holofote({ destaque, onFechar }: { destaque: NonNullable<Destaque>; onFechar: () => void }) {
-  const [rect, setRect] = useState(destaque.rect);
-  useEffect(() => { setRect(destaque.rect); }, [destaque]);
+// "Te mostro na tela em 3, 2, 1": começa o passo a passo sozinho depois que os passos aparecem
+function ContagemTour({ t, atraso }: { t: Topico; atraso: number }) {
+  const [n, setN] = useState(3);
+  const [visivel, setVisivel] = useState(false);
   useEffect(() => {
-    const fechar = () => onFechar();
-    window.addEventListener("scroll", fechar, { passive: true, once: true });
-    const t = setTimeout(onFechar, 9000);
-    return () => { window.removeEventListener("scroll", fechar); clearTimeout(t); };
-  }, [onFechar]);
-  const m = 8;
-  const embaixo = rect.top < window.innerHeight / 2;
-  const caixa = { top: rect.top - m, left: rect.left - m, width: rect.width + m * 2, height: rect.height + m * 2 };
+    const ini = setTimeout(() => setVisivel(true), atraso * 1000 + 400);
+    return () => clearTimeout(ini);
+  }, [atraso]);
+  useEffect(() => {
+    if (!visivel) return;
+    if (n <= 0) { iniciarTour(t); return; }
+    const k = setTimeout(() => setN((x) => x - 1), 1000);
+    return () => clearTimeout(k);
+  }, [visivel, n, t]);
+  if (!visivel) return null;
   return (
-    <div className="cop-holofote" onClick={onFechar} role="dialog" aria-label={destaque.dica}>
-      <div className="cop-recorte" style={caixa} />
-      <div className="cop-dica" style={embaixo ? { top: caixa.top + caixa.height + 12 } : { bottom: window.innerHeight - caixa.top + 12 }}>
+    <div className="cop-contagem" role="status">
+      <span className="cop-contagem-barra" aria-hidden="true"><i style={{ animationDuration: "3s" }} /></span>
+      <span>Te mostro na tela em {Math.max(n, 1)}…</span>
+      <button type="button" className="cop-contagem-ficar" onClick={cancelarAuto}>Ficar no chat</button>
+    </div>
+  );
+}
+
+// Escurece a tela e recorta um anel pulsante no ponto do passo, com a dica e "Próximo"
+function Holofote({ rect, dica, n, total }: { rect: DOMRect | null; dica: string; n: number; total: number }) {
+  const m = 8;
+  const caixa = rect ? { top: rect.top - m, left: rect.left - m, width: rect.width + m * 2, height: rect.height + m * 2 } : null;
+  const embaixo = !caixa || caixa.top + caixa.height / 2 < window.innerHeight / 2;
+  const posDica = !caixa ? { top: window.innerHeight / 2 - 60 }
+    : embaixo ? { top: Math.min(caixa.top + caixa.height + 12, window.innerHeight - 180) } : { bottom: Math.min(window.innerHeight - caixa.top + 12, window.innerHeight - 180) };
+  return (
+    <div className="cop-holofote" role="dialog" aria-label={`Passo ${n} de ${total}: ${dica}`}>
+      {caixa ? <div className="cop-recorte" key={`${n}`} style={caixa} /> : <div className="cop-escuro" />}
+      <div className="cop-dica" key={`d${n}`} style={posDica}>
         <img src="/copiloto/busto.webp" alt="" aria-hidden="true" />
-        <p>{destaque.dica}</p>
-        <button type="button" className="cop-acao cop-acao--forte" onClick={onFechar}>Entendi</button>
+        <div className="cop-dica-txt">
+          <span className="cop-dica-passo">Passo {n} de {total}</span>
+          <p>{dica}</p>
+          <div className="cop-dica-acoes">
+            <button type="button" className="cop-acao" onClick={sairTour}>Sair</button>
+            <button type="button" className="cop-acao cop-acao--forte" onClick={avancarTour}>{n < total ? "Próximo" : "Concluir"} <ChevronRight size={16} strokeWidth={1.75} /></button>
+          </div>
+        </div>
       </div>
     </div>
   );
