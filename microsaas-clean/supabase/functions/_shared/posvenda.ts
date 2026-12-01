@@ -243,12 +243,15 @@ async function esperaTick(sb: any, cfgs: Map<string, any>): Promise<number> {
     if (await casoParado(sb, c)) { await encerrarPorInatividade(sb, c); continue; }
     const ini = inicioDoExpediente(cfg.horario);
     if (!ini) continue;
-    const { data: ms } = await sb.from("posvenda_mensagens").select("de, texto, created_at").eq("caso_id", c.id).order("created_at", { ascending: false }).limit(15);
-    const ult = (ms || [])[0];
-    if (!ult || ult.de !== "cliente") {
-      // a última não é do cliente: só segue se a última for um lembrete nosso (aí já foi avisado)
-      continue;
-    }
+    const { data: ms } = await sb.from("posvenda_mensagens").select("de, texto, created_at").eq("caso_id", c.id).order("created_at", { ascending: false }).limit(30);
+    // quem falou por último, sem contar as anotações automáticas ("Assumido por…", "passou para…"):
+    // antes a anotação de "assumido" contava como última fala e o cliente ficava esperando sem lembrete.
+    const lista = ms || [];
+    const iUlt = lista.findIndex((m: any) => m.de !== "sistema");
+    const ult = iUlt >= 0 ? lista[iUlt] : null;
+    if (!ult || ult.de !== "cliente") continue;
+    // já lembramos depois dessa mensagem do cliente? (uma vez por mensagem)
+    if (lista.slice(0, iUlt).some((m: any) => m.de === "sistema" && String(m.texto || "").startsWith("Lembrete:"))) continue;
     const tCli = new Date(ult.created_at).getTime();
     const espera = Math.max(30, 4 * (Number(cfg.sla_min) || 15)) * 60_000;
     if (Date.now() - Math.max(tCli, ini.getTime()) < espera) continue;
