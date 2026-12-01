@@ -44,3 +44,11 @@
 :root .mg .copilot { background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--lap-sombra-cartao); }
 :root .mg .copilot .s { color: var(--muted); }
 :root .mg .copilot .av { box-shadow: none; }
+
+/* TELAS SEM BLOCO PRINCIPAL (documentos, financiamento, ajustes…): as peças delas são o título com contraste,
+   as superfícies com acabamento e os controles na marca */
+:root .mg .bar-title { font-size: 32px; line-height: 40px; }
+:root .mg .card { border: 1px solid var(--lap-borda-fina); box-shadow: var(--lap-sombra-cartao); border-radius: 16px; }
+:root .mg .btn-primary { border-radius: 8px; background-image: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 1px 2px color-mix(in oklch, var(--lap-botao) 40%, transparent); }
+:root .mg .field { border-radius: 8px; box-shadow: var(--lap-sombra-campo); }
+:root .mg :is(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--cor-foco); outline-offset: 2px; }
