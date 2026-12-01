@@ -30,6 +30,7 @@ import { EtiquetasTab } from "@/components/dealer/EtiquetasTab";
 import { AtendimentoTab } from "@/components/dealer/AtendimentoTab";
 import { PreparacaoTab } from "@/components/dealer/PreparacaoTab";
 import { OrdensServico } from "@/components/oficina/OrdensServico";
+import { HeroiClientes } from "@/components/dealer/HeroiClientes";
 import { ScannerEntrada } from "@/components/oficina/Scanner";
 import { StandLeadsPanel } from "@/components/StandLeadsPanel";
 import { useSearchParams } from "react-router-dom";
@@ -101,12 +102,15 @@ const CAMPANHAS_PRONTAS: { titulo: string; texto: string }[] = [
   },
 ];
 
+// título da tela = nome da aba aberta (direção "marca protagonista")
+const NOME_ABA: Record<string, string> = { clientes: "Clientes", conversas: "Conversas", campanhas: "Campanhas", recompras: "Recompras", posvenda: "Sucesso do Cliente", atendimento: "Atendimento", preparacao: "Preparação", stand: "Stand", etiquetas: "Etiquetas", indicacoes: "Indicações" };
+
 function dueTone(days: number | null): { cls: string; label: string } {
   if (days == null) return { cls: "bg-muted text-muted-foreground", label: "—" };
   if (days < 0) return { cls: "bg-destructive/15 text-destructive", label: `vencido há ${Math.abs(days)}d` };
   if (days <= 15) return { cls: "bg-destructive/15 text-destructive", label: `em ${days}d` };
   if (days <= 30) return { cls: "bg-warning/15 text-warning", label: `em ${days}d` };
-  return { cls: "bg-green-500/15 text-green-600", label: `em ${days}d` };
+  return { cls: "bg-muted text-muted-foreground", label: `em ${days}d` }; // em dia: neutro (só o que pede ação ganha cor)
 }
 
 function DueChip({ due }: { due: ClientNextDue | null }) {
@@ -121,12 +125,12 @@ function DueChip({ due }: { due: ClientNextDue | null }) {
 
 function planBadge(c: { plan: string | null; subscription_status: string | null }) {
   if (c.plan === "premium" && c.subscription_status === "active")
-    return <Badge className="bg-green-500/15 text-green-600 border-0">Totex Care ativo</Badge>;
+    return <Badge variant="secondary">Totex Care ativo</Badge>;
   if (c.subscription_status === "overdue")
     return <Badge className="bg-warning/15 text-warning border-0">atrasado</Badge>;
   if (c.subscription_status === "canceled")
     return <Badge variant="outline" className="text-muted-foreground">cancelado</Badge>;
-  return <Badge variant="secondary">trial/free</Badge>;
+  return <Badge variant="secondary">teste ou grátis</Badge>;
 }
 
 export default function Dealer() {
@@ -164,6 +168,7 @@ export default function Dealer() {
     const urgent = list.filter((c) => c.next_due && c.next_due.days != null && c.next_due.days <= 30).length;
     return { total: list.length, active, trial, urgent };
   }, [clients]);
+  const maiorGasto = useMemo(() => Math.max(0, ...(clients || []).map((c) => c.total_expenses || 0)), [clients]);
 
   if (loading) {
     return (
@@ -211,27 +216,8 @@ export default function Dealer() {
         </>
       }
     >
-      <div className="space-y-6">
-        {/* KPIs */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="border-0 shadow-premium-md"><CardContent className="p-5">
-            <div className="flex items-center gap-2 text-muted-foreground text-sm"><Users className="w-4 h-4" /> Clientes</div>
-            <div className="text-3xl font-bold mt-1">{kpis.total}</div>
-          </CardContent></Card>
-          <Card className="border-0 shadow-premium-md"><CardContent className="p-5">
-            <div className="flex items-center gap-2 text-muted-foreground text-sm"><BadgeCheck className="w-4 h-4" /> Assinantes ativos</div>
-            <div className="text-3xl font-bold mt-1 text-primary">{kpis.active}</div>
-          </CardContent></Card>
-          <Card className="border-0 shadow-premium-md"><CardContent className="p-5">
-            <div className="flex items-center gap-2 text-muted-foreground text-sm"><Wallet className="w-4 h-4" /> Em trial/free</div>
-            <div className="text-3xl font-bold mt-1">{kpis.trial}</div>
-          </CardContent></Card>
-          <Card className="border-0 shadow-premium-md"><CardContent className="p-5">
-            <div className="flex items-center gap-2 text-muted-foreground text-sm"><AlertTriangle className="w-4 h-4" /> Vencendo (30d)</div>
-            <div className="text-3xl font-bold mt-1 text-warning">{kpis.urgent}</div>
-          </CardContent></Card>
-        </div>
-
+      <div className="space-y-6 lap-painel">
+        <h1 className="lap-titulo-tela">{NOME_ABA[aba] || "Painel"}</h1>
         <Tabs value={aba} onValueChange={trocarAba} className="w-full">
           <TabsList className="w-full justify-start overflow-x-auto">
             <TabsTrigger value="clientes" className="gap-2"><Users className="w-4 h-4" /> Clientes</TabsTrigger>
@@ -247,6 +233,7 @@ export default function Dealer() {
           </TabsList>
 
           <TabsContent value="clientes" className="mt-6 space-y-6">
+            <HeroiClientes clients={clients || []} kpis={kpis} loja={viewStore || dealer?.dealership} />
             {/* Busca */}
             <div className="relative max-w-md">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -256,7 +243,7 @@ export default function Dealer() {
             {/* Lista de clientes */}
             <Card className="border-0 shadow-premium-md">
               <CardHeader>
-                <CardTitle className="text-lg">Clientes ({filtered.length})</CardTitle>
+                <CardTitle className="text-lg">{q.trim() ? `${filtered.length} de ${kpis.total} clientes` : "Todos os clientes"}</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 {isLoading ? (
@@ -281,7 +268,11 @@ export default function Dealer() {
                         </div>
                         <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
                           {planBadge(c)}
-                          <span className="text-sm text-muted-foreground">{brl(c.total_expenses)} · {c.expense_count} gastos</span>
+                          <span className="lap-valor">
+                            <span className="lap-valor-trilho" aria-hidden="true"><span className="lap-valor-barra" style={{ width: `${maiorGasto ? Math.round((c.total_expenses / maiorGasto) * 100) : 0}%` }} /></span>
+                            <span className="lap-valor-num">{brl(c.total_expenses)}</span>
+                          </span>
+                          <span className="lap-valor-meta">{c.expense_count} gastos</span>
                         </div>
                       </button>
                     ))}
