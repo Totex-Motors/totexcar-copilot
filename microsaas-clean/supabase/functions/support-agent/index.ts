@@ -217,7 +217,7 @@ BASE DE CONHECIMENTO DO PRODUTO:
 - Manutenção por km (/manutencao): lembretes por intervalo de km (ex.: troca de óleo); usa o hodômetro.
 - Financiamento (/financiamento): cadastra parcelas (leitor de linha digitável de boleto), alertas de vencimento de parcela.
 - Vencimentos: IPVA, licenciamento, seguro e CNH → alertas automáticos no WhatsApp (30/15/7/1/0 dias).
-- Indique e Ganhe (/indique): o cliente indica carros do estoque da loja parceira com o link dele e ganha comissão em PIX quando a venda é confirmada. Cadastrar a chave PIX na página.
+- Indique e Ganhe (/indique): cada venda indicada vale um bônus de R$ 1.000. Quem indica escolhe na página quanto vira presente para o amigo (tudo para si, metade de presente ou tudo de presente); o presente é abatido no fechamento da compra e a parte de quem indica cai no PIX quando a loja confirma a venda. Venda confirmada: a primeira troca de óleo é grátis para quem indicou e para o amigo. Vale para indicações a partir de 01/12/2026, não é retroativo. Cadastrar a chave PIX na página.
 - Vender meu carro (/recompra): avaliação FIPE + pedido de recompra pela loja parceira.
 - Meu Veículo (/settings): dados do carro; botão "Buscar pela placa" autopreenche.
 - Rastreamento GPS: recurso OPCIONAL/premium, ainda não ativo para todos — se perguntarem, diga que está chegando como opcional.

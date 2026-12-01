@@ -178,12 +178,13 @@ export const TOPICOS: Topico[] = [
   },
   {
     id: "indique", titulo: "Indique e ganhe",
-    palavras: ["indique", "indicar", "indicacao", "comissao", "ganhar", "pix", "amigo"],
-    resumo: "Indique carros da loja com o seu link e receba comissão no PIX quando a venda é confirmada.",
+    palavras: ["indique", "indica", "indicacao", "comissao", "ganhar", "pix", "amigo", "presente", "bonus"],
+    resumo: "Cada venda indicada vale R$ 1.000. Você decide quanto vira presente para o amigo na compra; o resto cai no seu PIX. E os dois ganham a primeira troca de óleo grátis.",
     passos: [
-      "Abra Indique e Ganhe.",
+      "Abra Indique e Ganhe e escolha a divisão: tudo para você, metade de presente ou tudo de presente.",
       "Cadastre a sua chave PIX.",
-      "Compartilhe o seu link. Venda confirmada, comissão na conta.",
+      "Compartilhe o link de um carro ou da loja. O amigo chega sabendo o presente que você deu.",
+      "Venda confirmada: a sua parte cai no PIX e a troca de óleo grátis vale para você e para o amigo.",
     ],
     tour: [
       { rota: "/", seletor: "a[href=\"/indique\"]", dica: "Toque em Indique e Ganhe." },

@@ -22,7 +22,7 @@ import {
   Phone, Mail, Gauge, AlertTriangle, ShieldCheck, BadgeCheck, Fuel,
   Megaphone, Sparkles, Send, Loader2, MessageCircle, Banknote, HeartHandshake,
   ExternalLink, KanbanSquare, MessagesSquare, Bot, UserRound, XCircle, Gift, Star, QrCode, Tag,
-  Headset, Wrench, Zap, Trophy,
+  Headset, Wrench, Zap, Trophy, CheckCircle2, Droplet,
 } from "lucide-react";
 import { MgPanelShell } from "@/components/mg/MgPanelShell";
 import { PostSaleTab } from "@/components/dealer/PostSaleTab";
@@ -1127,13 +1127,25 @@ function ReferralTab() {
   const aReceber = vendas.filter((e) => e.status === "pending").reduce((s, e) => s + Number(e.value || 0), 0);
   const pago = vendas.filter((e) => e.status === "paid").reduce((s, e) => s + Number(e.value || 0), 0);
 
+  // comissão: em branco = sugerida (bônus da indicação menos o presente que o indicador deu ao amigo)
   const confirmarVenda = async (leadId: string) => {
-    const v = Number(String(valores[leadId] || "").replace(/[^\d,.-]/g, "").replace(".", "").replace(",", "."));
-    if (!(v > 0)) { toast({ title: "Informe o valor da comissão", variant: "destructive" }); return; }
+    const bruto = String(valores[leadId] || "").trim();
+    const v = bruto ? Number(bruto.replace(/[^\d,.-]/g, "").replace(".", "").replace(",", ".")) : null;
+    if (v != null && !(v >= 0)) { toast({ title: "Valor da comissão inválido", variant: "destructive" }); return; }
     setBusy(leadId);
     try {
-      const { data } = await supabase.functions.invoke("dealer-api", { body: { action: "referral_confirm_sale", lead_id: leadId, value: v } });
+      const { data } = await supabase.functions.invoke("dealer-api", { body: { action: "referral_confirm_sale", lead_id: leadId, ...(v != null ? { value: v } : {}) } });
       if ((data as any)?.ok) { toast({ title: "Venda confirmada", description: "Comissão lançada como 'a receber'." }); setValores((s) => ({ ...s, [leadId]: "" })); await carregar(); }
+      else toast({ title: "Não deu", description: String((data as any)?.error || ""), variant: "destructive" });
+    } catch (e: any) { toast({ title: "Erro", description: String(e?.message || e), variant: "destructive" }); }
+    finally { setBusy(null); }
+  };
+
+  const marcarOleo = async (id: string, quem: "indicador" | "amigo", desfazer: boolean) => {
+    setBusy(`${id}:${quem}`);
+    try {
+      const { data } = await supabase.functions.invoke("dealer-api", { body: { action: "referral_oleo", id, quem, desfazer } });
+      if ((data as any)?.ok) await carregar();
       else toast({ title: "Não deu", description: String((data as any)?.error || ""), variant: "destructive" });
     } catch (e: any) { toast({ title: "Erro", description: String(e?.message || e), variant: "destructive" }); }
     finally { setBusy(null); }
@@ -1166,9 +1178,10 @@ function ReferralTab() {
                     <div className="min-w-0">
                       <p className="font-medium truncate">{e.car_title || "Carro indicado"}</p>
                       <p className="text-xs text-muted-foreground">Indicado por <b className="text-foreground">{e.indicador}</b> · {new Date(e.created_at).toLocaleDateString("pt-BR")}</p>
+                      <p className="text-xs text-muted-foreground">Presente do amigo <b className="text-foreground">{brl(e.presente)}</b> (abater no fechamento) · comissão {brl(e.comissao_sugerida)} · troca de óleo grátis para os dois</p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <Input className="w-32" placeholder="Comissão R$" value={valores[e.id] || ""} onChange={(ev) => setValores((s) => ({ ...s, [e.id]: ev.target.value }))} />
+                      <Input className="w-28" placeholder={brl(e.comissao_sugerida)} aria-label="Comissão do indicador (em branco usa a sugerida)" value={valores[e.id] || ""} onChange={(ev) => setValores((s) => ({ ...s, [e.id]: ev.target.value }))} />
                       <Button size="sm" disabled={busy === e.id} onClick={() => confirmarVenda(e.id)}>Confirmar venda</Button>
                     </div>
                   </div>
@@ -1188,7 +1201,20 @@ function ReferralTab() {
                 <div key={e.id} className="flex items-center justify-between gap-3 p-4">
                   <div className="min-w-0">
                     <p className="font-medium truncate">{e.car_title || "Venda indicada"}</p>
-                    <p className="text-xs text-muted-foreground">{e.indicador} · {new Date(e.created_at).toLocaleDateString("pt-BR")}</p>
+                    <p className="text-xs text-muted-foreground">{e.indicador} · {new Date(e.created_at).toLocaleDateString("pt-BR")}{e.presente != null ? ` · presente do amigo ${brl(e.presente)}` : ""}</p>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {(["indicador", "amigo"] as const).map((quem) => {
+                        const feito = quem === "indicador" ? e.oleo_indicador_at : e.oleo_amigo_at;
+                        return (
+                          <Button key={quem} size="sm" variant="outline" className="h-8 gap-1.5" disabled={busy === `${e.id}:${quem}`}
+                            title={feito ? "Toque para desfazer" : "Marcar troca de óleo grátis como feita"}
+                            onClick={() => marcarOleo(e.id, quem, !!feito)}>
+                            {feito ? <CheckCircle2 className="w-3.5 h-3.5 text-green-600" /> : <Droplet className="w-3.5 h-3.5" />}
+                            Óleo {quem === "indicador" ? "do indicador" : "do amigo"}{feito ? `: feito ${new Date(feito).toLocaleDateString("pt-BR")}` : ""}
+                          </Button>
+                        );
+                      })}
+                    </div>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
                     <span className="font-semibold">{brl(e.value)}</span>
