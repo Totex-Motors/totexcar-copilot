@@ -253,8 +253,8 @@ export function EtiquetasTab({ dealership }: { dealership?: string }) {
     <div className="space-y-6">
       {/* KPIs */}
       <HeroiCompacto id="heroi-etiquetas" rotulo="Etiquetas" textura="pontos" numero={resumo?.total ?? 0}
-        linha="Vinculada: colada no carro, o cliente ainda não confirmou. Ativa: o cliente confirmou no WhatsApp."
-        numeros={[{ rotulo: "Livres (na gaveta)", valor: resumo?.livres ?? 0 }, { rotulo: "Vinculadas", valor: resumo?.vinculadas ?? 0 }, { rotulo: "Ativas", valor: resumo?.ativas ?? 0 }, { rotulo: "Scans", valor: resumo?.scans ?? 0 }]} />
+        linha={<><strong>{resumo?.scans ?? 0}</strong> leituras do QR</>}
+        numeros={[{ rotulo: "Livres (na gaveta)", valor: resumo?.livres ?? 0 }, { rotulo: "Vinculadas (falta o cliente confirmar)", valor: resumo?.vinculadas ?? 0 }, { rotulo: "Ativas (cliente confirmou)", valor: resumo?.ativas ?? 0 }]} />
 
       <Card className="border-0 shadow-premium-md bg-primary/5">
         <CardContent className="p-4 text-sm flex gap-3">
