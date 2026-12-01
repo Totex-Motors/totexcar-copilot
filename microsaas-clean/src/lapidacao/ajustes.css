@@ -96,3 +96,14 @@
   .lap-painel [role="tablist"] { height: auto; min-height: 52px; }
   .lap-painel :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea) { min-height: 44px; font-size: 16px; }
 }
+
+/* Celular: linhas de lista com ações não passam da tela. As ações descem para baixo do nome, em duas colunas e com 44 px. */
+@media (max-width: 640px) {
+  .lap-painel .divide-y > div.flex:has(> .min-w-0 + div) { flex-direction: column; align-items: stretch; }
+  .lap-painel .divide-y > div.flex > .min-w-0 + div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+  .lap-painel .divide-y > div.flex > .min-w-0 + div > :is(a, button, select) { width: 100%; max-width: none; min-height: 44px; height: auto; justify-content: center; }
+  .lap-painel .divide-y > div.flex > .min-w-0 + div > select { grid-column: 1 / -1; }
+  .lap-painel .divide-y > div.flex > .min-w-0 + div > :not(a, button, select) { justify-self: start; align-self: center; }
+  .lap-painel .divide-y > div.flex > .min-w-0 + div > :is(a, button):last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .lap-painel :is(.flex.gap-1, .flex.gap-2, .flex.items-center):not(.flex-nowrap) { flex-wrap: wrap; }
+}

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bell, Sun, Moon, User, ChevronLeft, Home as HomeIcon, Car, IdCard, Wrench } from "lucide-react";
+import { useMarcaDaLoja } from "./marcaDaLoja";
 
 // Moldura do "app de carro" (Minha Garagem) — barra superior + abas inferiores + tema claro/escuro.
 // Toda tela da versão grátis vive dentro dela, pra ficar tudo consistente (padrão do protótipo).
@@ -20,6 +21,7 @@ export function MgShell({ children, tab = null, title, back }: {
   back?: string;    // rota do voltar (default: history back)
 }) {
   const nav = useNavigate();
+  const marcaLoja = useMarcaDaLoja();
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     try { return (localStorage.getItem("mg_theme") as "light" | "dark") || "light"; } catch { return "light"; }
   });
@@ -34,7 +36,16 @@ export function MgShell({ children, tab = null, title, back }: {
           {title ? (
             <button className="icon-btn" aria-label="Voltar" onClick={() => (back ? nav(back) : nav(-1))}><ChevronLeft size={19} /></button>
           ) : (
-            <img className="brand-logo" src="/totexmotors-logo.png" alt="TotexMotors" />
+            marcaLoja ? (
+              <div className="brand-co" aria-label={`TotexMotors by ${marcaLoja.nome}`}>
+                <img className="brand-logo" src="/totexmotors-logo.png" alt="TotexMotors" />
+                <span className="brand-sep" aria-hidden="true" />
+                <span className="brand-by" aria-hidden="true">by</span>
+                <img className="brand-loja" src={marcaLoja.logo} alt={marcaLoja.nome} />
+              </div>
+            ) : (
+              <img className="brand-logo" src="/totexmotors-logo.png" alt="TotexMotors" />
+            )
           )}
           {title && <div className="bar-title">{title}</div>}
           <div className="bar-actions">

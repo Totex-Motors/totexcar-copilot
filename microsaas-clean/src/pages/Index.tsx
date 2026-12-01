@@ -6,6 +6,7 @@ import {
   Gift, Award, Banknote, FileText, Tag, LifeBuoy, Disc3, Store, FolderLock,
 } from "lucide-react";
 import { MgShell } from "@/components/mg/MgShell";
+import { useMarcaDaLoja } from "@/components/mg/marcaDaLoja";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { useVehicle } from "@/hooks/useAccounts";
 import { useTotalSpent } from "@/hooks/useTransactions";
@@ -28,6 +29,7 @@ export default function Index() {
   const { userData, userId, loading } = useCurrentUser();
   const { vehicle } = useVehicle(userId);
   const { data: totals } = useTotalSpent(userId);
+  const marcaLoja = useMarcaDaLoja();
 
   const [fipe, setFipe] = useState<{ valor?: string; ref?: string; tend?: { nivel: string; resumo: string; quedas_seguidas: number }; loading: boolean }>({ loading: false });
   useEffect(() => {
@@ -92,6 +94,12 @@ export default function Index() {
             <span className="updated">{fipe.valor ? `Tabela FIPE · ${fipe.ref || "atualizado"}` : "Descubra na tabela FIPE"}</span>
             <Link to="/vale" className="hero-cta">Ver detalhe <ChevronRight size={16} strokeWidth={1.75} /></Link>
           </div>
+          {marcaLoja && (
+            <div className="hero-assinatura">
+              <span>Co-pilot oficial</span>
+              <img src={marcaLoja.logo} alt={marcaLoja.nome} />
+            </div>
+          )}
         </section>
 
         {/* AVISO (dado real) */}

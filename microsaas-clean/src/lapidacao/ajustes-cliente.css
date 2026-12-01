@@ -200,3 +200,13 @@
 :root .mg .sbtn.lap-tonal { background: var(--brand-soft); color: var(--brand-deep); border-color: transparent; min-height: 44px; }
 :root .mg[data-theme="dark"] .sbtn.lap-tonal, :root .mg[data-theme="dark"] .sbtn.lap-meio-contorno { color: var(--ink); }
 :root .mg .grade-parcelas-datas { margin-top: 8px; margin-bottom: 0; }
+
+/* Assinatura da loja: "by <loja>" no topo (modelo B) e "Co-pilot oficial" no cartão inicial (modelo D) */
+:root .mg .brand-co { display: flex; align-items: center; gap: 10px; min-width: 0; }
+:root .mg .brand-co .brand-logo { height: 36px; }
+:root .mg .brand-sep { width: 1px; height: 28px; background: var(--line); flex: none; }
+:root .mg .brand-by { font-family: "Geist Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: .04em; color: var(--muted); }
+:root .mg .brand-loja { height: 18px; width: auto; max-width: 96px; object-fit: contain; display: block; }
+:root .mg[data-theme="dark"] .brand-loja { filter: brightness(0) invert(1); opacity: .9; }
+:root .mg .hero-assinatura { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.18); font-family: "Geist Mono", ui-monospace, monospace; font-size: 10.5px; letter-spacing: .04em; color: rgba(255,255,255,.75); }
+:root .mg .hero-assinatura img { height: 15px; width: auto; filter: brightness(0) invert(1); }
