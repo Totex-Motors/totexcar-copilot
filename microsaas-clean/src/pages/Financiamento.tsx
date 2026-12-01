@@ -10,7 +10,7 @@ import { Vazio } from "@/components/cliente/Pecas";
 import { GradeParcelas } from "@/components/cliente/GradeParcelas";
 import {
   useFinancings, useCreateFinancing, useUpdateFinancing, useDeleteFinancing,
-  financingStatus, type Financiamento,
+  financingStatus, addMonths, type Financiamento,
 } from "@/hooks/useFinancing";
 import { decodeBoleto } from "@/utils/boleto";
 
@@ -79,6 +79,7 @@ export default function Financiamento() {
                 pagas={principal.parcelas_pagas}
                 esquerda={sttPrincipal.quitado ? "Pago integralmente" : `Faltam ${sttPrincipal.restantes} parcelas`}
                 direita={sttPrincipal.quitado ? undefined : `próxima ${fmtDate(sttPrincipal.proximaData)}`}
+                dataDe={principal.primeira_parcela ? (i) => fmtDate(addMonths(principal.primeira_parcela, i)) : undefined}
               />
             }
           />

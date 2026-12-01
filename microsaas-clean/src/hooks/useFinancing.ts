@@ -67,7 +67,7 @@ export const useDeleteFinancing = () => {
 };
 
 // Soma N meses a uma data (yyyy-mm-dd), mantendo o dia (ajusta fim de mês).
-function addMonths(dateStr: string, months: number): Date {
+export function addMonths(dateStr: string, months: number): Date {
   const [y, m, d] = dateStr.split("-").map(Number);
   const base = new Date(y, (m - 1) + months, 1);
   const lastDay = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();

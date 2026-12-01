@@ -21,6 +21,9 @@ export default function Analytics() {
   const { data: trend = [], isLoading: loadingTrend } = useMonthlyTrend(userId);
   const { data: cats = [], isLoading: loadingCats } = useCategoryStats(userId);
   const { data: monthly } = useMonthlyStats(userId);
+  // variação do gasto sobre o mês anterior (o cálculo já vinha pronto; 0 quando não há mês anterior)
+  const mudanca = Math.round(Number(monthly?.changes?.expenses || 0));
+  const variacao = mudanca ? `${Math.abs(mudanca)}% ${mudanca > 0 ? "acima" : "abaixo"} do mês passado` : null;
 
   if (loading) return <div className="min-h-screen grid place-items-center bg-[#EEF2F0]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0C6E6A]" /></div>;
   if (userData?.role === "dealer") return <Navigate to="/lojista" replace />;
@@ -44,7 +47,7 @@ export default function Analytics() {
               textura="grade"
               rotulo="Gasto no mês"
               numero={monthly?.expenses == null ? "—" : <Reais valor={monthly.expenses} />}
-              linha={top ? <>Categoria top: <strong>{top.category}</strong>, {top.percentage}% dos gastos</> : undefined}
+              linha={top || variacao ? <>{top ? <>Categoria top: <strong>{top.category}</strong>, {top.percentage}% dos gastos</> : null}{top && variacao ? " · " : null}{variacao}</> : undefined}
             />
 
             {/* gasto por mês: a série dos últimos 6 meses, com o mês atual marcado */}
