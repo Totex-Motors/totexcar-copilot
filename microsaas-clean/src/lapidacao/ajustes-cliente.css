@@ -262,3 +262,8 @@
 :root .mg .ind-oleo-card { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
 :root .mg .ind-oleo-card b { display: block; font-size: 14px; font-weight: 600; }
 :root .mg .ind-oleo-card small { display: block; font-size: 12px; color: var(--muted); }
+:root .mg .ind-troca { display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; padding: 12px; border-radius: 12px; background: var(--gain-soft); color: var(--ink); }
+:root .mg .ind-troca svg { color: var(--gain); flex: none; margin-top: 1px; }
+:root .mg .ind-troca p { margin: 0; font-size: 13px; line-height: 18px; }
+:root .mg .ind-troca b { font-weight: 600; }
+:root .mg .ind-troca .mono { font-weight: 600; letter-spacing: .04em; }

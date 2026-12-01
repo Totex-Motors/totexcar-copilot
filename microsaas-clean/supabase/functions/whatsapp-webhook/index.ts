@@ -4393,13 +4393,14 @@ async function handleCanalOferta(phone: string, text: string, contactName?: stri
     const leadId = (leadRow as any)?.id || null;
     const nome = contactName ? `, ${contactName.split(" ")[0]}` : "";
     // Indique e Ganhe: quem indicou e o presente que escolheu dar (parte do bônus da indicação)
-    let indUser: any = null, presenteInd = 0, bonusInd = 1000;
+    let indUser: any = null, presenteInd = 0, bonusInd = 1000, bonusTrocaInd = 2000;
     if (indCode) {
       try {
-        const { data: u } = await supabase.from("users").select("id, name, dealership, indicacao_presente").ilike("referral_code", indCode).maybeSingle();
+        const { data: u } = await supabase.from("users").select("id, name, dealership, indicacao_presente, referral_code").ilike("referral_code", indCode).maybeSingle();
         indUser = u || null;
-        const { data: cfgInd } = await supabase.from("app_settings").select("referral_bonus_total").eq("id", 1).single();
+        const { data: cfgInd } = await supabase.from("app_settings").select("referral_bonus_total, referral_bonus_troca").eq("id", 1).single();
         bonusInd = Number((cfgInd as any)?.referral_bonus_total) || 1000;
+        bonusTrocaInd = Number((cfgInd as any)?.referral_bonus_troca ?? 2000) || 0;
         presenteInd = Math.min(Math.max(Number(indUser?.indicacao_presente ?? 500) || 0, 0), bonusInd);
       } catch (e) { console.error("referral indicador:", e); }
     }
@@ -4407,8 +4408,12 @@ async function handleCanalOferta(phone: string, text: string, contactName?: stri
     const presenteTxt = presenteInd > 0
       ? `*R$ ${presenteInd.toLocaleString("pt-BR")} de presente* na compra do carro e a *primeira troca de óleo grátis*`
       : `a *primeira troca de óleo grátis*`;
+    const codigoInd = String(indUser?.referral_code || indCode).toUpperCase();
+    const trocaTxt = bonusTrocaInd > 0
+      ? `\n\n🚗 E se tiver carro para dar na troca: *bônus de R$ ${bonusTrocaInd.toLocaleString("pt-BR")} no seu carro da troca*, exclusivo da indicação. Na loja, é só apresentar ${quemIndicou ? `o nome de ${quemIndicou} ou ` : ""}o código *${codigoInd}*.`
+      : "";
     const saudacao = indCode
-      ? `Opa${nome}! 👋 Que bom que veio${quemIndicou ? ` pela indicação de ${quemIndicou}` : " pela indicação de um amigo"}. Pela indicação, você ganha ${presenteTxt}${quemIndicou ? `, presente escolhido por ${quemIndicou}` : ""}. 🎁\n\nJá te mostro os carros — desliza pro lado e toca em *Ver carro* no que curtir. Ou me diz o que procura (ex.: "SUV até 80 mil", "Strada"). 🚗`
+      ? `Opa${nome}! 👋 Que bom que veio${quemIndicou ? ` pela indicação de ${quemIndicou}` : " pela indicação de um amigo"}. Pela indicação, você ganha ${presenteTxt}${quemIndicou ? `, presente escolhido por ${quemIndicou}` : ""}. 🎁${trocaTxt}\n\nJá te mostro os carros — desliza pro lado e toca em *Ver carro* no que curtir. Ou me diz o que procura (ex.: "SUV até 80 mil", "Strada"). 🚗`
       : `Opa${nome}! 👋 Que bom que veio do nosso canal. Já te mostro os carros — desliza pro lado e toca em *Ver carro* no que curtir. Ou me diz o que procura (ex.: "SUV até 80 mil", "Strada"). 🚗`;
     await sendText(phone, saudacao);
     let indTitle: string | null = null;
@@ -4445,7 +4450,7 @@ async function handleCanalOferta(phone: string, text: string, contactName?: stri
           await supabase.from("referral_events").insert({
             owner_id: indUser.id, referral_code: indCode, dealership: indUser.dealership || null,
             car_external_id: carroId, car_title: indTitle, type: "lead", value: 0, status: "logged",
-            presente: presenteInd, bonus_total: bonusInd,
+            presente: presenteInd, bonus_total: bonusInd, bonus_troca: bonusTrocaInd,
           });
         }
       } catch (e) { console.error("referral lead:", e); }

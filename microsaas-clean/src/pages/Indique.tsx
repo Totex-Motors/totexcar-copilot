@@ -54,7 +54,8 @@ export default function Indique() {
     if (p != null && presente == null) setPresente(Math.min(Math.max(Number(p) || 0, 0), bonus));
   }, [feed?.presente, (userData as any)?.indicacao_presente, bonus, presente]);
   const presenteAtual = presente ?? Math.min(500, bonus);
-  const offer = presenteDoAmigo(presenteAtual);
+  const bonusTroca = Number(feed?.bonus_troca ?? 2000) || 0;
+  const offer = presenteDoAmigo(presenteAtual, bonusTroca);
   const escolherPresente = (v: number) => {
     if (!userId || v === presenteAtual) return;
     const antes = presenteAtual;
@@ -83,7 +84,7 @@ export default function Indique() {
   const shareStore = () => {
     const link = storeReferralLink(feed?.dealership?.url, code);
     if (!link) { toast({ title: "Loja indisponível no marketplace", variant: "destructive" }); return; }
-    shareToFriend(link, `Conheça os carros da ${storeName}! Pela minha indicação você ganha ${offer}. Veja o estoque:`);
+    shareToFriend(link, `Conheça os carros da ${storeName}! Pela minha indicação você ganha ${offer}.${code ? ` Na loja, fale meu código ${code}.` : ""} Veja o estoque:`);
   };
 
   if (loading) return <div className="min-h-screen grid place-items-center bg-[#EEF2F0]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0C6E6A]" /></div>;
@@ -147,6 +148,12 @@ export default function Indique() {
             </div>
             <div className="ind-legenda"><span><i className="voce" />Você <b>{brl0(bonus - presenteAtual)}</b></span><span><i className="amigo" />Amigo <b>{brl0(presenteAtual)}</b></span></div>
           </div>
+          {bonusTroca > 0 && (
+            <div className="ind-troca">
+              <Car size={20} strokeWidth={1.75} />
+              <p><b>E o amigo ainda ganha {brl0(bonusTroca)} de bônus no carro da troca.</b> Exclusivo da indicação: na loja, ele apresenta o seu nome ou o código <span className="mono">{code || "—"}</span>.</p>
+            </div>
+          )}
           <p className="ind-oleo"><Droplet size={16} strokeWidth={1.75} /> Venda confirmada: a primeira troca de óleo é grátis para você e para o amigo.</p>
           <details className="ind-regras">
             <summary>Regras da indicação <ChevronDown size={16} strokeWidth={1.75} /></summary>
@@ -155,6 +162,7 @@ export default function Indique() {
               <li>O amigo precisa chegar pelo seu link ou com o seu código.</li>
               <li>A divisão que estiver escolhida quando o amigo chega vale para aquela indicação.</li>
               <li>O presente do amigo é abatido no fechamento da compra.</li>
+              {bonusTroca > 0 && <li>O bônus de {brl0(bonusTroca)} no carro da troca vale quando o amigo dá um carro na troca e apresenta na loja o seu nome ou o seu código.</li>}
               <li>A sua parte cai no seu PIX depois que a loja confirma a venda.</li>
               <li>A troca de óleo grátis vale uma vez por venda indicada, para você e para o amigo, na loja.</li>
             </ul>
@@ -251,7 +259,7 @@ function RefCarCard({ car, code, storeName, offer, onCopy }: { car: MarketplaceC
   const mkLink = carReferralLink(car.url, code);
   const coLink = copilotShareLink(car.id, code);
   const preco = car.price != null ? brl(Number(car.price)) : "Consulte";
-  const post = `Olha esse ${car.title} (${preco}) na ${storeName}! Pela minha indicação você ganha ${offer}. Chama aqui que já te mostro tudo:`;
+  const post = `Olha esse ${car.title} (${preco}) na ${storeName}! Pela minha indicação você ganha ${offer}.${code ? ` Na loja, fale meu código ${code}.` : ""} Chama aqui que já te mostro tudo:`;
   return (
     <div className="card" style={{ overflow: "hidden", display: "flex" }}>
       <a href={mkLink} target="_blank" rel="noreferrer" style={{ width: 120, background: "var(--card-2)", flex: "none", display: "block" }}>
