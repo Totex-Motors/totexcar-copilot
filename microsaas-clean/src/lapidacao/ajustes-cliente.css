@@ -3,7 +3,7 @@
    O estilo base do app mora em src/components/mg/MgShell.tsx; aqui ficam só as trocas da lapidação. */
 
 /* letra da direção; o cinza mais claro escurece para passar 4,5:1 sobre o fundo */
-:root .mg { font-family: var(--fonte); --faint: #62726C; }
+:root .mg { font-family: var(--fonte); --faint: #5C6C66; --shadow: var(--lap-sombra-cartao); }
 :root .mg[data-theme="dark"] { --faint: #8C9D97; }
 
 /* rótulos: caixa de frase (sem maiúsculas espaçadas); o rótulo pequeno em letra de máquina */
@@ -49,6 +49,132 @@
    as superfícies com acabamento e os controles na marca */
 :root .mg .bar-title { font-size: 32px; line-height: 40px; }
 :root .mg .card { border: 1px solid var(--lap-borda-fina); box-shadow: var(--lap-sombra-cartao); border-radius: 16px; }
-:root .mg .btn-primary { border-radius: 8px; background-image: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 1px 2px color-mix(in oklch, var(--lap-botao) 40%, transparent); }
+:root .mg .btn-primary { border-radius: 8px; background-image: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 1px 2px oklch(0 0 0 / .16); font-size: 16px; }
 :root .mg .field { border-radius: 8px; box-shadow: var(--lap-sombra-campo); }
 :root .mg :is(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--cor-foco); outline-offset: 2px; }
+
+/* ===== PEÇAS DE OFÍCIO NAS TELAS INTERNAS (bloco principal com o número da tela, peça de dado, vazio) ===== */
+
+/* bloco principal das telas internas: mesmo canto e mesma sombra do bloco da tela inicial; o texto alinha com o
+   conteúdo dos cartões (16 px de respiro) e o número fica em tamanho de vitrine */
+:root .mg .lap-heroi { --lap-raio-heroi: 20px; --lap-foco: 82% 18%; box-shadow: inset 0 1px 0 oklch(1 0 0 / .26), inset 0 0 0 1px oklch(1 0 0 / .08), 0 24px 48px -28px var(--lap-h-sombra-cor), 0 1px 2px oklch(0 0 0 / .2); }
+:root .mg .lap-heroi-texto { padding: 16px 16px 12px; }
+:root .mg .lap-heroi-faixa { padding: 4px 16px 16px; }
+:root .mg .lap-heroi .lap-numero-gigante { font-size: 48px; line-height: 48px; margin-top: 8px; }
+:root .mg .lap-heroi-rotulo { margin: 0; }
+:root .mg .lap-heroi-linha { font-size: 14px; line-height: 20px; margin-top: 8px; }
+:root .mg .lap-heroi-numeros { margin-top: 12px; padding-top: 12px; }
+:root .mg .lap-heroi-numeros dd { margin: 0; }
+
+/* cartão neutro de um dado: título, contexto em letra de máquina e a peça desenhada */
+:root .mg .cartao-dado-titulo { font-size: 14px; line-height: 20px; font-weight: 600; margin: 0 0 16px; color: var(--ink); }
+:root .mg .cartao-dado-titulo:has(+ .cartao-dado-contexto) { margin-bottom: 0; }
+:root .mg .cartao-dado-contexto { font: 400 12px/16px var(--fonte-mono); color: var(--faint); margin: 0 0 16px; }
+
+/* colunas por categoria no celular: o nome numa linha e, embaixo, a barra com o valor (o nome inteiro cabe) */
+:root .mg .lap-coluna { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
+:root .mg .lap-coluna-nome { grid-column: 1; grid-row: 1; color: var(--ink); }
+:root .mg .lap-coluna-trilho { grid-column: 1; grid-row: 2; }
+:root .mg .lap-colunas { gap: 12px; }
+
+/* estado vazio dentro de um cartão */
+:root .mg .lap-vazio { padding: 32px 24px; }
+:root .mg .lap-vazio-titulo { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--ink); margin: 0; }
+:root .mg .lap-vazio-texto { font-size: 13px; line-height: 20px; color: var(--muted); margin: 0; }
+:root .mg .lap-vazio-acoes .sbtn { min-height: 44px; padding: 8px 16px; }
+:root .mg .lap-vazio-acoes .sbtn::after { content: none; }
+
+/* ===== ÍCONES: uma medida por lugar e o mesmo traço =====
+   16 px em botão, campo, rótulo e fim de linha; 20 px no destaque do cartão, na barra e nas abas; traço 1,75 */
+:root .mg svg.lucide { stroke-width: 1.75; }
+:root .mg :is(.offer-ico, .alert-ico, .tile-ico, .veh-ico, .av, .icon-btn, .tab, .ci, .si) > svg.lucide { width: 20px; height: 20px; }
+:root .mg :is(.sbtn, .btn-primary, .swap, .hero-cta, .trend, .go, .car-cam, .car-add, .lbl, .eyebrow, .kpi .l) > svg.lucide,
+:root .mg :is(.list-row, .offer, .alert-card) > svg.lucide { width: 16px; height: 16px; }
+
+/* ===== ESPAÇOS, CANTOS E PESOS NA ESCALA =====
+   espaços de 4 em 4 (4, 8, 12, 16, 20); cantos 6 (selo), 8 (botão, campo), 12 (peça do ícone), 16 (cartão), 20 (bloco principal);
+   pesos 300 (vitrine), 400, 500 e 600 */
+:root .mg .bar { gap: 12px; }
+:root .mg .bar-actions { gap: 8px; }
+:root .mg .icon-btn { width: 44px; height: 44px; }
+:root .mg .hero { padding: 16px; }
+:root .mg .hero .val { margin: 8px 0; }
+:root .mg .trend { gap: 4px; padding: 4px 8px; font-size: 12px; font-weight: 500; }
+:root .mg .hero-cta { padding: 8px 12px; gap: 4px; border-radius: 8px; font-weight: 600; }
+:root .mg .updated { font-size: 12px; }
+:root .mg .pad { padding: 16px; }
+:root .mg .alert-card { gap: 12px; padding: 12px 16px; }
+:root .mg .chip-pay { padding: 8px 12px; border-radius: 8px; font-weight: 600; font-size: 12px; }
+:root .mg .veh-ico { width: 44px; height: 44px; border-radius: 12px; }
+:root .mg .plate { padding: 0 4px; margin-bottom: 4px; font-size: 12px; font-weight: 500; }
+:root .mg .swap { gap: 4px; font-weight: 600; }
+:root .mg .status-row { gap: 8px; margin-top: 12px; }
+:root .mg .status { padding: 8px 12px; gap: 8px; }
+:root .mg .sd { width: 8px; height: 8px; }
+:root .mg .grid { gap: 12px; }
+:root .mg .tile { padding: 16px; gap: 8px; }
+:root .mg .copilot { padding: 16px; gap: 12px; border-radius: 16px; }
+:root .mg .copilot .av { width: 44px; height: 44px; border-radius: 12px; }
+:root .mg .offer { padding: 12px 16px; }
+:root .mg .offer-ico { border-radius: 12px; }
+:root .mg .offer .cta { padding: 8px 12px; border-radius: 8px; font-weight: 600; }
+:root .mg .list-row { padding: 12px 16px; }
+:root .mg .sec-title { margin: 8px 0 0; }
+:root .mg .foot-note { padding: 8px 20px 0; font-size: 12px; }
+:root .mg .kpi { gap: 8px; }
+:root .mg .sbtn { gap: 8px; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+:root .mg .field { padding: 0 16px; }
+:root .mg .lbl { margin: 0 0 4px; }
+:root .mg .car-meta { margin-top: 4px; font-size: 12px; }
+:root .mg .car-add { padding: 8px 12px; border-radius: 8px; gap: 8px; font-weight: 600; }
+:root .mg :is(.alert-card .s, .tile .meta, .offer .s, .list-row .s, .status .big) { margin-top: 0; }
+:root .mg .alert-card .s, :root .mg .copilot .s { font-size: 12px; }
+:root .mg :is(.alert-card .t, .veh-model, .status .big, .tile .name, .copilot .t, .list-row .t, .sec-title, .btn-primary, .cat .cl, .prov-name, .kpi .box .v) { font-weight: 600; }
+:root .mg .alert-card .t { font-size: 14px; }
+:root .mg .lap-heroi-numeros > div:first-child { padding-left: 0; }
+
+/* lista no tempo dentro do bloco principal: a faixa dos pontos com altura de peça (o desenho não fica espremido) */
+:root .mg .lap-tempo-pontos { min-height: 40px; }
+:root .mg .lap-tempo-topo { margin-bottom: 4px; }
+
+/* "apagar" da linha do extrato: texto pequeno com área de toque de 44 px */
+:root .mg .apagar-linha { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -4px 0 -16px; padding: 12px 0 16px 16px; background: none; border: 0; color: var(--faint); font: inherit; font-size: 12px; cursor: pointer; }
+
+/* trilho de km (Manutenção): o hodômetro como eixo, a próxima troca de cada item e o "agora" */
+:root .mg .trilho-km { position: relative; padding: 0 4px; }
+:root .mg .trilho-km .lap-tempo-topo { margin: 0 -4px 4px; }
+:root .mg .trilho-km-linha { position: relative; height: max(44px, calc(var(--lap-pilha, 1) * 10px + 24px)); border-bottom: 1px solid oklch(1 0 0 / .3); }
+:root .mg .trilho-km-agora { position: absolute; top: 0; bottom: 0; width: 1px; background: oklch(1 0 0 / .7); }
+:root .mg .trilho-km-agora > span { position: absolute; top: 0; left: 4px; font: 400 12px/16px var(--fonte-mono); color: var(--lap-h-texto); white-space: nowrap; }
+:root .mg .trilho-km-agora--fim > span { left: auto; right: 4px; }
+:root .mg .trilho-km-eixo { display: flex; justify-content: space-between; margin: 0 -4px; padding-top: 4px; min-height: 20px; font: 400 12px/16px var(--fonte-mono); color: var(--lap-h-texto-2); }
+
+/* botões de linha no celular: 32 px à vista e 44 px de área de toque; o botão só de ícone é quadrado */
+:root .mg .sbtn { position: relative; min-height: 32px; }
+:root .mg .sbtn::after { content: ""; position: absolute; inset: -6px 0; }
+:root .mg .sbtn.so-icone { min-width: 32px; padding: 0; justify-content: center; }
+:root .mg .sbtn.so-icone::after { inset: -6px; }
+
+/* grade de parcelas (Financiamento): uma casa por parcela; paga = cheia, próxima = contorno, a pagar = apagada */
+:root .mg .grade-parcelas .lap-tempo-topo { margin-bottom: 8px; }
+:root .mg .grade-parcelas-casas { display: grid; grid-template-columns: repeat(var(--colunas, 12), minmax(0, 1fr)); gap: 4px; }
+:root .mg .grade-parcelas-casas > span { height: 16px; border-radius: 4px; background: oklch(1 0 0 / .16); }
+:root .mg .grade-parcelas-casas > .paga { background: var(--lap-branco); box-shadow: 0 0 8px oklch(1 0 0 / .3); }
+:root .mg .grade-parcelas-casas > .proxima, :root .mg .grade-parcelas-chave { background: transparent; box-shadow: inset 0 0 0 2px var(--lap-branco); }
+:root .mg .grade-parcelas-chave { width: 12px; height: 8px; border-radius: 2px; }
+
+/* trilho dos níveis do Selo: o score na escala de 0 a 850, com cada nível no lugar dele */
+:root .mg .selo-trilho { margin-bottom: 12px; }
+:root .mg .selo-trilho-barra { height: 8px; border-radius: 999px; background: oklch(1 0 0 / .18); overflow: hidden; }
+:root .mg .selo-trilho-barra > span { display: block; height: 100%; border-radius: 999px; background: var(--lap-branco); }
+:root .mg .selo-trilho-niveis { position: relative; height: 16px; margin-top: 4px; font: 400 12px/16px var(--fonte-mono); color: var(--lap-h-texto-2); }
+:root .mg .selo-trilho-niveis > span { position: absolute; top: 0; translate: -100% 0; white-space: nowrap; }
+:root .mg .selo-trilho-niveis > .fim { right: 0; translate: 0 0; }
+
+/* selos de situação no tema claro: a letra escurece para passar 4,5:1 sobre o fundo suave */
+:root .mg[data-theme="light"] .tag.ok { color: color-mix(in oklch, var(--good) 72%, black); }
+:root .mg[data-theme="light"] .tag.due { color: color-mix(in oklch, var(--warn) 72%, black); }
+/* negrito do texto corrido no peso da escala; letras miúdas na escala (12, 14) */
+:root .mg :is(b, strong) { font-weight: 600; }
+:root .mg .tab { font-size: 12px; font-weight: 500; }
+:root .mg .car-stage.empty b { font-size: 14px; }

@@ -113,7 +113,7 @@ export default function Multas() {
               <>
                 <div style={{ height: 34 }} />
                 <div className="lock">
-                  <div className="lt" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}><Lock size={14} /> Veja os débitos do seu carro</div>
+                  <div className="lt" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}><Lock size={16} /> Veja os débitos do seu carro</div>
                   <div className="ls">IPVA, licenciamento e multas estaduais e federais, direto do Detran.</div>
                   <button onClick={consultarDebitos} disabled={busy}>{busy ? "Consultando…" : `Desbloquear por R$ ${PRECO_DEBITOS.toFixed(2).replace(".", ",")}`}</button>
                 </div>
@@ -124,12 +124,12 @@ export default function Multas() {
 
         {/* CTA WhatsApp */}
         <a className="copilot" href={WA_LINK} target="_blank" rel="noreferrer">
-          <span className="av"><MessageCircle size={22} /></span>
+          <span className="av"><MessageCircle size={20} /></span>
           <div>
             <div className="t">Recebeu uma multa?</div>
             <div className="s">Mande a foto do auto de infração no WhatsApp e receba a análise e o recurso pronto.</div>
           </div>
-          <span className="go"><ChevronRight size={18} /></span>
+          <span className="go"><ChevronRight size={16} /></span>
         </a>
 
         <PedagiosFreeFlow userId={userId} />
@@ -146,7 +146,7 @@ export default function Multas() {
         {res?.ok && (
           <section className="card pad">
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-              <span className="badge-p" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><CheckCircle2 size={12} /> Débitos atualizados</span>
+              <span className="badge-p" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><CheckCircle2 size={16} /> Débitos atualizados</span>
               {res.cached && <span className="tag mut">recente</span>}
             </div>
             {est?.restricoesImpedimentos?.situacaoVeiculo && (
@@ -188,7 +188,7 @@ export default function Multas() {
         )}
         {placa && (
           <button className="btn-primary" onClick={consultarDebitos} disabled={busy}>
-            {busy ? <Loader2 size={17} className="animate-spin" /> : <Search size={17} />}
+            {busy ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />}
             {busy ? "Consultando…" : res?.ok ? "Consultar de novo" : `Consultar débitos · R$ ${PRECO_DEBITOS.toFixed(2).replace(".", ",")}`}
           </button>
         )}
@@ -201,7 +201,7 @@ export default function Multas() {
               {consultasDeb.map((l: any) => (
                 <button key={l.id} className="list-row" style={{ width: "100%", background: "none", border: "none", textAlign: "left", cursor: "pointer" }}
                   onClick={async () => { const r = await fetchConsultaById(l.id); if (r) { setRes(r); window.scrollTo({ top: 0, behavior: "smooth" }); } }}>
-                  <span className="offer-ico"><Search size={18} /></span>
+                  <span className="offer-ico"><Search size={20} /></span>
                   <div style={{ flex: 1 }}><div className="t">{l.placa}</div><div className="s">{new Date(l.created_at).toLocaleDateString("pt-BR")}</div></div>
                   <span className="tag ok" style={{ alignSelf: "center" }}>Rever</span>
                 </button>
@@ -238,15 +238,15 @@ export default function Multas() {
                   {ch && <span className={`tag ${ch.cls}`}>{ch.label}</span>}
                   {m.prazo_recurso && (
                     <span className={`tag ${urgente ? "due" : "mut"}`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                      <CalendarClock size={12} /> {dias != null && dias >= 0 ? `${dias}d p/ recorrer` : `prazo ${fmtData(m.prazo_recurso)}`}
+                      <CalendarClock size={16} /> {dias != null && dias >= 0 ? `${dias}d p/ recorrer` : `prazo ${fmtData(m.prazo_recurso)}`}
                     </span>
                   )}
                 </div>
 
                 {(m.recurso_texto || m.status === "recurso_gerado") && (
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
-                    {m.recurso_texto && <button className="sbtn brand" onClick={() => setAberta(m)}><FileText size={14} /> Ver recurso</button>}
-                    {m.status === "recurso_gerado" && <button className="sbtn" onClick={() => updateStatus.mutate({ id: m.id, status: "protocolada" })}><CheckCircle2 size={14} /> Já protocolei</button>}
+                    {m.recurso_texto && <button className="sbtn brand" onClick={() => setAberta(m)}><FileText size={16} /> Ver recurso</button>}
+                    {m.status === "recurso_gerado" && <button className="sbtn" onClick={() => updateStatus.mutate({ id: m.id, status: "protocolada" })}><CheckCircle2 size={16} /> Já protocolei</button>}
                   </div>
                 )}
               </section>
@@ -262,14 +262,14 @@ export default function Multas() {
         <div className="overlay" onClick={() => setAberta(null)}>
           <div className="sheet2" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-              <div style={{ fontWeight: 800, fontSize: 16, display: "flex", alignItems: "center", gap: 8 }}><FileText size={18} style={{ color: "var(--brand)" }} /> Recurso</div>
-              <button className="icon-btn" onClick={() => setAberta(null)}><X size={18} /></button>
+              <div style={{ fontWeight: 800, fontSize: 16, display: "flex", alignItems: "center", gap: 8 }}><FileText size={20} style={{ color: "var(--brand)" }} /> Recurso</div>
+              <button className="icon-btn" onClick={() => setAberta(null)}><X size={20} /></button>
             </div>
             <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 10 }}>Revise, copie e protocole no órgão autuador (site, JARI ou presencial) dentro do prazo.</div>
             <div className="card pad" style={{ background: "var(--card-2)" }}><pre>{aberta.recurso_texto}</pre></div>
             <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-              <button className="sbtn brand" style={{ flex: 1, justifyContent: "center" }} onClick={() => aberta.recurso_texto && copiar(aberta.recurso_texto)}><Copy size={14} /> Copiar</button>
-              <button className="sbtn" style={{ flex: 1, justifyContent: "center" }} onClick={() => baixar(aberta)}><Download size={14} /> Baixar</button>
+              <button className="sbtn brand" style={{ flex: 1, justifyContent: "center" }} onClick={() => aberta.recurso_texto && copiar(aberta.recurso_texto)}><Copy size={16} /> Copiar</button>
+              <button className="sbtn" style={{ flex: 1, justifyContent: "center" }} onClick={() => baixar(aberta)}><Download size={16} /> Baixar</button>
             </div>
           </div>
         </div>

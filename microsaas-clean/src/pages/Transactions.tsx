@@ -3,6 +3,9 @@ import { Navigate, Link } from "react-router-dom";
 import { Search, Trash2, MessageCircle, ChevronRight, Receipt, LineChart, ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { MgShell } from "@/components/mg/MgShell";
 import { useCurrentUser } from "@/hooks/useAuth";
+import { HeroiCliente, Reais } from "@/components/cliente/HeroiCliente";
+import { PecaMontada, Vazio } from "@/components/cliente/Pecas";
+import { lapLinhaDoTempo } from "@/lapidacao/pecas";
 import { useTransactions, useDeleteTransaction, useMonthlyStats, type Transaction } from "@/hooks/useTransactions";
 
 const WA = "5511963786699";
@@ -27,19 +30,35 @@ export default function Transactions() {
     if (window.confirm(`Apagar "${t.description || "este gasto"}"?`)) del.mutate(t.id);
   };
 
+  // os lançamentos mais recentes do extrato, cada um na data dele (a lista já vem do mais novo para o mais antigo)
+  const recentes = (transactions || []).slice(0, 24).filter((t: any) => t.transaction_date);
+  const temGastos = (transactions?.length ?? 0) > 0;
+
   return (
     <MgShell title="Gastos do carro" back="/">
       <div className="stack">
-        <Link to="/gastos-voz" className="card list-row"><span className="offer-ico"><Receipt size={22} /></span><div><div className="t">Registrar gasto por voz</div><div className="s">Fale o total pago e o km, confira e confirme.</div></div><ChevronRight size={20} /></Link>
-        {/* resumo do mês */}
-        <div className="kpi">
-          <div className="box"><div className="l">Gasto no mês</div><div className="v mono" style={{ color: "var(--gain)" }}>{brl(monthly?.expenses)}</div></div>
-          <div className="box"><div className="l">Lançamentos</div><div className="v mono">{transactions?.length ?? 0}</div></div>
-        </div>
+        {/* bloco principal: o gasto do mês e os lançamentos recentes no tempo */}
+        {temGastos && (
+          <HeroiCliente
+            id="heroi-gastos"
+            rotulo="Gasto no mês"
+            numero={monthly?.expenses == null ? "—" : <Reais valor={monthly.expenses} />}
+            linha={<><strong>{transactions?.length ?? 0}</strong> {transactions?.length === 1 ? "lançamento" : "lançamentos"} no extrato</>}
+            faixa={recentes.length > 0 ? (
+              <PecaMontada
+                desenhar={lapLinhaDoTempo}
+                dados={{ itens: recentes.map((t: any) => ({ nome: t.description || "Sem descrição", data: String(t.transaction_date).split("T")[0] })), rotulo: "Data do lançamento" }}
+                chave={recentes.map((t: any) => `${t.id}:${t.transaction_date}`).join("|")}
+              />
+            ) : undefined}
+          />
+        )}
+
+        <Link to="/gastos-voz" className="card list-row"><span className="offer-ico"><Receipt size={20} strokeWidth={1.75} /></span><div style={{ flex: 1 }}><div className="t">Registrar gasto por voz</div><div className="s">Fale o total pago e o km, confira e confirme.</div></div><ChevronRight size={16} strokeWidth={1.75} style={{ color: "var(--faint)" }} /></Link>
 
         {/* busca */}
         <div style={{ position: "relative" }}>
-          <Search size={17} style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: "var(--faint)" }} />
+          <Search size={16} strokeWidth={1.75} style={{ position: "absolute", left: 16, top: "50%", transform: "translateY(-50%)", color: "var(--faint)" }} />
           <input className="field" style={{ paddingLeft: 40 }} placeholder="Buscar gasto..." value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
 
@@ -47,10 +66,8 @@ export default function Transactions() {
         {isLoading ? (
           <div className="card pad" style={{ textAlign: "center", color: "var(--muted)" }}>Carregando...</div>
         ) : list.length === 0 ? (
-          <div className="card pad" style={{ textAlign: "center" }}>
-            <Receipt size={34} style={{ opacity: .4, margin: "6px auto", color: "var(--brand)" }} />
-            <div style={{ fontWeight: 700 }}>{q ? "Nada encontrado" : "Nenhum gasto ainda"}</div>
-            <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 6 }}>Mande a foto do cupom e o km no WhatsApp para o gasto ser lançado.</p>
+          <div className="card">
+            <Vazio icone={q ? Search : Receipt} marca={!temGastos} titulo={q ? "Nada encontrado" : "Nenhum gasto ainda"} texto="Mande a foto do cupom e o km no WhatsApp para o gasto ser lançado." />
           </div>
         ) : (
           <section className="card">
@@ -60,19 +77,19 @@ export default function Transactions() {
               return (
                 <div key={t.id} className="list-row">
                   <span className="offer-ico" style={{ background: inc ? "var(--good-soft)" : "var(--gain-soft)", color: inc ? "var(--good)" : "var(--warn)" }}>
-                    {inc ? <ArrowUpRight size={18} /> : <ArrowDownLeft size={18} />}
+                    {inc ? <ArrowUpRight size={20} strokeWidth={1.75} /> : <ArrowDownLeft size={20} strokeWidth={1.75} />}
                   </span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="t" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.description || "Sem descrição"}</div>
-                    <div className="s" style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                    <div className="s" style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       {t.categories?.name && <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: 999, background: cor, flex: "none" }} /> {t.categories.name}</span>}
                       <span>· {fmtDate(t.transaction_date)}</span>
                     </div>
                   </div>
                   <div style={{ textAlign: "right", flex: "none" }}>
-                    <div className="mono" style={{ fontWeight: 800, fontSize: 14.5, color: inc ? "var(--good)" : "var(--ink)" }}>{inc ? "+" : "-"}{brl(t.amount)}</div>
-                    <button onClick={() => handleDelete(t)} aria-label="Apagar" style={{ background: "none", border: "none", color: "var(--faint)", cursor: "pointer", padding: "4px 0 0", display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11 }}>
-                      <Trash2 size={13} /> apagar
+                    <div className="mono" style={{ fontWeight: 600, fontSize: 14, color: inc ? "var(--good)" : "var(--ink)" }}>{inc ? "+" : "-"}{brl(t.amount)}</div>
+                    <button className="apagar-linha" onClick={() => handleDelete(t)} aria-label="Apagar">
+                      <Trash2 size={16} strokeWidth={1.75} /> apagar
                     </button>
                   </div>
                 </div>
@@ -82,19 +99,19 @@ export default function Transactions() {
         )}
 
         <Link to="/analytics" className="card list-row">
-          <span className="offer-ico"><LineChart size={19} /></span>
+          <span className="offer-ico"><LineChart size={20} strokeWidth={1.75} /></span>
           <div style={{ flex: 1 }}><div className="t">Ver análises</div><div className="s">Pra onde vai o dinheiro, por mês</div></div>
-          <ChevronRight size={20} style={{ color: "var(--faint)" }} />
+          <ChevronRight size={16} strokeWidth={1.75} style={{ color: "var(--faint)" }} />
         </Link>
 
         {/* co-pilot */}
         <a className="copilot" href={`https://wa.me/${WA}?text=${encodeURIComponent("Quero registrar um gasto do carro 🧾")}`} target="_blank" rel="noreferrer">
-          <span className="av"><MessageCircle size={22} /></span>
+          <span className="av"><MessageCircle size={20} strokeWidth={1.75} /></span>
           <div>
             <div className="t">Registrar gasto no WhatsApp</div>
             <div className="s">Mande a foto do cupom e o km. O gasto é lançado e categorizado na hora.</div>
           </div>
-          <span className="go"><ChevronRight size={18} /></span>
+          <span className="go"><ChevronRight size={16} strokeWidth={1.75} /></span>
         </a>
 
         <p className="foot-note">Combustível, peças, revisão, seguro, IPVA e multas em um só lugar.</p>

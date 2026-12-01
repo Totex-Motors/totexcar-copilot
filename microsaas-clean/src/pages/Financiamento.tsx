@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
-import { Banknote, Plus, Trash2, CheckCircle2, ScanLine, CalendarClock } from "lucide-react";
+import { Banknote, Plus, Trash2, CheckCircle2, ScanLine, ChevronRight } from "lucide-react";
 import { MgShell } from "@/components/mg/MgShell";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { useVehicle } from "@/hooks/useAccounts";
 import { toast } from "@/hooks/use-toast";
+import { HeroiCliente, Reais } from "@/components/cliente/HeroiCliente";
+import { Vazio } from "@/components/cliente/Pecas";
+import { GradeParcelas } from "@/components/cliente/GradeParcelas";
 import {
   useFinancings, useCreateFinancing, useUpdateFinancing, useDeleteFinancing,
   financingStatus, type Financiamento,
@@ -53,6 +56,8 @@ export default function Financiamento() {
   if (userData?.role === "dealer") return <Navigate to="/lojista" replace />;
 
   const list = financings || [];
+  const principal = list[0];
+  const sttPrincipal = principal ? financingStatus(principal) : null;
   const inp = (k: keyof typeof form, ph: string, type = "text") => (
     <input className="field" type={type} inputMode={type === "number" ? "decimal" : undefined} value={form[k]} onChange={(e) => setForm((p) => ({ ...p, [k]: e.target.value }))} placeholder={ph} />
   );
@@ -60,56 +65,82 @@ export default function Financiamento() {
   return (
     <MgShell title="Financiamento" back="/">
       <div className="stack">
-        <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 2px", lineHeight: 1.4 }}>Cadastre o financiamento do carro e acompanhe as parcelas. Em breve, alertas no WhatsApp antes de cada vencimento.</p>
+        {/* bloco principal: o saldo devedor do financiamento e as parcelas, uma a uma */}
+        {principal && sttPrincipal && (
+          <HeroiCliente
+            id="heroi-financiamento"
+            textura="aneis"
+            rotulo="Saldo devedor"
+            numero={<Reais valor={sttPrincipal.saldoDevedor} />}
+            linha={<><strong>{principal.banco || "Financiamento"}</strong> · {principal.parcelas_pagas}/{principal.num_parcelas} · {brl(principal.valor_parcela)}/mês</>}
+            faixa={
+              <GradeParcelas
+                total={principal.num_parcelas}
+                pagas={principal.parcelas_pagas}
+                esquerda={sttPrincipal.quitado ? "Pago integralmente" : `Faltam ${sttPrincipal.restantes} parcelas`}
+                direita={sttPrincipal.quitado ? undefined : `próxima ${fmtDate(sttPrincipal.proximaData)}`}
+              />
+            }
+          />
+        )}
+
+        <p style={{ fontSize: 12, color: "var(--muted)", margin: 0, lineHeight: "16px" }}>Cadastre o financiamento do carro e acompanhe as parcelas. Em breve, alertas no WhatsApp antes de cada vencimento.</p>
 
         {/* lista */}
         {list.length ? (
           <section className="card" style={{ padding: 4 }}>
-            {list.map((f) => {
+            {list.map((f, i) => {
               const stt = financingStatus(f);
               const pct = Math.max(2, Math.min(100, (f.parcelas_pagas / f.num_parcelas) * 100));
               const venceProx = stt.dias != null && stt.dias <= 5 && stt.dias >= 0;
               const atrasada = stt.dias != null && stt.dias < 0;
               const cor = stt.quitado ? "var(--good)" : atrasada ? "var(--alert)" : venceProx ? "var(--warn)" : "var(--brand)";
+              const noBloco = i === 0;   // os números do primeiro já estão no bloco principal: aqui ficam o nome, a situação e as ações
               return (
-                <div key={f.id} style={{ padding: "13px 12px", borderTop: "1px solid var(--line)" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+                <div key={f.id} style={{ padding: 12, borderTop: i ? "1px solid var(--line)" : "none" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: noBloco ? "center" : "flex-start", gap: 12 }}>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
+                      <div style={{ fontWeight: 600, fontSize: 14, lineHeight: "20px", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                         {f.banco || "Financiamento"}
-                        {stt.quitado ? <span className="tag ok">Quitado</span> : atrasada ? <span className="tag" style={{ background: "var(--alert-soft)", color: "var(--alert)" }}>Atrasada</span> : venceProx ? <span className="tag due">Vence em {stt.dias}d</span> : null}
+                        {stt.quitado ? <span className="tag mut">Quitado</span> : atrasada ? <span className="tag" style={{ background: "var(--alert-soft)", color: "var(--alert)" }}>Atrasada</span> : venceProx ? <span className="tag due">Vence em {stt.dias}d</span> : null}
                       </div>
-                      <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 3 }}>
-                        {f.parcelas_pagas}/{f.num_parcelas} · {brl(f.valor_parcela)}/mês{!stt.quitado && <> · próxima <b style={{ color: "var(--ink)" }}><CalendarClock size={11} style={{ display: "inline", verticalAlign: -1 }} /> {fmtDate(stt.proximaData)}</b></>}
-                      </div>
+                      {!noBloco && (
+                        <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 4 }}>
+                          {f.parcelas_pagas}/{f.num_parcelas} · {brl(f.valor_parcela)}/mês{!stt.quitado && <> · próxima <b style={{ color: "var(--ink)", fontWeight: 600 }}>{fmtDate(stt.proximaData)}</b></>}
+                        </div>
+                      )}
                     </div>
-                    <div style={{ display: "flex", gap: 6, flex: "none" }}>
-                      {!stt.quitado && <button className="sbtn" onClick={() => pagarParcela(f)} disabled={update.isPending}><CheckCircle2 size={14} /> Paguei</button>}
-                      <button className="sbtn" style={{ color: "var(--alert)", padding: "8px 9px" }} onClick={() => del.mutate(f.id)} aria-label="Excluir"><Trash2 size={14} /></button>
+                    <div style={{ display: "flex", gap: 8, flex: "none" }}>
+                      {!stt.quitado && <button className="sbtn" onClick={() => pagarParcela(f)} disabled={update.isPending}><CheckCircle2 size={16} strokeWidth={1.75} /> Paguei</button>}
+                      <button className="sbtn so-icone" style={{ color: "var(--alert)" }} onClick={() => del.mutate(f.id)} aria-label="Excluir"><Trash2 size={16} strokeWidth={1.75} /></button>
                     </div>
                   </div>
-                  <div style={{ height: 7, borderRadius: 999, background: "var(--card-2)", overflow: "hidden", marginTop: 9 }}><div style={{ width: `${pct}%`, height: "100%", background: cor, borderRadius: 999 }} /></div>
-                  <div style={{ fontSize: 11, color: "var(--muted)", textAlign: "right", marginTop: 5 }}>{stt.quitado ? "Pago integralmente" : `Faltam ${stt.restantes} parcelas · saldo ${brl(stt.saldoDevedor)}`}</div>
+                  {!noBloco && (
+                    <>
+                      <div style={{ height: 8, borderRadius: 999, background: "var(--card-2)", overflow: "hidden", marginTop: 8 }}><div style={{ width: `${pct}%`, height: "100%", background: cor, borderRadius: 999 }} /></div>
+                      <div style={{ fontSize: 12, color: "var(--muted)", textAlign: "right", marginTop: 4 }}>{stt.quitado ? "Pago integralmente" : `Faltam ${stt.restantes} parcelas · saldo ${brl(stt.saldoDevedor)}`}</div>
+                    </>
+                  )}
                 </div>
               );
             })}
           </section>
         ) : (
-          <div className="card pad" style={{ textAlign: "center" }}>
-            <Banknote size={34} style={{ opacity: .4, margin: "6px auto", color: "var(--brand)" }} />
-            <div style={{ fontWeight: 700 }}>Nenhum financiamento ainda</div>
-            <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 6 }}>Cadastre o seu (ou cole a linha digitável do boleto) pra acompanhar as parcelas.</p>
+          <div className="card">
+            <Vazio icone={Banknote} titulo="Nenhum financiamento ainda" texto="Cadastre o seu (ou cole a linha digitável do boleto) pra acompanhar as parcelas.">
+              {!open && <button className="sbtn brand" onClick={() => setOpen(true)}><Plus size={16} strokeWidth={1.75} /> Novo financiamento</button>}
+            </Vazio>
           </div>
         )}
 
         {/* novo */}
         {open ? (
           <section className="card pad">
-            <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 12 }}>Novo financiamento</div>
-            <div style={{ borderRadius: 12, border: "1px solid var(--brand-soft)", background: "var(--brand-soft)", padding: 12, marginBottom: 14 }}>
-              <label className="lbl" style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--brand)" }}><ScanLine size={14} /> Tem o boleto? Cole a linha digitável</label>
+            <h2 className="cartao-dado-titulo">Novo financiamento</h2>
+            <div style={{ borderRadius: 12, border: "1px solid var(--brand-soft)", background: "var(--brand-soft)", padding: 12, marginBottom: 16 }}>
+              <label className="lbl" style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--brand)" }}><ScanLine size={16} strokeWidth={1.75} /> Tem o boleto? Cole a linha digitável</label>
               {inp("boleto_linha", "00000.00000 00000.000000 ...")}
-              <button className="sbtn" style={{ width: "100%", justifyContent: "center", marginTop: 8 }} onClick={lerBoleto}><ScanLine size={14} /> Ler valor e vencimento</button>
+              <button className="sbtn" style={{ width: "100%", justifyContent: "center", marginTop: 8 }} onClick={lerBoleto}><ScanLine size={16} strokeWidth={1.75} /> Ler valor e vencimento</button>
             </div>
             <label className="lbl">Banco / financeira</label>
             {inp("banco", "Banco BV, Santander...")}
@@ -121,14 +152,15 @@ export default function Financiamento() {
               <div><label className="lbl">Valor total (opc.)</label>{inp("valor_total", "47000.00", "number")}</div>
               <div><label className="lbl">Entrada (opc.)</label>{inp("valor_entrada", "10000.00", "number")}</div>
             </div>
-            <button className="btn-primary" style={{ marginTop: 14 }} onClick={handleAdd} disabled={create.isPending}><Plus size={16} /> {create.isPending ? "Salvando..." : "Cadastrar financiamento"}</button>
+            <button className="btn-primary" style={{ marginTop: 16 }} onClick={handleAdd} disabled={create.isPending}><Plus size={16} strokeWidth={1.75} /> {create.isPending ? "Salvando..." : "Cadastrar financiamento"}</button>
           </section>
-        ) : (
+        ) : list.length ? (
           <button className="card list-row" onClick={() => setOpen(true)} style={{ width: "100%", cursor: "pointer", textAlign: "left" }}>
-            <span className="offer-ico"><Plus size={19} /></span>
+            <span className="offer-ico"><Plus size={20} strokeWidth={1.75} /></span>
             <div style={{ flex: 1 }}><div className="t">Novo financiamento</div><div className="s">Cadastre manual ou colando o boleto</div></div>
+            <ChevronRight size={16} strokeWidth={1.75} style={{ color: "var(--faint)" }} />
           </button>
-        )}
+        ) : null}
 
         <p className="foot-note">Marque "Paguei" a cada parcela. O saldo devedor e a próxima data são atualizados na hora.</p>
       </div>

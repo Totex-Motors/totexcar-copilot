@@ -74,7 +74,7 @@ export default function Suporte() {
                   borderTopRightRadius: m.role === "user" ? 4 : 16, borderTopLeftRadius: m.role === "user" ? 16 : 4,
                 }}>
                   {m.role === "assistant" && i === 0 && (
-                    <span style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 700, color: "var(--brand)", marginBottom: 4 }}><LifeBuoy size={13} /> Suporte Co-pilot</span>
+                    <span style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 700, color: "var(--brand)", marginBottom: 4 }}><LifeBuoy size={16} /> Suporte Co-pilot</span>
                   )}
                   {m.content}
                 </div>

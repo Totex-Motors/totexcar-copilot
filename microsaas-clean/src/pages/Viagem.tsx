@@ -104,7 +104,7 @@ function Section({ icon: Icon, title, children }: { icon: any; title: string; ch
 function Stat({ icon: Icon, label, value, highlight }: { icon: any; label: string; value: string; highlight?: boolean }) {
   return (
     <div className="box" style={highlight ? { background: "var(--brand)", borderColor: "transparent", color: "#fff" } : undefined}>
-      <div className="l" style={{ display: "flex", alignItems: "center", gap: 5, color: highlight ? "rgba(255,255,255,.8)" : undefined }}><Icon size={12} /> {label}</div>
+      <div className="l" style={{ display: "flex", alignItems: "center", gap: 5, color: highlight ? "rgba(255,255,255,.8)" : undefined }}><Icon size={16} /> {label}</div>
       <div className="v mono" style={{ fontSize: 17, color: highlight ? "#fff" : undefined }}>{value}</div>
     </div>
   );
@@ -213,12 +213,12 @@ export default function Viagem() {
               </button>
               {loading && (
                 <p style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 10, display: "flex", alignItems: "center", gap: 6 }}>
-                  <Globe size={13} className="animate-pulse" /> Buscando os valores atuais. Leva uns 30 segundos.
+                  <Globe size={16} className="animate-pulse" /> Buscando os valores atuais. Leva uns 30 segundos.
                 </p>
               )}
             </section>
             <div className="card list-row" style={{ opacity: .95 }}>
-              <span className="offer-ico"><Plane size={19} /></span>
+              <span className="offer-ico"><Plane size={20} /></span>
               <div style={{ flex: 1 }}><div className="t">Sem destino definido?</div><div className="s">Deixe em branco para receber uma sugestão.</div></div>
             </div>
           </>
@@ -231,19 +231,19 @@ export default function Viagem() {
                 <span style={{ fontSize: 12.5, color: "var(--muted)" }}>
                   Seu último plano{planoSalvo.origem_pedido === "whatsapp" ? ", feito no WhatsApp" : ""} em {new Date(planoSalvo.quando).toLocaleDateString("pt-BR")}.
                 </span>
-                <button className="sbtn" style={{ flex: "none" }} onClick={() => { setPlano(null); setPlanoTexto(null); setPlanoSalvo(null); }}><RotateCcw size={13} /> Outro</button>
+                <button className="sbtn" style={{ flex: "none" }} onClick={() => { setPlano(null); setPlanoTexto(null); setPlanoSalvo(null); }}><RotateCcw size={16} /> Outro</button>
               </div>
             )}
 
             {/* Cabeçalho do plano */}
             <section className="hero">
-              <div className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 6 }}><Route size={13} /> Seu plano{pesquisaWeb ? " · valores de agora" : ""}</div>
+              <div className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 6 }}><Route size={16} /> Seu plano{pesquisaWeb ? " · valores de agora" : ""}</div>
               <h2 style={{ fontSize: 22, fontWeight: 800, margin: "6px 0 0", letterSpacing: "-.01em" }}>{plano?.titulo || form.destino || "Sua viagem"}</h2>
               {plano?.resumo && <p style={{ fontSize: 13, color: "rgba(255,255,255,.9)", marginTop: 8, lineHeight: 1.4 }}>{plano.resumo}</p>}
               {dados && (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginTop: 14 }}>
-                  {dados.carro && <span className="trend"><Gauge size={12} /> {dados.carro}</span>}
-                  {dados.consumo_km_por_litro && <span className="trend"><Fuel size={12} /> {dados.consumo_km_por_litro} km/L</span>}
+                  {dados.carro && <span className="trend"><Gauge size={16} /> {dados.carro}</span>}
+                  {dados.consumo_km_por_litro && <span className="trend"><Fuel size={16} /> {dados.consumo_km_por_litro} km/L</span>}
                   {dados.custo_por_km && <span className="trend">R$ {dados.custo_por_km.toFixed(2)}/km real</span>}
                 </div>
               )}
@@ -451,8 +451,8 @@ export default function Viagem() {
             )}
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              <button className="sbtn" onClick={() => { setPlano(null); setPlanoTexto(null); }}><RotateCcw size={14} /> Planejar outra</button>
-              <a className="sbtn wa" href={`https://wa.me/${WA}?text=${encodeURIComponent("Quero ajustar meu plano de viagem!")}`} target="_blank" rel="noreferrer"><MessageCircle size={14} /> Continuar no WhatsApp</a>
+              <button className="sbtn" onClick={() => { setPlano(null); setPlanoTexto(null); }}><RotateCcw size={16} /> Planejar outra</button>
+              <a className="sbtn wa" href={`https://wa.me/${WA}?text=${encodeURIComponent("Quero ajustar meu plano de viagem!")}`} target="_blank" rel="noreferrer"><MessageCircle size={16} /> Continuar no WhatsApp</a>
             </div>
           </>
         )}

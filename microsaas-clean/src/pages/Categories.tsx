@@ -33,7 +33,7 @@ const Categories = () => {
 
   const icon = (name?: string) => {
     const Ic = ICON_MAP[(name || 'ShoppingCart') as keyof typeof ICON_MAP] || ShoppingCart;
-    return <Ic size={18} />;
+    return <Ic size={20} />;
   };
   const statOf = (id: number) => categoryStats?.find((s) => s.id === id) || { totalAmount: 0, transactionCount: 0 };
 
@@ -67,8 +67,8 @@ const Categories = () => {
                 </div>
                 {!c.is_system && (
                   <div style={{ display: "flex", gap: 6, flex: "none" }}>
-                    <button className="sbtn" style={{ padding: "8px 9px" }} onClick={() => { setSelected(c); setIsFormOpen(true); }} aria-label="Editar"><Edit2 size={14} /></button>
-                    <button className="sbtn" style={{ padding: "8px 9px", color: "var(--alert)" }} onClick={() => remover(c)} aria-label="Excluir"><Trash2 size={14} /></button>
+                    <button className="sbtn" style={{ padding: "8px 9px" }} onClick={() => { setSelected(c); setIsFormOpen(true); }} aria-label="Editar"><Edit2 size={16} /></button>
+                    <button className="sbtn" style={{ padding: "8px 9px", color: "var(--alert)" }} onClick={() => remover(c)} aria-label="Excluir"><Trash2 size={16} /></button>
                   </div>
                 )}
               </div>
@@ -87,7 +87,7 @@ const Categories = () => {
         <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 2px" }}>Organize os gastos do carro por categoria.</p>
 
         <div style={{ position: "relative" }}>
-          <Search size={17} style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: "var(--faint)" }} />
+          <Search size={16} style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: "var(--faint)" }} />
           <input className="field" style={{ paddingLeft: 40 }} placeholder="Buscar categorias..." value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
 

@@ -60,7 +60,7 @@ export function ExcluirConta({ onExcluida }: { onExcluida: () => void }) {
         ) : (
           <div style={{ fontSize: 13, lineHeight: 1.5 }}>
             <div style={{ fontWeight: 800, color: "#B42318", marginBottom: 6 }}>Isso apaga tudo, de vez. Não dá pra desfazer.</div>
-            {carregando ? <div style={{ display: "flex", gap: 6, alignItems: "center", color: "var(--muted)" }}><Loader2 size={14} className="animate-spin" /> Vendo o que tem na sua conta…</div> : itens.length > 0 && (
+            {carregando ? <div style={{ display: "flex", gap: 6, alignItems: "center", color: "var(--muted)" }}><Loader2 size={16} className="animate-spin" /> Vendo o que tem na sua conta…</div> : itens.length > 0 && (
               <p style={{ margin: "0 0 6px" }}>Hoje sua conta tem: <b>{itens.join(", ")}</b>.</p>
             )}
             <p style={{ margin: "0 0 4px" }}><b>Vamos apagar:</b> seu cadastro e login, carro(s), gastos, km, lembretes, vencimentos, financiamentos, multas, documentos e CNH guardados, relatórios, conversas e memória do Co-pilot, avisos de valor e pontos de fidelidade.</p>
@@ -71,7 +71,7 @@ export function ExcluirConta({ onExcluida }: { onExcluida: () => void }) {
             <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
               <button className="sbtn" style={{ flex: 1, justifyContent: "center" }} onClick={() => { setAberto(false); setTexto(""); }} disabled={excluindo}>Cancelar</button>
               <button className="sbtn" style={{ flex: 1, justifyContent: "center", background: "#B42318", color: "#fff", opacity: texto.trim().toUpperCase() === "EXCLUIR" ? 1 : 0.5 }} onClick={excluir} disabled={excluindo || texto.trim().toUpperCase() !== "EXCLUIR"}>
-                {excluindo ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />} Excluir de vez
+                {excluindo ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />} Excluir de vez
               </button>
             </div>
           </div>

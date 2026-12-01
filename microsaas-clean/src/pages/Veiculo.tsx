@@ -8,6 +8,9 @@ import { toast } from "@/hooks/use-toast";
 import { MgShell } from "@/components/mg/MgShell";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { useVehicle } from "@/hooks/useAccounts";
+import { HeroiCliente, ComUnidade } from "@/components/cliente/HeroiCliente";
+import { PecaMontada } from "@/components/cliente/Pecas";
+import { lapLinhaDoTempo } from "@/lapidacao/pecas";
 
 function daysUntil(dateStr?: string | null): number | null {
   if (!dateStr) return null;
@@ -90,11 +93,14 @@ export default function Veiculo() {
     { label: "Seguro", date: v.seguro_vencimento, ic: ShieldCheck },
     { label: "CNH (habilitação)", date: userData?.cnh_vencimento, ic: IdCard },
   ];
+  // com hodômetro informado, ele vai para o bloco principal (e sai da linha do carro e da lista de dados: um lugar só)
+  const temKm = !!v.hodometro;
+  const comData = docs.filter((d) => d.date);
   const dados = [
     { label: "Ano", value: ano ? String(ano) : "—", ic: CalendarDays },
     { label: "Cor", value: v.cor || "—", ic: Palette },
     { label: "Combustível", value: v.combustivel || "—", ic: Fuel },
-    { label: "Hodômetro", value: km || "—", ic: Gauge },
+    ...(temKm ? [] : [{ label: "Hodômetro", value: km || "—", ic: Gauge }]),
     { label: "Renavam", value: v.renavam || "—", ic: Hash },
     { label: "Chassi", value: v.chassi ? `••••${String(v.chassi).slice(-4)}` : "—", ic: Hash },
   ];
@@ -102,32 +108,48 @@ export default function Veiculo() {
   return (
     <MgShell tab="veiculo">
       <div className="stack">
-        <div className="sec-title" style={{ fontSize: 20, marginTop: 2 }}>Meu carro</div>
+        <h1 className="bar-title" style={{ margin: 0 }}>Meu carro</h1>
+
+        {/* bloco principal: o hodômetro e, na faixa, o vencimento de cada documento no tempo */}
+        {temKm && (
+          <HeroiCliente
+            id="heroi-veiculo"
+            rotulo="Hodômetro"
+            numero={<ComUnidade valor={Number(v.hodometro).toLocaleString("pt-BR")} unidade="km" />}
+            faixa={comData.length > 0 ? (
+              <PecaMontada
+                desenhar={lapLinhaDoTempo}
+                dados={{ itens: comData.map((d) => ({ nome: d.label, data: String(d.date).split("T")[0], destaque: statusOf(d.date).cls === "due" })), rotulo: "Vencimento", rotuloDestaque: "Vencendo ou vencido" }}
+                chave={comData.map((d) => `${d.label}:${d.date}`).join("|")}
+              />
+            ) : undefined}
+          />
+        )}
 
         {/* carro em destaque — foto recortada flutuando, dados numa linha só (visual limpo) */}
         <section className="card pad">
           <div className="veh-head">
             <div style={{ minWidth: 0 }}>
               {v.placa && <span className="plate">{v.placa}</span>}
-              <div className="veh-model" style={{ fontSize: 17 }}>{carro || "Cadastre seu carro"}</div>
-              <div className="car-meta">{[km, ano, v.cor].filter(Boolean).join(" · ")}</div>
+              <div className="veh-model" style={{ fontSize: 16 }}>{carro || "Cadastre seu carro"}</div>
+              <div className="car-meta">{[temKm ? null : km, ano, v.cor].filter(Boolean).join(" · ")}</div>
             </div>
-            <Link to="/settings" className="swap">Editar <Pencil size={13} /></Link>
+            <Link to="/settings" className="swap">Editar <Pencil size={16} strokeWidth={1.75} /></Link>
           </div>
           {vehicle && (
             foto ? (
               <div className={`car-stage ${recortada ? "" : "nocut"}`}>
                 <img src={foto} alt={carro || "Meu carro"} className={recortada ? "cut" : "full"} />
                 <button className="car-cam" aria-label="Trocar foto do carro" onClick={() => fileRef.current?.click()} disabled={enviando}>
-                  {enviando ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />}
+                  {enviando ? <Loader2 size={16} strokeWidth={1.75} className="animate-spin" /> : <Camera size={16} strokeWidth={1.75} />}
                 </button>
               </div>
             ) : (
               <div className="car-stage empty">
-                <Car size={30} strokeWidth={1.6} />
+                <Car size={20} strokeWidth={1.75} />
                 <b>Coloque a foto do seu carro</b>
                 <button className="car-add" onClick={() => fileRef.current?.click()} disabled={enviando}>
-                  {enviando ? <><Loader2 size={15} className="animate-spin" /> Recortando o fundo…</> : <><Camera size={15} /> Adicionar foto</>}
+                  {enviando ? <><Loader2 size={16} strokeWidth={1.75} className="animate-spin" /> Recortando o fundo…</> : <><Camera size={16} strokeWidth={1.75} /> Adicionar foto</>}
                 </button>
               </div>
             )
@@ -137,21 +159,21 @@ export default function Veiculo() {
 
         {/* quanto vale */}
         <Link to="/vale" className="card alert-card" style={{ borderLeftColor: "var(--brand)" }}>
-          <span className="alert-ico" style={{ background: "var(--brand-soft)", color: "var(--brand)" }}><Coins size={21} /></span>
+          <span className="alert-ico" style={{ background: "var(--brand-soft)", color: "var(--brand)" }}><Coins size={20} strokeWidth={1.75} /></span>
           <div style={{ flex: 1 }}><div className="t">Quanto vale o seu carro</div><div className="s">Valor na tabela FIPE, na hora</div></div>
-          <ChevronRight size={20} style={{ color: "var(--faint)" }} />
+          <ChevronRight size={16} strokeWidth={1.75} style={{ color: "var(--faint)" }} />
         </Link>
 
         {/* documentos & vencimentos */}
         <div>
-          <div className="eyebrow" style={{ margin: "4px 2px 10px" }}>Documentos & vencimentos</div>
+          <div className="eyebrow" style={{ margin: "4px 0 8px" }}>Documentos & vencimentos</div>
           <section className="card">
             {docs.map((d) => {
               const st = statusOf(d.date);
               const Ic = d.ic;
               return (
                 <Link key={d.label} to="/settings" className="list-row">
-                  <span className="offer-ico"><Ic size={19} /></span>
+                  <span className="offer-ico"><Ic size={20} strokeWidth={1.75} /></span>
                   <div style={{ flex: 1 }}>
                     <div className="t">{d.label}</div>
                     <div className="s">{fmtBR(d.date) ? `Vence ${fmtBR(d.date)}` : "Toque pra informar"}</div>
@@ -165,29 +187,29 @@ export default function Veiculo() {
 
         {/* CRLV digital */}
         <Link to="/crlv" className="card list-row">
-          <span className="offer-ico"><FileText size={19} /></span>
+          <span className="offer-ico"><FileText size={20} strokeWidth={1.75} /></span>
           <div style={{ flex: 1 }}><div className="t">CRLV digital</div><div className="s">Documento do carro</div></div>
           <span className="tag ok" style={{ alignSelf: "center" }}>Disponível</span>
         </Link>
 
         {/* dados do veículo */}
         <div>
-          <div className="eyebrow" style={{ margin: "4px 2px 10px" }}>Dados do veículo</div>
+          <div className="eyebrow" style={{ margin: "4px 0 8px" }}>Dados do veículo</div>
           <section className="card" style={{ padding: 4 }}>
             {dados.map((d) => {
               const Ic = d.ic;
               return (
-                <div key={d.label} className="list-row" style={{ padding: "12px 12px" }}>
-                  <span className="offer-ico" style={{ width: 34, height: 34 }}><Ic size={17} /></span>
+                <div key={d.label} className="list-row" style={{ padding: 12 }}>
+                  <span className="offer-ico" style={{ width: 32, height: 32 }}><Ic size={16} strokeWidth={1.75} /></span>
                   <div style={{ flex: 1 }} className="t">{d.label}</div>
-                  <div style={{ fontWeight: 700, fontSize: 14 }} className="mono">{d.value}</div>
+                  <div style={{ fontWeight: 600, fontSize: 14 }} className="mono">{d.value}</div>
                 </div>
               );
             })}
           </section>
         </div>
 
-        <Link to="/settings"><button className="btn-primary"><Pencil size={17} /> Editar dados do veículo</button></Link>
+        <Link to="/settings"><button className="btn-primary"><Pencil size={16} strokeWidth={1.75} /> Editar dados do veículo</button></Link>
 
         <p className="foot-note">Os dados vêm do seu cadastro. Atualize em "Editar" ou mandando no WhatsApp do Co-pilot.</p>
       </div>

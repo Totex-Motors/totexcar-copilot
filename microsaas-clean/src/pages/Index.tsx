@@ -81,23 +81,23 @@ export default function Index() {
         <section className="hero">
           <div className="eyebrow">Quanto vale o seu carro</div>
           <div className="val mono">{fipe.valor || (fipe.loading ? "..." : carro ? "Consultar" : "—")}</div>
-          {carro && <span className="trend"><Car size={13} /> {carro}</span>}
+          {carro && <span className="trend"><Car size={16} strokeWidth={1.75} /> {carro}</span>}
           {fipe.tend && fipe.tend.nivel !== "sem_dados" && (
-            <div style={{ fontSize: 12.5, marginTop: 8, fontWeight: 700, lineHeight: 1.35, padding: "7px 10px", borderRadius: 10, background: "rgba(255,255,255,.12)", color: fipe.tend.nivel.startsWith("queda") ? "#FED7AA" : fipe.tend.nivel === "valorizando" ? "#BBF7D0" : "#fff" }}>
+            <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600, lineHeight: "16px", padding: "8px 12px", borderRadius: 8, background: "rgba(255,255,255,.12)", color: fipe.tend.nivel.startsWith("queda") ? "#FED7AA" : fipe.tend.nivel === "valorizando" ? "#BBF7D0" : "#fff" }}>
               {fipe.tend.nivel.startsWith("queda") ? "▼" : fipe.tend.nivel === "valorizando" ? "▲" : "●"} {fipe.tend.resumo.charAt(0).toUpperCase() + fipe.tend.resumo.slice(1)}
               {fipe.tend.nivel === "queda_seguida" && <span style={{ display: "block", fontWeight: 500 }}>Atenção: quedas seguidas costumam indicar mais desvalorização.</span>}
             </div>
           )}
           <div className="hero-foot">
             <span className="updated">{fipe.valor ? `Tabela FIPE · ${fipe.ref || "atualizado"}` : "Descubra na tabela FIPE"}</span>
-            <Link to="/vale" className="hero-cta">Ver detalhe <ChevronRight size={13} /></Link>
+            <Link to="/vale" className="hero-cta">Ver detalhe <ChevronRight size={16} strokeWidth={1.75} /></Link>
           </div>
         </section>
 
         {/* AVISO (dado real) */}
         {aviso && (
           <Link to="/settings" className="card alert-card">
-            <span className="alert-ico"><Coins size={21} /></span>
+            <span className="alert-ico"><Coins size={20} strokeWidth={1.75} /></span>
             <div style={{ flex: 1 }}><div className="t">{aviso.txt}</div><div className="s">Toque pra ver e resolver</div></div>
             <span className="chip-pay">Ver</span>
           </Link>
@@ -106,12 +106,12 @@ export default function Index() {
         {/* SITUAÇÃO DO VEÍCULO */}
         <section className="card pad">
           <div className="veh-head">
-            <span className="veh-ico"><Car size={23} /></span>
+            <span className="veh-ico"><Car size={20} strokeWidth={1.75} /></span>
             <div>
               {placa && <span className="plate">{placa}</span>}
               <div className="veh-model">{carro || "Cadastre seu carro"}</div>
             </div>
-            <Link to="/settings" className="swap">{carro ? "Trocar" : "Cadastrar"} <Repeat2 size={14} /></Link>
+            <Link to="/settings" className="swap">{carro ? "Trocar" : "Cadastrar"} <Repeat2 size={16} strokeWidth={1.75} /></Link>
           </div>
           <div className="status-row">
             <div className={`status ${sLic.cls}`}>
@@ -131,7 +131,7 @@ export default function Index() {
             const Ic = t.ic;
             return (
               <Link key={t.name} to={t.to} className="tile">
-                <span className={`tile-ico ${t.cls}`}><Ic size={20} /></span>
+                <span className={`tile-ico ${t.cls}`}><Ic size={20} strokeWidth={1.75} /></span>
                 <div><div className="name">{t.name}</div><div className="meta">{t.meta}</div></div>
                 <span className={`tag ${t.tagcls}`}>{t.tag}</span>
               </Link>
@@ -141,30 +141,30 @@ export default function Index() {
 
         {/* CO-PILOT */}
         <a className="copilot" href={`https://wa.me/${WA}?text=${encodeURIComponent("Oi! Quero cuidar do meu carro com o Co-pilot 🚗")}`} target="_blank" rel="noreferrer">
-          <span className="av"><MessageCircle size={22} /></span>
+          <span className="av"><MessageCircle size={20} strokeWidth={1.75} /></span>
           <div>
             <div className="t">Pergunte ao Co-pilot</div>
             <div className="s">"Vale a pena trocar meu carro?" · "Achei um barulho". Resposta na hora, no WhatsApp.</div>
           </div>
-          <span className="go"><ChevronRight size={18} /></span>
+          <span className="go"><ChevronRight size={16} strokeWidth={1.75} /></span>
         </a>
 
         {/* TOTEX MOTORS (vitrine + troca) */}
         <Link to="/garagem" className="card alert-card" style={{ borderLeftColor: "var(--brand)" }}>
-          <span className="alert-ico" style={{ background: "var(--brand-soft)", color: "var(--brand)" }}><Warehouse size={21} /></span>
+          <span className="alert-ico" style={{ background: "var(--brand-soft)", color: "var(--brand)" }}><Warehouse size={20} strokeWidth={1.75} /></span>
           <div style={{ flex: 1 }}><div className="t">Totex Motors</div><div className="s">Ache o próximo carro ou avalie o seu</div></div>
-          <ChevronRight size={20} style={{ color: "var(--faint)" }} />
+          <ChevronRight size={16} strokeWidth={1.75} style={{ color: "var(--faint)" }} />
         </Link>
 
         {/* APROVEITE MAIS */}
         <div>
-          <div className="eyebrow" style={{ margin: "4px 2px 10px" }}>Aproveite mais</div>
+          <div className="eyebrow" style={{ margin: "4px 0 8px" }}>Aproveite mais</div>
           <section className="card">
             {offers.map((o) => {
               const Ic = o.ic;
               return (
                 <Link key={o.t} to="/servicos" className="offer">
-                  <span className="offer-ico"><Ic size={19} /></span>
+                  <span className="offer-ico"><Ic size={20} strokeWidth={1.75} /></span>
                   <div style={{ flex: 1 }}><div className="t">{o.t}</div><div className="s">{o.s}</div></div>
                   <span className="cta">{o.cta}</span>
                 </Link>
@@ -175,7 +175,7 @@ export default function Index() {
 
         {/* MAIS NO APP */}
         <div>
-          <div className="eyebrow" style={{ margin: "4px 2px 10px" }}>Mais no app</div>
+          <div className="eyebrow" style={{ margin: "4px 0 8px" }}>Mais no app</div>
           <section className="card">
             {[
               ...(userData?.role === "admin" ? [
@@ -194,9 +194,9 @@ export default function Index() {
               const Ic = o.ic;
               return (
                 <Link key={o.to} to={o.to} className="offer">
-                  <span className="offer-ico"><Ic size={19} /></span>
+                  <span className="offer-ico"><Ic size={20} strokeWidth={1.75} /></span>
                   <div style={{ flex: 1 }}><div className="t">{o.t}</div><div className="s">{o.s}</div></div>
-                  <ChevronRight size={18} style={{ color: "var(--faint)" }} />
+                  <ChevronRight size={16} strokeWidth={1.75} style={{ color: "var(--faint)" }} />
                 </Link>
               );
             })}

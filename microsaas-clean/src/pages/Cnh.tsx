@@ -193,7 +193,7 @@ export default function Cnh() {
             <>
               <div style={{ height: 62 }} />
               <div className="lock">
-                <div className="lt" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}><Lock size={14} /> Veja sua CNH completa</div>
+                <div className="lt" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}><Lock size={16} /> Veja sua CNH completa</div>
                 <div className="ls">Categoria, registro, validade oficial, pontos e situação, direto do Detran.</div>
                 <button onClick={irParaConsulta}>Desbloquear por R$ {PRECO_CNH.toFixed(2).replace(".", ",")}</button>
                 <button className="alt" onClick={irParaImport}>ou importe grátis da CNH digital</button>
@@ -212,9 +212,9 @@ export default function Cnh() {
                 {imp.digital ? "Da CNH digital" : "Da foto da CNH"} · {new Date(imp.importada_em).toLocaleDateString("pt-BR")}{imp.observacoes ? ` · Obs.: ${imp.observacoes}` : ""}. Guardada só para você no ArquivoZap, com aviso antes do vencimento.
               </p>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {imp.url && <a className="sbtn" href={imp.url} target="_blank" rel="noreferrer"><FileText size={14} /> Ver arquivo</a>}
-                <button className="sbtn" disabled={lendo} onClick={() => arqRef.current?.click()}>{lendo ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />} {lendo ? "Lendo…" : "Atualizar"}</button>
-                <button className="sbtn" onClick={apagarImportada}><Trash2 size={14} /> Apagar</button>
+                {imp.url && <a className="sbtn" href={imp.url} target="_blank" rel="noreferrer"><FileText size={16} /> Ver arquivo</a>}
+                <button className="sbtn" disabled={lendo} onClick={() => arqRef.current?.click()}>{lendo ? <Loader2 size={16} className="animate-spin" /> : <FileUp size={16} />} {lendo ? "Lendo…" : "Atualizar"}</button>
+                <button className="sbtn" onClick={apagarImportada}><Trash2 size={16} /> Apagar</button>
               </div>
             </>
           ) : (
@@ -250,7 +250,7 @@ export default function Cnh() {
 
           {res?.ok ? (
             <div style={{ marginBottom: 8 }}>
-              <span className="badge-p" style={{ display: "inline-flex", alignItems: "center", gap: 5, marginBottom: 8 }}><CheckCircle2 size={12} /> Resultado{res.cached ? " (recente)" : ""}</span>
+              <span className="badge-p" style={{ display: "inline-flex", alignItems: "center", gap: 5, marginBottom: 8 }}><CheckCircle2 size={16} /> Resultado{res.cached ? " (recente)" : ""}</span>
               {res.analiseIA
                 ? <p style={{ fontSize: 13.5, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>{res.analiseIA}</p>
                 : <p style={{ fontSize: 13, color: "var(--muted)" }}>Consulta concluída. Veja os detalhes com o Co-pilot.</p>}
@@ -289,7 +289,7 @@ export default function Cnh() {
               {consultasCnh.map((l: any) => (
                 <button key={l.id} className="list-row" style={{ width: "100%", background: "none", border: "none", textAlign: "left", cursor: "pointer" }}
                   onClick={async () => { const r = await fetchConsultaById(l.id); if (r) { setRes(r); window.scrollTo({ top: 0, behavior: "smooth" }); } }}>
-                  <span className="offer-ico"><IdCard size={18} /></span>
+                  <span className="offer-ico"><IdCard size={20} /></span>
                   <div style={{ flex: 1 }}><div className="t">CPF ••••{String(l.cpf || "").slice(-4)}</div><div className="s">{new Date(l.created_at).toLocaleDateString("pt-BR")}</div></div>
                   <span className="tag ok" style={{ alignSelf: "center" }}>Rever</span>
                 </button>
@@ -300,14 +300,14 @@ export default function Cnh() {
 
         {/* multas */}
         <Link to="/multas" className="card list-row">
-          <span className="offer-ico"><ShieldAlert size={19} /></span>
+          <span className="offer-ico"><ShieldAlert size={20} /></span>
           <div style={{ flex: 1 }}><div className="t">Multas e recursos</div><div className="s">O que pode virar ponto</div></div>
-          <ChevronRight size={20} style={{ color: "var(--faint)" }} />
+          <ChevronRight size={16} style={{ color: "var(--faint)" }} />
         </Link>
 
         {/* renovação */}
         <section className="card pad">
-          <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, fontSize: 14 }}><Info size={17} style={{ color: "var(--brand)" }} /> Quando renovar</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, fontSize: 14 }}><Info size={16} style={{ color: "var(--brand)" }} /> Quando renovar</div>
           <div style={{ marginTop: 8 }} className="stack">
             {[
               ["Até 49 anos", "a cada 10 anos"],
@@ -324,15 +324,15 @@ export default function Cnh() {
 
         {/* co-pilot */}
         <a className="copilot" href={`https://wa.me/${WA}?text=${encodeURIComponent("Tenho dúvida sobre a minha CNH")}`} target="_blank" rel="noreferrer">
-          <span className="av"><MessageCircle size={22} /></span>
+          <span className="av"><MessageCircle size={20} /></span>
           <div>
             <div className="t">Dúvida sobre a CNH?</div>
             <div className="s">"Quando renovo?" · "Como faço o toxicológico?" Pergunte no WhatsApp.</div>
           </div>
-          <span className="go"><ChevronRight size={18} /></span>
+          <span className="go"><ChevronRight size={16} /></span>
         </a>
 
-        <Link to="/settings"><button className="btn-primary"><Pencil size={17} /> Editar dados da CNH</button></Link>
+        <Link to="/settings"><button className="btn-primary"><Pencil size={16} /> Editar dados da CNH</button></Link>
         <p className="foot-note">Não substitui a CNH digital oficial (Carteira Digital de Trânsito). Você recebe um aviso antes do vencimento.</p>
       </div>
     </MgShell>
