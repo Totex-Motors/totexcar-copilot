@@ -68,7 +68,7 @@ const ORDEM_GRUPOS = ["Atrasadas", "Hoje", "Amanhã", "Próximos dias", "Sem dat
 type Form = { tipo: string; descricao: string; carro: EstoqueCarro | null; fora: boolean; car_desc: string; placa: string; dia: string; hora: string; urgente: boolean; responsavel_id: string; fornecedor: string };
 const formVazio = (): Form => ({ tipo: "", descricao: "", carro: null, fora: false, car_desc: "", placa: "", dia: amanha(), hora: "17:00", urgente: false, responsavel_id: "", fornecedor: "" });
 
-export function SolicitacoesInternas() {
+export function SolicitacoesInternas({ somenteLeitura }: { somenteLeitura?: boolean } = {}) {
   const qc = useQueryClient();
   const { data, isLoading } = useSolicitacoes(true);
   const acao = usePosvendaAcao();
@@ -115,7 +115,7 @@ export function SolicitacoesInternas() {
             {nAtrasadas > 0 && <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-medium">{nAtrasadas} atrasada{nAtrasadas > 1 ? "s" : ""}</span>}
           </div>
         )}
-        {paraAprovar.length > 0 && (gerente ? (
+        {paraAprovar.length > 0 && (gerente && !somenteLeitura ? (
           <div className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3 space-y-2" data-guia="sol-aprovar">
             <div className="flex flex-nowrap items-center gap-2 font-semibold text-amber-900"><BellRing className="w-4 h-4 shrink-0" /> {paraAprovar.length} {paraAprovar.length === 1 ? "pedido de vendedor" : "pedidos de vendedor"} para aprovar</div>
             {paraAprovar.map((s) => (
@@ -138,11 +138,11 @@ export function SolicitacoesInternas() {
         ) : (
           <p className="text-xs rounded-md bg-amber-50 text-amber-900 px-3 py-2">{paraAprovar.length} {paraAprovar.length === 1 ? "pedido de vendedor aguarda" : "pedidos de vendedor aguardam"} a aprovação do Lucas ou do Fuji.</p>
         ))}
-        <Button className="w-full h-11" onClick={() => setNova(formVazio())}><Plus className="w-4 h-4 mr-1" /> Nova solicitação</Button>
+        {!somenteLeitura && <Button className="w-full h-11" onClick={() => setNova(formVazio())}><Plus className="w-4 h-4 mr-1" /> Nova solicitação</Button>}
 
         <div className="flex flex-nowrap gap-1.5 overflow-x-auto">
           <Button size="sm" className="h-8 shrink-0" variant={aba === "agenda" ? "default" : "outline"} onClick={() => setAba("agenda")}>Agenda ({abertas.length})</Button>
-          {eu && <Button size="sm" className="h-8 shrink-0" variant={aba === "minhas" ? "default" : "outline"} onClick={() => setAba("minhas")}>Minhas ({minhas.length})</Button>}
+          {eu && !somenteLeitura && <Button size="sm" className="h-8 shrink-0" variant={aba === "minhas" ? "default" : "outline"} onClick={() => setAba("minhas")}>Minhas ({minhas.length})</Button>}
           <Button size="sm" className="h-8 shrink-0" variant={aba === "encerradas" ? "default" : "outline"} onClick={() => setAba("encerradas")}>Concluídas</Button>
         </div>
 
@@ -178,7 +178,7 @@ export function SolicitacoesInternas() {
                     {s.status === "cancelada" && <div className="text-xs text-muted-foreground">Cancelada por {s.cancelada_por}</div>}
                     {s.status === "recusada" && <div className="text-xs text-red-700">Recusada por {s.recusada_por}{s.motivo_recusa ? `: ${s.motivo_recusa}` : ""}</div>}
                     {s.origem === "vendedor" && s.aprovada_por && aberta && <div className="text-xs text-muted-foreground">Pedido do vendedor, aprovado por {s.aprovada_por}</div>}
-                    {aberta && (
+                    {aberta && !somenteLeitura && (
                       <div className="flex flex-wrap gap-1.5 pt-0.5">
                         {eu && !minha && <Button size="sm" variant={s.responsavel_id ? "outline" : "default"} className="h-9" onClick={() => rodar({ action: "sol_assumir", id: s.id }, `Solicitação #${s.numero} com você`)}><Hand className="w-4 h-4 mr-1" /> Eu pego</Button>}
                         <Button size="sm" variant={minha ? "default" : "outline"} className="h-9" onClick={() => setConcluir({ s, obs: "", valor: "" })}><Check className="w-4 h-4 mr-1" /> Concluir</Button>

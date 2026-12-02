@@ -8,6 +8,7 @@ import { TOPICOS_VENDEDOR, acharTopicoVendedor } from "./copiloto-vendedor";
 import { TOPICOS_OFICINA, TOPICOS_OFICINA_GERENTE, acharTopicoEm } from "./copiloto-oficina";
 import { TOPICOS_PARCEIRO, acharTopicoParceiro } from "./copiloto-parceiro";
 import { TOPICOS_GERENCIA } from "./copiloto-gerencia";
+import { TOPICOS_DIRETORIA } from "./copiloto-diretoria";
 import "./copiloto.css";
 
 // COPILOTO: miniatura do personagem e o chat de ajuda do app do cliente.
@@ -113,6 +114,8 @@ type Config = {
   semResposta?: string;    // sem atendimento automático: o que dizer quando nenhum assunto bate
   rotulo?: string;         // linha pequena acima do título do chat
   todosAtalhos?: boolean;  // atalhos todos à vista (quebrando linha) em vez de deslizar
+  perguntar?: (texto: string, historico: { role: string; content: string }[]) => Promise<string>; // pergunta livre respondida por IA própria (gerência/diretoria)
+  campo?: string;          // texto de exemplo do campo de pergunta
 };
 
 // app do cliente (dentro da moldura MgShell)
@@ -184,6 +187,26 @@ export function CopilotoGerencia({ nome }: { nome?: string | null }) {
         rotulo: "Ajuda da gerência",
         saudacao: `Oi${primeiro ? `, ${primeiro}` : ""}! Sou o Copiloto. Te mostro como acompanhar a loja inteira por esta tela e o que cobrar de cada pessoa da equipe. Comece por "Como usar esta tela".`,
         semResposta: "Não achei esse assunto. Escolha um dos atalhos abaixo.",
+      }} />
+    </div>
+  );
+}
+
+// link da DIRETORIA (dona da loja, pouca intimidade com celular): poucos assuntos, em linguagem simples, e
+// qualquer pergunta escrita é respondida na hora pela IA, com os dados da loja (dealer-api: gerencia_pergunta)
+export function CopilotoDiretoria({ nome, token }: { nome?: string | null; token: string }) {
+  const primeiro = String(nome || "").trim().split(/\s+/)[0];
+  return (
+    <div className="mg cop-raiz cop-raiz--vendedor cop-raiz--grande" data-theme="light">
+      <CopilotoBase cfg={{
+        chave: "diretoria", topicos: TOPICOS_DIRETORIA, achar: () => null, livre: false, todosAtalhos: true,
+        rotulo: "Ajuda da diretoria", campo: "Escreva sua pergunta aqui",
+        saudacao: `Olá${primeiro ? `, ${primeiro}` : ""}! Eu sou o Copiloto e estou aqui para ajudar a senhora. Pode tocar em um dos assuntos abaixo, ou escrever qualquer pergunta sobre a loja, do seu jeito. Por exemplo: "Como está a loja hoje?" ou "Quantos carros vendemos este mês?".`,
+        perguntar: async (texto, historico) => {
+          const { data, error } = await supabase.functions.invoke("dealer-api", { body: { action: "gerencia_pergunta", pergunta: texto, historico, t: token } });
+          if (error || data?.error) throw new Error("falha");
+          return String(data?.resposta || "");
+        },
       }} />
     </div>
   );
@@ -266,6 +289,20 @@ function CopilotoBase({ cfg }: { cfg: Config }) {
     const topico = cfg.achar(t);
     if (topico) { responder(topico, t); return; }
     cancelarAuto();
+    if (cfg.perguntar) {
+      falar({ de: "voce", tipo: "texto", texto: t });
+      const antes = estado.historico;
+      mudar((e) => ({ ...e, historico: [...e.historico, { role: "user", content: t }] }));
+      setPensando(true);
+      try {
+        const resp = (await cfg.perguntar(t, antes)).trim() || "Pode me perguntar de outro jeito?";
+        mudar((e) => ({ ...e, historico: [...e.historico, { role: "assistant", content: resp }] }));
+        falar({ de: "copiloto", tipo: "texto", texto: resp });
+      } catch {
+        falar({ de: "copiloto", tipo: "texto", texto: "Não consegui responder agora. Tente de novo daqui a pouco." });
+      } finally { setPensando(false); }
+      return;
+    }
     if (!cfg.livre) {
       falar({ de: "voce", tipo: "texto", texto: t }, { de: "copiloto", tipo: "texto", texto: cfg.semResposta || "Não achei esse assunto. Escolha um dos atalhos abaixo." });
       return;
@@ -346,7 +383,7 @@ function CopilotoBase({ cfg }: { cfg: Config }) {
             })()}
 
             <form className="cop-entrada" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
-              <input className="cop-campo" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Escreva sua dúvida" aria-label="Sua dúvida" maxLength={500} />
+              <input className="cop-campo" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={cfg.campo || "Escreva sua dúvida"} aria-label="Sua dúvida" maxLength={500} />
               <button type="submit" className="cop-enviar" disabled={!texto.trim() || pensando} aria-label="Enviar"><Send size={20} strokeWidth={1.75} /></button>
             </form>
           </section>

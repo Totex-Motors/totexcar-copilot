@@ -132,3 +132,10 @@
 .mg .cop-ver-assuntos { width: 100%; justify-content: center; }
 .mg .cop-fechar-assuntos { width: 100%; justify-content: center; flex: none; }
 .mg .cop-atalhos--todos.cop-atalhos--aberto { max-height: 38%; overflow-y: auto; flex: none; }
+
+/* DIRETORIA: letra maior no chat e nos assuntos, para quem tem pouca intimidade com o celular */
+.mg.cop-raiz--grande .cop-balao { font-size: 16.5px; line-height: 25px; }
+.mg.cop-raiz--grande .cop-atalhos--todos .cop-atalho { min-height: 44px; padding: 10px 16px; font-size: 15.5px; }
+.mg.cop-raiz--grande .cop-campo { height: 54px; font-size: 17px; }
+.mg.cop-raiz--grande .cop-enviar { width: 54px; height: 54px; }
+.mg.cop-raiz--grande .cop-ver-assuntos { min-height: 46px; font-size: 15px; }

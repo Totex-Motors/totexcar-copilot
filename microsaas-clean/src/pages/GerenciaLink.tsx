@@ -15,7 +15,8 @@ import { ScannerEntrada } from "@/components/oficina/Scanner";
 import { OperacaoAgora, MinhaEquipe, useGerenciaEquipe } from "@/components/dealer/GerenciaEquipe";
 import { RoteiroGerencia } from "@/components/dealer/RoteiroGerencia";
 import { SolicitacoesInternas } from "@/components/oficina/Solicitacoes";
-import { CopilotoGerencia } from "@/components/cliente/Copiloto";
+import { CopilotoGerencia, CopilotoDiretoria } from "@/components/cliente/Copiloto";
+import { LojaHoje, NumerosDoPeriodo, RoteiroDiretoria } from "@/components/dealer/GerenciaDiretoria";
 
 // LINK DO GERENTE GERAL: /gerencia/{token}. Sem login, o acompanhamento da loja no celular: placar do
 // processo por vendedor, vendas com o que cada uma cumpriu, checklists de entrega, atendimentos em
@@ -44,7 +45,7 @@ function useGerenciaVendas(token: string, dias: number) {
   });
 }
 
-function Painel({ token }: { token: string }) {
+function Painel({ token, diretoria }: { token: string; diretoria?: boolean }) {
   const [dias, setDias] = useState(30);
   const { data: vend, isLoading } = useGerenciaVendas(token, dias);
   const { data: equipe } = useGerenciaEquipe(token, dias);
@@ -58,28 +59,8 @@ function Painel({ token }: { token: string }) {
   const casos = casosData?.casos || [];
   const motivos = casosData?.motivos || {};
 
-  return (
+  const PlacarEVendas = () => (
     <>
-      <div className="flex gap-1.5">
-        {[7, 30, 90].map((d) => <Button key={d} size="sm" variant={dias === d ? "default" : "outline"} className="h-8" onClick={() => setDias(d)}>{d} dias</Button>)}
-      </div>
-
-      {/* bloco principal: o processo cumprido no período e os números de apoio */}
-      <HeroiCompacto id="heroi-gerencia" rotulo={`Processo cumprido · ${dias} dias`} textura="grade"
-        numero={media == null ? "—" : `${media}%`}
-        linha={media == null ? "Nenhuma venda no período." : `Média das 6 etapas nas ${vendas.length} ${vendas.length === 1 ? "venda" : "vendas"} do período.`}
-        numeros={[
-          { rotulo: "Vendas", valor: vendas.length },
-          { rotulo: "Entregas conferidas", valor: `${ent?.resumo?.ok || 0}${ent?.resumo?.problema ? ` · ${ent.resumo.problema} com problema` : ""}` },
-          { rotulo: "Nota dos clientes", valor: stats?.nota_media != null ? stats.nota_media.toFixed(1) : "—" },
-        ]} />
-
-      <OperacaoAgora dados={equipe} />
-
-      <SolicitacoesInternas />
-
-      <MinhaEquipe dados={equipe} dias={dias} />
-
       <Card className="border-0 shadow-md" data-guia="placar">
         <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><Trophy className="w-4 h-4 text-primary" /> Placar do processo por vendedor</CardTitle></CardHeader>
         <CardContent className="space-y-2.5">
@@ -157,6 +138,60 @@ function Painel({ token }: { token: string }) {
           )}
         </CardContent>
       </Card>
+    </>
+  );
+
+  // DIRETORIA (dona da loja): o essencial em linguagem simples; a tela completa fica recolhida, só para ver
+  if (diretoria) return (
+    <>
+      <div className="flex flex-nowrap gap-2">
+        {([[7, "Esta semana"], [30, "Este mês"], [90, "3 meses"]] as const).map(([d, t]) => <Button key={d} variant={dias === d ? "default" : "outline"} className="h-11 flex-1 text-[15px]" onClick={() => setDias(d)}>{t}</Button>)}
+      </div>
+      <LojaHoje resumo={equipe?.resumo} pessoas={equipe?.pessoas} />
+      <NumerosDoPeriodo dias={dias} vendas={vend ? vendas.length : null} entregas={ent ? ent.resumo?.ok || 0 : null} nota={stats?.nota_media ?? null} />
+      <MinhaEquipe dados={equipe} dias={dias} />
+      <RoteiroDiretoria pessoas={equipe?.pessoas} />
+      <details className="group rounded-xl bg-white shadow-md" data-guia="detalhes-diretoria">
+        <summary className="list-none cursor-pointer p-4 flex items-center justify-between gap-2 min-h-[52px]">
+          <span className="font-semibold text-[16px]">Ver tudo em detalhes</span>
+          <span className="text-sm text-teal-700 font-medium group-open:hidden shrink-0">Abrir</span>
+          <span className="text-sm text-teal-700 font-medium hidden group-open:inline shrink-0">Fechar</span>
+        </summary>
+        <div className="px-3 pb-4 space-y-4" data-menu-fora>
+          <p className="text-[14px] leading-5 text-muted-foreground px-1">A mesma visão do gerente geral: pedidos internos, placar dos vendedores, vendas, atendimentos, entregas, oficinas e trocas de óleo. Só para acompanhar.</p>
+          <SolicitacoesInternas somenteLeitura />
+          <PlacarEVendas />
+          <OrdensServico modo="leitura" depoisDoBloco={<ScannerEntrada modo="leitura" />} />
+          <TrocasClientes />
+        </div>
+      </details>
+      <div className="h-32" aria-hidden="true" />
+    </>
+  );
+
+  return (
+    <>
+      <div className="flex gap-1.5">
+        {[7, 30, 90].map((d) => <Button key={d} size="sm" variant={dias === d ? "default" : "outline"} className="h-8" onClick={() => setDias(d)}>{d} dias</Button>)}
+      </div>
+
+      {/* bloco principal: o processo cumprido no período e os números de apoio */}
+      <HeroiCompacto id="heroi-gerencia" rotulo={`Processo cumprido · ${dias} dias`} textura="grade"
+        numero={media == null ? "—" : `${media}%`}
+        linha={media == null ? "Nenhuma venda no período." : `Média das 6 etapas nas ${vendas.length} ${vendas.length === 1 ? "venda" : "vendas"} do período.`}
+        numeros={[
+          { rotulo: "Vendas", valor: vendas.length },
+          { rotulo: "Entregas conferidas", valor: `${ent?.resumo?.ok || 0}${ent?.resumo?.problema ? ` · ${ent.resumo.problema} com problema` : ""}` },
+          { rotulo: "Nota dos clientes", valor: stats?.nota_media != null ? stats.nota_media.toFixed(1) : "—" },
+        ]} />
+
+      <OperacaoAgora dados={equipe} />
+
+      <SolicitacoesInternas />
+
+      <MinhaEquipe dados={equipe} dias={dias} />
+
+      <PlacarEVendas />
 
       <OrdensServico modo="leitura" depoisDoBloco={<ScannerEntrada modo="leitura" />} />
 
@@ -172,5 +207,7 @@ function Painel({ token }: { token: string }) {
 export default function GerenciaLink() {
   const { token = "" } = useParams();
   setLinkToken(token);
-  return <LinkShell token={token} titulo="Gerência">{(me) => <><Painel token={token} /><CopilotoGerencia nome={me.nome} /></>}</LinkShell>;
+  return <LinkShell token={token} titulo="Gerência">{(me) => me.papel === "diretoria"
+    ? <><Painel token={token} diretoria /><CopilotoDiretoria nome={me.nome} token={token} /></>
+    : <><Painel token={token} /><CopilotoGerencia nome={me.nome} /></>}</LinkShell>;
 }

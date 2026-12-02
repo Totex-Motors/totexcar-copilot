@@ -74,7 +74,7 @@ function SemLink() {
 export function MinhaEquipe({ dados, dias }: { dados?: Dados; dias: number }) {
   if (!dados) return null;
   const vend = dados.pessoas.filter((p) => p.papel === "vendedor").sort((a, b) => (b.vendas || 0) - (a.vendas || 0) || a.nome.localeCompare(b.nome));
-  const manut = dados.pessoas.filter((p) => p.papel !== "vendedor" && p.papel !== "gerente_geral")
+  const manut = dados.pessoas.filter((p) => p.papel !== "vendedor" && p.papel !== "gerente_geral" && p.papel !== "diretoria")
     .sort((a, b) => (a.papel === "gerente_manutencao" ? -1 : b.papel === "gerente_manutencao" ? 1 : a.nome.localeCompare(b.nome)));
   const parado = (p: Pessoa) => !p.vendas;
   return (
