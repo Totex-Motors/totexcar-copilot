@@ -39,12 +39,37 @@ async function aiTexto(sys: string, user: string): Promise<string> {
   return (((await res.json()).content || []).find((b: any) => b.type === "text")?.text || "").trim();
 }
 
+// CONVERSAS (CRM): guarda cada mensagem do grupo da loja (inclusive os avisos do próprio Co-pilot), para o
+// histórico com busca no link da gerência. Só grupo autorizado; mensagem sem texto entra como "(mídia)".
+const dig8 = (s: unknown) => String(s ?? "").replace(/\D/g, "").slice(-8);
+async function guardar(m: NonNullable<ReturnType<typeof lerMensagem>>, loja: string) {
+  try {
+    let membroId: string | null = null, nome = m.autorNome || null;
+    if (!m.deMim && m.autorTel) {
+      const { data: eq } = await admin.from("posvenda_equipe").select("id, nome, phone").eq("dealership", loja);
+      const mb = (eq || []).find((x: any) => dig8(x.phone) && dig8(x.phone) === dig8(m.autorTel));
+      if (mb) { membroId = mb.id; nome = mb.nome; }
+    }
+    if (m.deMim) { // aviso enviado pelo sistema: já foi gravado no envio (avisarGrupo); não duplica
+      const { data: ja } = await admin.from("grupo_mensagens").select("id").eq("grupo_id", m.grupo).eq("do_sistema", true)
+        .gte("created_at", new Date(Date.now() - 5 * 60_000).toISOString()).eq("texto", m.texto ? m.texto.slice(0, 4000) : "").limit(1);
+      if (ja?.length) return;
+    }
+    await admin.from("grupo_mensagens").upsert({
+      dealership: loja, grupo_id: m.grupo, msg_id: m.id, autor_nome: m.deMim ? "Co-pilot" : nome, autor_tel: m.deMim ? null : m.autorTel || null,
+      membro_id: membroId, do_sistema: m.deMim, texto: m.texto ? m.texto.slice(0, 4000) : null,
+    }, { onConflict: "grupo_id,msg_id", ignoreDuplicates: true });
+  } catch (e) { console.error("grupo_mensagens:", e); }
+}
+
 async function tratar(body: any) {
   const m = lerMensagem(body);
-  if (!m || m.deMim || !m.texto || !m.id) return;
-  if (!chamouNina(m, body?.owner)) return;
+  if (!m || !m.id) return;
   const loja = await lojaDoGrupo(admin, m.grupo);
   if (!loja) return; // grupo não autorizado por nenhuma loja: silêncio
+  await guardar(m, loja);
+  if (m.deMim || !m.texto) return;
+  if (!chamouNina(m, body?.owner)) return;
   const chave = `grupo:${m.grupo.split("@")[0]}`;
   // mesma mensagem entregue 2x pelo webhook
   const { data: ja } = await admin.from("whatsapp_events").select("id").eq("kind", "grupo_nina").eq("from_phone", chave).eq("raw->>id", m.id).limit(1);

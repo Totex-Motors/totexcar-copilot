@@ -116,6 +116,10 @@ export async function avisarGrupo(sb: any, loja: string, texto: string, cfg?: an
   try {
     const r = await fetch(`${url}/send/text`, { method: "POST", headers: { "content-type": "application/json", token }, body: JSON.stringify({ number: grupo, text: texto }) });
     if (!r.ok) console.error("posvenda grupo:", r.status, (await r.text()).slice(0, 200));
+    // CONVERSAS (CRM): o aviso do sistema entra no histórico do grupo
+    if (r.ok) {
+      try { await sb.from("grupo_mensagens").insert({ dealership: loja, grupo_id: grupo, msg_id: `api-${crypto.randomUUID()}`, autor_nome: "Co-pilot", do_sistema: true, texto: String(texto).slice(0, 4000) }); } catch { /* histórico é best-effort */ }
+    }
     return r.ok;
   } catch (e) { console.error("posvenda grupo:", e); return false; }
 }
