@@ -37,7 +37,8 @@ export const TOPICOS_VENDEDOR: Topico[] = [
       "Se o carro passou pelo scanner, o laudo em PDF chega junto. Se o laudo aponta falha, converse com o cliente antes de ele confirmar.",
       "Tudo conferido, o cliente toca em \"Tudo certo\": fica registrado com data, hora e km, a loja é avisada no grupo e o Copiloto pede a avaliação da loja no Google.",
       "Se ele tocar em \"Tem problema\", a equipe é avisada: resolva antes de liberar o carro.",
-      "Fim: a venda aparece como \"Ativou\" em Minhas últimas vendas. Só libere o carro depois do \"Tudo certo\".",
+      "Fim: a venda aparece como \"Entrega confirmada\" em Minhas últimas vendas. Só libere o carro depois do \"Tudo certo\".",
+      "Quer ver cada etapa com a tela do celular do cliente? Abra o \"Roteiro da entrega com o cliente\", no fim da página.",
     ],
     exemplo: [
       { de: "voce", texto: "", anexo: "Escaneou o QR da etiqueta" },
@@ -48,8 +49,8 @@ export const TOPICOS_VENDEDOR: Topico[] = [
       { de: "copiloto", texto: "Entrega registrada em 02/12/2026 às 15:40, com 20.950 km. Bom proveito do seu carro!" },
     ],
     tour: [
-      { rota: ".", seletor: '[data-guia="entrega-proximo"], [data-guia="etiqueta"]', dica: "Agora é com o cliente: cole a etiqueta no para-brisa e peça para ele escanear o QR. O Copiloto faz o checklist com ele pelo WhatsApp." },
-      { rota: ".", seletor: '[data-guia="ultimas"], [data-guia="registrar"]', dica: "No fim, a venda aparece como \"Ativou\". \"Falta escanear\" quer dizer que o cliente ainda não fez o checklist." },
+      { rota: ".", seletor: '[data-guia="entrega-proximo"], [data-guia="roteiro"]', dica: "Siga este roteiro com o cliente: cada etapa mostra o que você faz e o que aparece no celular dele, até o \"Tudo certo\"." },
+      { rota: ".", seletor: '[data-guia="ultimas"], [data-guia="registrar"]', dica: "No fim, a venda aparece como \"Entrega confirmada\". \"Falta escanear\", \"Checklist em andamento\" ou \"Problema na entrega\" querem dizer que ainda não terminou." },
     ],
   },
   {
@@ -61,11 +62,11 @@ export const TOPICOS_VENDEDOR: Topico[] = [
       "Na entrega, cole a etiqueta no para-brisa.",
       "Peça para o cliente escanear o QR com o celular. O Copiloto abre no WhatsApp dele.",
       "O Copiloto faz o checklist de entrega com o cliente: foto do painel e \"Tudo certo\".",
-      "Só libere o carro depois do checklist. Em Minhas últimas vendas, \"Ativou\" mostra que deu certo.",
+      "Só libere o carro depois do checklist. Em Minhas últimas vendas, \"Entrega confirmada\" mostra que deu certo.",
     ],
     tour: [
       { rota: ".", seletor: aqui("etiqueta"), dica: "Digite aqui o número da etiqueta QR que vai no para-brisa." },
-      { rota: ".", seletor: `${aqui("ultimas")}, ${aqui("registrar")}`, dica: "Depois da venda, acompanhe aqui: \"Ativou\" quando o cliente escaneou, \"Falta escanear\" quando ainda não." },
+      { rota: ".", seletor: `${aqui("ultimas")}, ${aqui("registrar")}`, dica: "Depois da venda, acompanhe aqui: \"Entrega confirmada\" quando o cliente tocou em Tudo certo; \"Falta escanear\" quando ainda não escaneou a etiqueta" },
     ],
   },
   {
