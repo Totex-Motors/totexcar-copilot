@@ -10,15 +10,25 @@ import { maskCpf, cpfValido } from "@/lib/cpf";
 import { textoOsCarro } from "@/components/oficina/comum";
 import { CopilotoVendedor, abrirCopilotoNoAssunto } from "@/components/cliente/Copiloto";
 import { TOPICOS_VENDEDOR } from "@/components/cliente/copiloto-vendedor";
+import { RoteiroEntrega } from "@/components/dealer/RoteiroEntrega";
 
 // LINK DO VENDEDOR: /venda/{token}. Tela única, pensada pro celular, SÓ com o cadastro da venda — sem login
 // e sem o resto do painel. O token é pessoal (gerado no painel, aba Atendimento → Equipe) e já identifica
 // o vendedor e a loja: a venda sai no nome dele, o cliente recebe as boas-vindas e a etiqueta é vinculada.
 
 type Carro = { id: string; desc: string; versao: string | null; cor: string | null; placa?: string | null; preco: number | null; km: number | null; capa: string | null; preparacao?: { data: string; km: number } | null; os?: { numero: number; status: string; oficina: string } | null };
-type Venda = { id: string; cliente: string; carro: string | null; data: string; etiqueta: string | null; ativou: boolean };
+type Venda = { id: string; cliente: string; carro: string | null; data: string; etiqueta: string | null; ativou: boolean; entrega?: string | null };
 type Info = { loja: string; vendedor: { nome: string }; carros: Carro[]; aviso: string | null; vendas: Venda[] };
 
+// situação da entrega de cada venda (checklist feito com o cliente)
+type Situacao = "ok" | "problema" | "andamento" | "falta";
+const situacao = (v: Venda): Situacao => v.entrega === "ok" ? "ok" : v.entrega === "problema" ? "problema" : v.entrega ? "andamento" : v.ativou ? "andamento" : "falta";
+const SITUACAO: Record<Situacao, { txt: string; cls: string }> = {
+  ok: { txt: "Entrega confirmada", cls: "bg-green-100 text-green-800" },
+  problema: { txt: "Problema na entrega", cls: "bg-red-100 text-red-800" },
+  andamento: { txt: "Checklist em andamento", cls: "bg-sky-100 text-sky-800" },
+  falta: { txt: "Falta escanear", cls: "bg-amber-100 text-amber-800" },
+};
 const dataBR = (s?: string | null) => (s ? String(s).slice(0, 10).split("-").reverse().join("/") : "");
 const kmBR = (n?: number | null) => (n ? `${Number(n).toLocaleString("pt-BR")} km` : "");
 const ERROS: Record<string, string> = {
@@ -126,8 +136,9 @@ export default function VendaRapida() {
                 {ok.revisado ? <li><Wrench className="inline w-3.5 h-3.5 mr-1 align-text-bottom text-green-600" />Troca de óleo da preparação ligada ao Co-pilot do cliente.</li>
                   : ok.semPrep ? <li className="text-amber-700"><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Este carro está sem troca de óleo registrada. Avise o gerente de manutenção antes da entrega.</li> : null}
               </ul>
-              <div className="rounded-lg bg-teal-50 border border-teal-200 p-3 text-sm" data-guia="entrega-proximo">
-                <b>Agora, na entrega:</b> cole a etiqueta no para-brisa e peça pro cliente escanear. O Co-pilot faz o <b>checklist de entrega</b> com ele (foto do painel e “Tudo certo”). Só libere o carro depois do OK.
+              <div data-guia="entrega-proximo">
+                <p className="text-sm font-semibold text-teal-800 mb-2">Agora, a entrega com o cliente: siga o roteiro abaixo.</p>
+                <RoteiroEntrega carro={ok.carro} vendedor={info.vendedor.nome} />
               </div>
               <Button variant="outline" className="w-full h-11 gap-2" data-guia="entrega-ok" onClick={() => { const t = TOPICOS_VENDEDOR.find((x) => x.id === "entrega"); if (t) abrirCopilotoNoAssunto(t); }}>
                 <img src="/copiloto/busto.webp" alt="" aria-hidden="true" className="w-7 h-7 rounded-full object-cover" /> Como fazer a entrega com o cliente
@@ -220,12 +231,22 @@ export default function VendaRapida() {
                 {info.vendas.map((v) => (
                   <div key={v.id} className="py-2 flex items-center gap-2 text-sm">
                     <div className="flex-1 min-w-0"><div className="truncate"><b>{v.cliente}</b>{v.carro ? ` · ${v.carro}` : ""}</div><div className="text-xs text-muted-foreground">{dataBR(v.data)}{v.etiqueta ? ` · ${v.etiqueta}` : ""}</div></div>
-                    <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${v.ativou ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>{v.ativou ? "Ativou" : "Falta escanear"}</span>
+                    <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${SITUACAO[situacao(v)].cls}`}>{SITUACAO[situacao(v)].txt}</span>
                   </div>
                 ))}
               </div>
             </CardContent>
           </Card>
+        )}
+        {!ok && (
+          <details className="group rounded-xl bg-white shadow-md" data-guia="roteiro">
+            <summary className="list-none cursor-pointer p-4 flex items-center justify-between gap-2 min-h-[44px]">
+              <span className="font-semibold">Roteiro da entrega com o cliente</span>
+              <span className="text-xs text-teal-700 font-medium group-open:hidden">Ver etapas</span>
+              <span className="text-xs text-teal-700 font-medium hidden group-open:inline">Fechar</span>
+            </summary>
+            <div className="px-4 pb-4"><RoteiroEntrega carro={carro?.desc || (fora ? f.carro : null)} vendedor={info.vendedor.nome} /></div>
+          </details>
         )}
       </main>
       <CopilotoVendedor vendedor={info.vendedor.nome} />

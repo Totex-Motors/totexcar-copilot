@@ -526,9 +526,13 @@ async function vendaRapida(p: any): Promise<Response> {
     const ids = (js || []).map((j: any) => j.id);
     const { data: tags } = ids.length ? await admin.from("car_tags").select("journey_id, label, status, activated_at").in("journey_id", ids) : { data: [] };
     const tagDe: Record<string, any> = Object.fromEntries((tags || []).map((x: any) => [x.journey_id, x]));
+    // situação da entrega de cada venda (checklist feito com o cliente): ok, problema, aguardando_foto, aguardando_confirmacao
+    const { data: cks } = ids.length ? await admin.from("entrega_checklists").select("journey_id, status, iniciado_em").in("journey_id", ids).order("iniciado_em", { ascending: false }) : { data: [] };
+    const ckDe: Record<string, string> = {};
+    (cks || []).forEach((c: any) => { if (c.journey_id && !ckDe[c.journey_id]) ckDe[c.journey_id] = c.status; });
     const vendas = (js || []).map((j: any) => ({
       id: j.id, cliente: String(j.customer_name || "Cliente").split(" ")[0], carro: j.car_desc, data: j.purchase_date || String(j.created_at).slice(0, 10),
-      etiqueta: tagDe[j.id]?.label || null, ativou: !!tagDe[j.id]?.activated_at,
+      etiqueta: tagDe[j.id]?.label || null, ativou: !!tagDe[j.id]?.activated_at, entrega: ckDe[j.id] || null,
     }));
     return json({ ok: true, loja, vendedor: { nome: membro.nome }, carros: est.carros, aviso: (est as any).aviso || null, vendas });
   }
