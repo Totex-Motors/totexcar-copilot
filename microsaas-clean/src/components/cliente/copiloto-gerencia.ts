@@ -27,11 +27,12 @@ export const TOPICOS_GERENCIA: Topico[] = [
   },
   {
     id: "solicitacoes", titulo: "Solicitações internas",
-    palavras: ["solicitacao", "solicitacoes", "pedido", "lavagem", "polimento", "estetica", "martelinho", "funilaria", "mecanica", "eletrica", "injecao", "peca", "pecas", "acessorio", "insulfilm", "agenda", "eu pego", "correria", "comprar"],
-    resumo: "Serviços nos carros da loja e compras (lavagem, funilaria, peças...) com o prazo de quando tem que estar pronto.",
+    palavras: ["solicitacao", "solicitacoes", "pedido", "lavagem", "polimento", "estetica", "martelinho", "funilaria", "mecanica", "eletrica", "injecao", "peca", "pecas", "acessorio", "insulfilm", "agenda", "eu pego", "correria", "comprar", "laudo", "cautelar", "ecv", "vistoria", "aprovar", "aprovacao", "recusar"],
+    resumo: "Serviços nos carros da loja, compras e laudos (lavagem, funilaria, peças, cautelar, ECV...) com o prazo de quando tem que estar pronto.",
     passos: [
       "Quem precisa toca em \"Nova solicitação\": escolhe o tipo, o carro, descreve e marca o dia e a hora em que tem que estar pronto.",
       "Pode deixar para \"quem pegar primeiro\" ou já escolher quem vai fazer. O grupo da loja é avisado na hora.",
+      "Pedido de vendedor (lavagem, laudo cautelar, ECV...) chega em \"Pedidos para aprovar\": o Lucas ou o Fuji aprova (com prazo e responsável) ou recusa com o motivo. O vendedor é avisado.",
       "Quem vai fazer a correria (levar, trazer, comprar) toca em \"Eu pego\".",
       "Terminou: \"Concluir\", com o que foi feito e o valor gasto, se teve. O grupo é avisado.",
       "A Agenda mostra primeiro as atrasadas, depois hoje, amanhã e os próximos dias. Em \"Minhas\" ficam só as suas.",

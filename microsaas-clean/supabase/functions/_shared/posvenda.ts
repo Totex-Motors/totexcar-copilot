@@ -153,7 +153,7 @@ const nomes = (ms: any[]) => ms.map((m) => `*${m.nome}*`).join(" / ");
 
 // avisa individualmente quem está no degrau (só chega se a pessoa falou com o Co-pilot nas últimas 24h —
 // fora disso a Meta bloqueia; o grupo é o canal garantido)
-async function avisarIndividual(sb: any, ms: any[], texto: string) {
+export async function avisarIndividual(sb: any, ms: any[], texto: string) {
   const wa = await loadWaSettings(sb);
   for (const m of ms) { try { if (await janelaAberta(sb, m.phone)) await waSendText(wa, m.phone, texto); } catch { /* */ } }
 }

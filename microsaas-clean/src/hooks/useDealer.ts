@@ -320,13 +320,15 @@ export const usePosvendaAcao = () =>
 export interface Solicitacao {
   id: string; numero: number; tipo: string; descricao: string; vehicle_id: string | null; car_desc: string | null; placa: string | null;
   entregar_em: string | null; prioridade: "normal" | "urgente"; fornecedor: string | null;
-  status: "aberta" | "em_andamento" | "concluida" | "cancelada";
+  status: "aguardando_aprovacao" | "aberta" | "em_andamento" | "concluida" | "cancelada" | "recusada";
+  origem?: "equipe" | "vendedor"; aprovada_por?: string | null; aprovada_em?: string | null;
+  recusada_por?: string | null; recusada_em?: string | null; motivo_recusa?: string | null;
   solicitado_por: string | null; solicitado_por_id: string | null; responsavel_id: string | null; responsavel_nome: string | null;
   assumida_em: string | null; concluida_em: string | null; concluida_por: string | null; obs_conclusao: string | null; valor: number | null;
   cancelada_em: string | null; cancelada_por: string | null; created_at: string; updated_at: string;
 }
 export interface SolicitacoesDados {
-  abertas: Solicitacao[]; encerradas: Solicitacao[]; tipos: Record<string, string>;
+  para_aprovar?: Solicitacao[]; abertas: Solicitacao[]; encerradas: Solicitacao[]; tipos: Record<string, string>;
   equipe: { id: string; nome: string; papel: string }[]; eu: { id: string; papel: string } | null;
 }
 export const useSolicitacoes = (enabled: boolean) =>

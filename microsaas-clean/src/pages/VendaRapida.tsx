@@ -10,6 +10,7 @@ import { maskCpf, cpfValido } from "@/lib/cpf";
 import { textoOsCarro } from "@/components/oficina/comum";
 import { CopilotoVendedor, abrirCopilotoNoAssunto } from "@/components/cliente/Copiloto";
 import { TOPICOS_VENDEDOR } from "@/components/cliente/copiloto-vendedor";
+import { SolicitacoesVendedor } from "@/components/oficina/Solicitacoes";
 import { RoteiroEntrega } from "@/components/dealer/RoteiroEntrega";
 import { EquipeShell } from "@/components/link/EquipeShell";
 
@@ -230,6 +231,9 @@ export default function VendaRapida() {
               </div>
             </CardContent>
           </Card>
+        )}
+        {!ok && (
+          <SolicitacoesVendedor token={String(token)} carros={info.carros as any} />
         )}
         {!ok && (
           <details className="group rounded-xl bg-white shadow-md" data-guia="roteiro">

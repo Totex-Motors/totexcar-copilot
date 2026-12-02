@@ -26,6 +26,19 @@ export const TOPICOS_VENDEDOR: Topico[] = [
     ],
   },
   {
+    id: "pedido", titulo: "Pedir serviço ou laudo",
+    palavras: ["pedido", "pedir", "solicitacao", "lavagem", "polimento", "estetica", "insulfilm", "acessorio", "laudo", "cautelar", "ecv", "vistoria", "martelinho", "funilaria"],
+    resumo: "Precisa de lavagem, acessório, laudo cautelar ou ECV para uma venda? Peça por aqui. O Lucas ou o Fuji aprova e a equipe faz.",
+    passos: [
+      "Em \"Pedir serviço ou laudo\", toque em \"Novo pedido\".",
+      "Escolha o que precisa, o carro e descreva. Marque o dia e a hora em que tem que estar pronto.",
+      "O pedido vai para a aprovação do Lucas ou do Fuji, que são avisados na hora.",
+      "Aprovado, entra na agenda do Leo e do Jorginho. Você vê aqui: aprovado, com quem está e quando ficou pronto.",
+      "Recusado, aparece o motivo. Ainda não aprovado? Você pode cancelar.",
+    ],
+    tour: [{ rota: ".", seletor: '[data-guia="solicitacoes-vendedor"]', dica: "Aqui você pede serviço ou laudo e acompanha os seus pedidos." }],
+  },
+  {
     id: "entrega", titulo: "Entrega com o cliente", autoExemplo: true,
     palavras: ["entrega", "entregar", "checklist", "check-list", "check list", "qr", "escanear", "tudo certo", "tem problema", "finalizar", "liberar o carro", "final"],
     resumo: "Depois de registrar a venda, a entrega é feita junto com o cliente, no carro. O Copiloto conduz tudo pelo WhatsApp dele; você acompanha do lado.",

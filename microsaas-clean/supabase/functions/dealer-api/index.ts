@@ -11,7 +11,7 @@ import { estadoOleo, registrarTrocaOleo } from "../_shared/oleo.ts";
 import { controleKm } from "../_shared/km.ts";
 import { listarChecklists, ITENS_ENTREGA } from "../_shared/entrega.ts";
 import { SERVICOS, avisarOficina, novoToken, linkDaOficina, salvarFoto, comFotos, validarServico, prepararDaOS, ligarNaVenda, vendaDoCarro, avisarNovaOS, avisarChegada, avisarConclusao, avisarExtra, avisarDecisaoExtra, PRAZO_HORAS } from "../_shared/oficina.ts";
-import { avisarGrupo, listarGrupos, encerrarPeloPainel, variantesTel, PAPEL, MOTIVO, textoHorario, TIPO_OPORTUNIDADE } from "../_shared/posvenda.ts";
+import { avisarGrupo, avisarIndividual, listarGrupos, encerrarPeloPainel, variantesTel, PAPEL, MOTIVO, textoHorario, TIPO_OPORTUNIDADE } from "../_shared/posvenda.ts";
 import { garantirWebhook } from "../_shared/grupo-nina.ts";
 import { registrarLaudo } from "../_shared/scanner-pdf.ts";
 import { novoUpload, ultimoLaudo, comScanner, listarLaudos, laudoParaTela, compararLaudos, textoComparacao, textoFalhas } from "../_shared/scanner.ts";
@@ -542,6 +542,28 @@ async function vendaRapida(p: any): Promise<Response> {
     const payload = { ...p, vendedor_id: membro.id, cortesia: false, valor_compra: undefined, origem: undefined };
     return await criarVenda(loja, { id: dono?.[0]?.id || null }, payload);
   }
+  // SOLICITAÇÕES do vendedor (lavagem, laudo cautelar/ECV, acessórios...): entram aguardando aprovação do
+  // gerente de manutenção ou do gerente geral; aqui ele acompanha só as dele.
+  if (p.action === "venda_sol_lista") {
+    const desde = new Date(Date.now() - 30 * 86400000).toISOString();
+    const { data } = await admin.from("solicitacoes_internas").select("*").eq("dealership", loja).eq("solicitado_por_id", membro.id)
+      .or(`status.in.(aguardando_aprovacao,aberta,em_andamento),updated_at.gte.${desde}`).order("created_at", { ascending: false }).limit(50);
+    return json({ ok: true, solicitacoes: data || [], tipos: TIPO_SOL });
+  }
+  if (p.action === "venda_sol_criar") {
+    const r = await criarSolicitacao(loja, { id: membro.id, nome: membro.nome, papel: "vendedor" }, p);
+    if (r.error) return json({ error: r.error }, 400);
+    return json({ ok: true, solicitacao: r.sol });
+  }
+  if (p.action === "venda_sol_cancelar") {
+    const { data: sol } = await admin.from("solicitacoes_internas").select("*").eq("id", String(p.id || "")).eq("dealership", loja).eq("solicitado_por_id", membro.id).maybeSingle();
+    if (!sol) return json({ error: "solicitacao_nao_encontrada" }, 404);
+    if (!["aguardando_aprovacao", ...SOL_ABERTA].includes(sol.status)) return json({ error: "ja_encerrada" }, 400);
+    const agora = new Date().toISOString();
+    await admin.from("solicitacoes_internas").update({ status: "cancelada", cancelada_em: agora, cancelada_por: membro.nome, updated_at: agora }).eq("id", sol.id);
+    await avisarGrupo(admin, loja, `🚫 *Solicitação #${sol.numero}* · ${TIPO_SOL[sol.tipo] || sol.tipo} cancelada por ${membro.nome}: ${carroSol(sol)}`).catch(() => false);
+    return json({ ok: true });
+  }
   return json({ error: "acao_invalida" }, 400);
 }
 
@@ -645,10 +667,11 @@ async function oficinaParceira(p: any): Promise<Response> {
 }
 
 
-// SOLICITAÇÕES INTERNAS (lavagem, funilaria, peças...): textos e regras comuns às ações sol_*
+// SOLICITAÇÕES INTERNAS (lavagem, funilaria, peças, laudos...): textos e regras comuns às ações sol_* e venda_sol_*
 const TIPO_SOL: Record<string, string> = {
   lavagem: "Lavagem", polimento: "Polimento", estetica: "Estética", martelinho: "Martelinho de ouro", funilaria: "Funilaria",
-  mecanica: "Mecânica", auto_eletrica: "Auto elétrica", injecao: "Injeção", pecas: "Peças", acessorios: "Acessórios / insulfilm", outro: "Outro",
+  mecanica: "Mecânica", auto_eletrica: "Auto elétrica", injecao: "Injeção", pecas: "Peças", acessorios: "Acessórios / insulfilm",
+  laudo_cautelar: "Laudo cautelar", laudo_ecv: "Laudo ECV (vistoria)", outro: "Outro",
 };
 const quandoBR = (iso?: string | null) => {
   if (!iso) return "sem data";
@@ -659,15 +682,73 @@ const quandoBR = (iso?: string | null) => {
 };
 const carroSol = (x: any) => x.car_desc ? `${x.car_desc}${x.placa ? ` (${x.placa})` : ""}` : (x.placa || "sem carro");
 const GERENTES_SOL = ["gerente_manutencao", "gerente_geral"];
+const SOL_ABERTA = ["aberta", "em_andamento"];
+const fichaSol = (x: any) => [
+  `🚗 ${carroSol(x)}`,
+  `📅 Pronto até: ${quandoBR(x.entregar_em)}`,
+  `📝 ${x.descricao}`,
+  x.fornecedor ? `📍 ${x.fornecedor}` : "",
+].filter(Boolean).join("\n");
+
+// aviso individual (WhatsApp oficial, só chega se a pessoa falou com o Co-pilot nas últimas 24h; o grupo é o canal garantido)
+async function avisarMembros(loja: string, filtro: { papeis?: string[]; ids?: string[] }, texto: string) {
+  try {
+    let q = admin.from("posvenda_equipe").select("id, nome, phone, papel").eq("dealership", loja).eq("ativo", true);
+    if (filtro.papeis) q = q.in("papel", filtro.papeis);
+    if (filtro.ids) q = q.in("id", filtro.ids.filter(Boolean));
+    const { data } = await q;
+    if (data?.length) await avisarIndividual(admin, data, texto);
+  } catch (e) { console.error("solicitacao aviso individual:", e); }
+}
+
+// cria a solicitação. Pedido do VENDEDOR entra "aguardando_aprovacao" (aprova o gerente de manutenção ou o
+// gerente geral); o da equipe de manutenção e da gerência já vai para a agenda.
+async function criarSolicitacao(loja: string, autor: { id: string | null; nome: string | null; papel: string | null }, p: any): Promise<{ error?: string; sol?: any }> {
+  const tipo = String(p.tipo || "");
+  const descricao = String(p.descricao || "").trim().slice(0, 1000);
+  if (!TIPO_SOL[tipo]) return { error: "tipo_invalido" };
+  if (descricao.length < 3) return { error: "descreva_o_pedido" };
+  const entregar = p.entregar_em ? new Date(String(p.entregar_em)) : null;
+  if (entregar && isNaN(entregar.getTime())) return { error: "data_invalida" };
+  const vendedor = autor.papel === "vendedor";
+  let resp: any = null;
+  if (p.responsavel_id && !vendedor) {
+    ({ data: resp } = await admin.from("posvenda_equipe").select("id, nome").eq("id", String(p.responsavel_id)).eq("dealership", loja).maybeSingle());
+  }
+  const row = {
+    dealership: loja, tipo, descricao,
+    vehicle_id: p.vehicle_id ? String(p.vehicle_id) : null,
+    car_desc: String(p.car_desc || "").trim().slice(0, 120) || null,
+    placa: String(p.placa || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8) || null,
+    entregar_em: entregar ? entregar.toISOString() : null,
+    prioridade: p.prioridade === "urgente" ? "urgente" : "normal",
+    fornecedor: String(p.fornecedor || "").trim().slice(0, 120) || null,
+    solicitado_por: autor.nome || null, solicitado_por_id: autor.id || null,
+    responsavel_id: resp?.id || null, responsavel_nome: resp?.nome || null,
+    status: vendedor ? "aguardando_aprovacao" : "aberta", origem: vendedor ? "vendedor" : "equipe",
+  };
+  const { data: sol, error } = await admin.from("solicitacoes_internas").insert(row).select("*").single();
+  if (error) return { error: /does not exist|column/i.test(error.message) ? "rode_o_sql_das_solicitacoes" : error.message };
+  const cab = `*Solicitação #${sol.numero}* · ${TIPO_SOL[tipo]}${sol.prioridade === "urgente" ? " · *URGENTE*" : ""}`;
+  if (vendedor) {
+    const txt = `🟡 ${cab}\nPedido do vendedor *${sol.solicitado_por || "vendedor"}*: *aguardando aprovação* do gerente de manutenção ou do gerente geral.\n${fichaSol(sol)}\n\nAprovar ou recusar: no link da oficina ou da gerência, em Solicitações internas.`;
+    await avisarGrupo(admin, loja, txt).catch(() => false);
+    await avisarMembros(loja, { papeis: GERENTES_SOL }, txt);
+  } else {
+    await avisarGrupo(admin, loja, `🧰 ${cab}\n${fichaSol(sol)}\nPedido por ${sol.solicitado_por || "gerência"} · ${sol.responsavel_nome ? `responsável: *${sol.responsavel_nome}*` : "quem pegar primeiro (toque em Eu pego no link)"}`).catch(() => false);
+    if (sol.responsavel_id) await avisarMembros(loja, { ids: [sol.responsavel_id] }, `🧰 ${cab} ficou com você.\n${fichaSol(sol)}`);
+  }
+  return { sol };
+}
 
 // O que cada função alcança pelo link pessoal (o vendedor usa só venda_*, tratado em vendaRapida)
 const ACOES_DO_LINK: Record<string, string[]> = {
-  gerente_manutencao: ["link_me", "sol_lista", "sol_criar", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "estoque_lista", "preparacao_lista", "preparacao_save", "preparacao_del", "oficina_trocas", "oficina_troca_registrar",
+  gerente_manutencao: ["link_me", "sol_lista", "sol_criar", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "sol_aprovar", "sol_recusar", "estoque_lista", "preparacao_lista", "preparacao_save", "preparacao_del", "oficina_trocas", "oficina_troca_registrar",
     "oficinas_lista", "os_lista", "os_criar", "os_devolver", "os_concluir_loja", "os_extra_decidir", "os_cancelar", "scanner_upload", "scanner_registrar", "scanner_lista"],
   // apoio de manutenção (leva os carros pras oficinas): o mesmo link do gerente de manutenção; fica fora da
   // escada de atendimento do pós-venda (escalarPara só olha gerente_manutencao / gerente_geral)
   apoio_manutencao: [],
-  gerente_geral: ["link_me", "gerencia_vendas", "gerencia_equipe", "sol_lista", "sol_criar", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "entregas_lista", "posvenda_casos", "posvenda_caso", "posvenda_stats", "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista",
+  gerente_geral: ["link_me", "gerencia_vendas", "gerencia_equipe", "sol_lista", "sol_criar", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "sol_aprovar", "sol_recusar", "entregas_lista", "posvenda_casos", "posvenda_caso", "posvenda_stats", "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista",
     "oficinas_lista", "os_lista", "scanner_lista"],
 };
 
@@ -767,58 +848,32 @@ Deno.serve(async (req) => {
         return json({ ok: true, dias, vendas, placar });
       }
 
-      // SOLICITAÇÕES INTERNAS: a agenda de serviços nos carros da loja e de compras (peças, acessórios)
+      // SOLICITAÇÕES INTERNAS: a agenda de serviços nos carros da loja, compras e laudos
       case "sol_lista": {
         if (!writeStore) return json({ error: "sem_loja" }, 400);
         const desde = new Date(Date.now() - 60 * 86400000).toISOString();
-        const [{ data: ab }, { data: fe }, { data: eq }] = await Promise.all([
-          admin.from("solicitacoes_internas").select("*").eq("dealership", writeStore).in("status", ["aberta", "em_andamento"]).order("entregar_em", { ascending: true, nullsFirst: false }).limit(300),
-          admin.from("solicitacoes_internas").select("*").eq("dealership", writeStore).in("status", ["concluida", "cancelada"]).gte("updated_at", desde).order("updated_at", { ascending: false }).limit(100),
+        const [{ data: ap }, { data: ab }, { data: fe }, { data: eq }] = await Promise.all([
+          admin.from("solicitacoes_internas").select("*").eq("dealership", writeStore).eq("status", "aguardando_aprovacao").order("created_at", { ascending: true }).limit(100),
+          admin.from("solicitacoes_internas").select("*").eq("dealership", writeStore).in("status", SOL_ABERTA).order("entregar_em", { ascending: true, nullsFirst: false }).limit(300),
+          admin.from("solicitacoes_internas").select("*").eq("dealership", writeStore).in("status", ["concluida", "cancelada", "recusada"]).gte("updated_at", desde).order("updated_at", { ascending: false }).limit(100),
           admin.from("posvenda_equipe").select("id, nome, papel").eq("dealership", writeStore).eq("ativo", true).in("papel", ["apoio_manutencao", "gerente_manutencao"]),
         ]);
-        return json({ ok: true, abertas: ab || [], encerradas: fe || [], tipos: TIPO_SOL, equipe: eq || [], eu: me?.membro ? { id: me.membro.id, papel: me.membro.papel } : null });
+        return json({ ok: true, para_aprovar: ap || [], abertas: ab || [], encerradas: fe || [], tipos: TIPO_SOL, equipe: eq || [], eu: me?.membro ? { id: me.membro.id, papel: me.membro.papel } : null });
       }
 
       case "sol_criar": {
         if (!writeStore) return json({ error: "sem_loja" }, 400);
-        const tipo = String(p.tipo || "");
-        const descricao = String(p.descricao || "").trim().slice(0, 1000);
-        if (!TIPO_SOL[tipo]) return json({ error: "tipo_invalido" }, 400);
-        if (descricao.length < 3) return json({ error: "descreva_o_pedido" }, 400);
-        const entregar = p.entregar_em ? new Date(String(p.entregar_em)) : null;
-        if (entregar && isNaN(entregar.getTime())) return json({ error: "data_invalida" }, 400);
-        let resp: any = null;
-        if (p.responsavel_id) {
-          ({ data: resp } = await admin.from("posvenda_equipe").select("id, nome").eq("id", String(p.responsavel_id)).eq("dealership", writeStore).maybeSingle());
-        }
-        const row = {
-          dealership: writeStore, tipo, descricao,
-          vehicle_id: p.vehicle_id ? String(p.vehicle_id) : null,
-          car_desc: String(p.car_desc || "").trim().slice(0, 120) || null,
-          placa: String(p.placa || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8) || null,
-          entregar_em: entregar ? entregar.toISOString() : null,
-          prioridade: p.prioridade === "urgente" ? "urgente" : "normal",
-          fornecedor: String(p.fornecedor || "").trim().slice(0, 120) || null,
-          solicitado_por: me?.name || null, solicitado_por_id: me?.membro?.id || null,
-          responsavel_id: resp?.id || null, responsavel_nome: resp?.nome || null,
-        };
-        const { data: nova, error } = await admin.from("solicitacoes_internas").insert(row).select("*").single();
-        if (error) return json({ error: /does not exist/i.test(error.message) ? "rode_o_sql_das_solicitacoes" : error.message }, 400);
-        await avisarGrupo(admin, writeStore, [
-          `🧰 *Solicitação #${nova.numero}* · ${TIPO_SOL[tipo]}${nova.prioridade === "urgente" ? " · *URGENTE*" : ""}`,
-          `🚗 ${carroSol(nova)}`,
-          `📅 Pronto até: ${quandoBR(nova.entregar_em)}`,
-          `📝 ${descricao}`,
-          nova.fornecedor ? `📍 ${nova.fornecedor}` : "",
-          `Pedido por ${nova.solicitado_por || "gerência"} · ${nova.responsavel_nome ? `responsável: *${nova.responsavel_nome}*` : "quem pegar primeiro (toque em Eu pego no link)"}`,
-        ].filter(Boolean).join("\n")).catch(() => false);
-        return json({ ok: true, solicitacao: nova });
+        const r = await criarSolicitacao(writeStore, { id: me?.membro?.id || null, nome: me?.name || null, papel: me?.membro?.papel || "gerente_geral" }, p);
+        if (r.error) return json({ error: r.error }, 400);
+        return json({ ok: true, solicitacao: r.sol });
       }
 
       case "sol_assumir":
       case "sol_concluir":
       case "sol_cancelar":
-      case "sol_atualizar": {
+      case "sol_atualizar":
+      case "sol_aprovar":
+      case "sol_recusar": {
         if (!writeStore) return json({ error: "sem_loja" }, 400);
         const { data: sol } = await admin.from("solicitacoes_internas").select("*").eq("id", String(p.id || "")).eq("dealership", writeStore).maybeSingle();
         if (!sol) return json({ error: "solicitacao_nao_encontrada" }, 404);
@@ -826,20 +881,37 @@ Deno.serve(async (req) => {
         const quem = me?.name || "loja";
         const gerente = !me?.membro || GERENTES_SOL.includes(me.membro.papel);
         const dono = !!me?.membro && sol.solicitado_por_id === me.membro.id;
-        const aberta = ["aberta", "em_andamento"].includes(sol.status);
+        const aberta = SOL_ABERTA.includes(sol.status);
+        const aguardando = sol.status === "aguardando_aprovacao";
+        const cab = `*Solicitação #${sol.numero}* · ${TIPO_SOL[sol.tipo] || sol.tipo}`;
         let upd: any = null;
-        if (action === "sol_assumir") {
-          if (!aberta) return json({ error: "ja_encerrada" }, 400);
+        if (action === "sol_aprovar" || action === "sol_recusar") {
+          if (!gerente) return json({ error: "so_gerente_aprova" }, 403);
+          if (!aguardando) return json({ error: "nao_esta_aguardando" }, 400);
+          if (action === "sol_aprovar") {
+            upd = { status: "aberta", aprovada_por: quem, aprovada_em: agora };
+            if (p.entregar_em) { const d = new Date(String(p.entregar_em)); if (!isNaN(d.getTime())) upd.entregar_em = d.toISOString(); }
+            if (p.responsavel_id) {
+              const { data: r } = await admin.from("posvenda_equipe").select("id, nome").eq("id", String(p.responsavel_id)).eq("dealership", writeStore).maybeSingle();
+              if (r) { upd.responsavel_id = r.id; upd.responsavel_nome = r.nome; }
+            }
+          } else {
+            const motivo = String(p.motivo || "").trim().slice(0, 500);
+            if (motivo.length < 3) return json({ error: "diga_o_motivo" }, 400);
+            upd = { status: "recusada", recusada_por: quem, recusada_em: agora, motivo_recusa: motivo };
+          }
+        } else if (action === "sol_assumir") {
+          if (!aberta) return json({ error: aguardando ? "aguardando_aprovacao" : "ja_encerrada" }, 400);
           if (!me?.membro) return json({ error: "so_pelo_link" }, 400);
           upd = { status: "em_andamento", responsavel_id: me.membro.id, responsavel_nome: me.membro.nome, assumida_em: agora };
         } else if (action === "sol_concluir") {
-          if (!aberta) return json({ error: "ja_encerrada" }, 400);
+          if (!aberta) return json({ error: aguardando ? "aguardando_aprovacao" : "ja_encerrada" }, 400);
           const v = p.valor === undefined || p.valor === null || p.valor === "" ? null : Number(String(p.valor).replace(/\./g, "").replace(",", "."));
           if (v !== null && (isNaN(v) || v < 0 || v > 1_000_000)) return json({ error: "valor_invalido" }, 400);
           upd = { status: "concluida", concluida_em: agora, concluida_por: quem, obs_conclusao: String(p.obs || "").trim().slice(0, 1000) || null, valor: v,
             ...(sol.responsavel_id ? {} : me?.membro ? { responsavel_id: me.membro.id, responsavel_nome: me.membro.nome } : {}) };
         } else if (action === "sol_cancelar") {
-          if (!aberta) return json({ error: "ja_encerrada" }, 400);
+          if (!aberta && !aguardando) return json({ error: "ja_encerrada" }, 400);
           if (!gerente && !dono) return json({ error: "so_quem_pediu_ou_gerente" }, 403);
           upd = { status: "cancelada", cancelada_em: agora, cancelada_por: quem };
         } else {
@@ -854,8 +926,24 @@ Deno.serve(async (req) => {
         }
         const { data: nova, error } = await admin.from("solicitacoes_internas").update({ ...upd, updated_at: agora }).eq("id", sol.id).select("*").single();
         if (error) return json({ error: error.message }, 400);
-        if (action === "sol_concluir") {
-          await avisarGrupo(admin, writeStore, `✅ *Solicitação #${nova.numero}* concluída por ${quem}: ${TIPO_SOL[nova.tipo] || nova.tipo} · ${carroSol(nova)}${nova.obs_conclusao ? `\n📝 ${nova.obs_conclusao}` : ""}`).catch(() => false);
+        // avisos: grupo (garantido) + individual a quem pediu e a quem vai fazer
+        const pediu = nova.solicitado_por_id ? [nova.solicitado_por_id] : [];
+        if (action === "sol_aprovar") {
+          const txt = `✅ ${cab} *aprovada* por ${quem}.\nPedido de ${nova.solicitado_por || "vendedor"}.\n${fichaSol(nova)}\n${nova.responsavel_nome ? `Responsável: *${nova.responsavel_nome}*` : "Quem pegar primeiro: toque em Eu pego no link."}`;
+          await avisarGrupo(admin, writeStore, txt).catch(() => false);
+          await avisarMembros(writeStore, { ids: [...pediu, nova.responsavel_id].filter(Boolean) }, txt);
+        } else if (action === "sol_recusar") {
+          const txt = `❌ ${cab} *recusada* por ${quem}.\nPedido de ${nova.solicitado_por || "vendedor"}: ${carroSol(nova)}\nMotivo: ${nova.motivo_recusa}`;
+          await avisarGrupo(admin, writeStore, txt).catch(() => false);
+          await avisarMembros(writeStore, { ids: pediu }, txt);
+        } else if (action === "sol_concluir") {
+          const txt = `✅ ${cab} concluída por ${quem}: ${carroSol(nova)}${nova.obs_conclusao ? `\n📝 ${nova.obs_conclusao}` : ""}`;
+          await avisarGrupo(admin, writeStore, txt).catch(() => false);
+          if (nova.origem === "vendedor") await avisarMembros(writeStore, { ids: pediu }, txt);
+        } else if (action === "sol_assumir" && nova.origem === "vendedor") {
+          await avisarMembros(writeStore, { ids: pediu }, `🧰 ${cab} (${carroSol(nova)}) está com *${nova.responsavel_nome}*.`);
+        } else if (action === "sol_cancelar") {
+          await avisarGrupo(admin, writeStore, `🚫 ${cab} cancelada por ${quem}: ${carroSol(nova)}`).catch(() => false);
         }
         return json({ ok: true, solicitacao: nova });
       }
@@ -878,7 +966,7 @@ Deno.serve(async (req) => {
           estoqueDaLoja(writeStore).catch(() => ({ carros: [] as any[] })),
         ]).catch(() => [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { carros: [] }] as any);
         const { data: sols } = await admin.from("solicitacoes_internas").select("id, status, responsavel_id, entregar_em, concluida_em")
-          .eq("dealership", writeStore).or(`status.in.(aberta,em_andamento),concluida_em.gte.${desde}`).limit(500);
+          .eq("dealership", writeStore).or(`status.in.(aguardando_aprovacao,aberta,em_andamento),concluida_em.gte.${desde}`).limit(500);
         const solAberta = (x: any) => ["aberta", "em_andamento"].includes(x.status);
         const n = (s: any) => String(s || "").trim().toLowerCase();
         const atrasada = (o: any) => ["enviada", "recebida"].includes(o.status) && Date.now() - new Date(o.enviada_em).getTime() > PRAZO_HORAS * 3_600_000;
@@ -924,6 +1012,7 @@ Deno.serve(async (req) => {
           sem_ninguem: abertos.filter((c: any) => !c.agente_id).length,
           oportunidades: (ops || []).filter((o: any) => ["nova", "em_contato"].includes(o.status)).length,
           solicitacoes_abertas: (sols || []).filter(solAberta).length,
+          solicitacoes_para_aprovar: (sols || []).filter((x: any) => x.status === "aguardando_aprovacao").length,
           solicitacoes_atrasadas: (sols || []).filter((x: any) => solAberta(x) && x.entregar_em && new Date(x.entregar_em).getTime() < Date.now()).length,
         };
         return json({ ok: true, dias, resumo, pessoas, oficinas });
