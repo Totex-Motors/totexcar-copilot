@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, Trophy, ShoppingBag, Headset, Lightbulb, Check, X } from "lucide-react";
 import { setLinkToken, usePosvendaCasos, usePosvendaStats, usePosvendaOportunidades, useEntregas } from "@/hooks/useDealer";
 import { LinkShell } from "@/components/link/LinkShell";
+import { HeroiCompacto } from "@/components/dealer/HeroiCompacto";
 import { EntregasChecklist } from "@/components/dealer/EntregasChecklist";
 import { TrocasClientes } from "@/components/dealer/PreparacaoTab";
 import { OrdensServico } from "@/components/oficina/OrdensServico";
@@ -57,12 +58,15 @@ function Painel({ token }: { token: string }) {
         {[7, 30, 90].map((d) => <Button key={d} size="sm" variant={dias === d ? "default" : "outline"} className="h-8" onClick={() => setDias(d)}>{d} dias</Button>)}
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <Kpi label="Vendas" value={String(vendas.length)} />
-        <Kpi label="Processo cumprido" value={media == null ? "—" : `${media}%`} accent={media == null ? "" : media >= 90 ? "text-green-600" : media >= 70 ? "text-amber-600" : "text-red-600"} />
-        <Kpi label="Entregas conferidas" value={`${ent?.resumo?.ok || 0}`} hint={`${ent?.resumo?.problema || 0} com problema`} />
-        <Kpi label="Nota dos clientes" value={stats?.nota_media != null ? stats.nota_media.toFixed(1) : "—"} hint={stats?.min_ate_assumir != null ? `assumem em ${stats.min_ate_assumir} min` : undefined} />
-      </div>
+      {/* bloco principal: o processo cumprido no período e os números de apoio */}
+      <HeroiCompacto id="heroi-gerencia" rotulo={`Processo cumprido · ${dias} dias`} textura="grade"
+        numero={media == null ? "—" : `${media}%`}
+        linha={media == null ? "Nenhuma venda no período." : `Média das 6 etapas nas ${vendas.length} ${vendas.length === 1 ? "venda" : "vendas"} do período.`}
+        numeros={[
+          { rotulo: "Vendas", valor: vendas.length },
+          { rotulo: "Entregas conferidas", valor: `${ent?.resumo?.ok || 0}${ent?.resumo?.problema ? ` · ${ent.resumo.problema} com problema` : ""}` },
+          { rotulo: "Nota dos clientes", valor: stats?.nota_media != null ? stats.nota_media.toFixed(1) : "—" },
+        ]} />
 
       <Card className="border-0 shadow-md">
         <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><Trophy className="w-4 h-4 text-primary" /> Placar do processo por vendedor</CardTitle></CardHeader>
@@ -149,15 +153,6 @@ function Painel({ token }: { token: string }) {
   );
 }
 
-function Kpi({ label, value, hint, accent }: { label: string; value: string; hint?: string; accent?: string }) {
-  return (
-    <Card className="border-0 shadow-md"><CardContent className="p-3">
-      <div className="text-[11px] text-muted-foreground">{label}</div>
-      <div className={`text-xl font-bold ${accent || ""}`}>{value}</div>
-      {hint && <div className="text-[10.5px] text-muted-foreground">{hint}</div>}
-    </CardContent></Card>
-  );
-}
 
 export default function GerenciaLink() {
   const { token = "" } = useParams();

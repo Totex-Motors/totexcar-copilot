@@ -11,6 +11,7 @@ import { textoOsCarro } from "@/components/oficina/comum";
 import { CopilotoVendedor, abrirCopilotoNoAssunto } from "@/components/cliente/Copiloto";
 import { TOPICOS_VENDEDOR } from "@/components/cliente/copiloto-vendedor";
 import { RoteiroEntrega } from "@/components/dealer/RoteiroEntrega";
+import { EquipeShell } from "@/components/link/EquipeShell";
 
 // LINK DO VENDEDOR: /venda/{token}. Tela única, pensada pro celular, SÓ com o cadastro da venda — sem login
 // e sem o resto do painel. O token é pessoal (gerado no painel, aba Atendimento → Equipe) e já identifica
@@ -113,16 +114,8 @@ export default function VendaRapida() {
   if (!info) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-7 h-7 animate-spin text-primary" /></div>;
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-40">
-      <header className="bg-[#0b1f6b] text-white px-4 pt-5 pb-4">
-        <div className="max-w-lg mx-auto">
-          <div className="text-[11px] font-bold tracking-widest text-teal-300 uppercase">{info.loja} · Co-pilot</div>
-          <h1 className="text-xl font-extrabold mt-0.5">Nova venda</h1>
-          <div className="text-sm text-blue-100">Vendedor: <b className="text-white">{info.vendedor.nome}</b></div>
-        </div>
-      </header>
-
-      <main className="max-w-lg mx-auto px-4 -mt-1 space-y-4 pt-4">
+    <EquipeShell loja={info.loja} titulo="Nova venda" nome={info.vendedor.nome} linha="vendedor">
+      <div className="space-y-4 pb-32">
         {ok ? (
           <Card className="border-0 shadow-md">
             <CardContent className="p-5 space-y-3">
@@ -248,8 +241,8 @@ export default function VendaRapida() {
             <div className="px-4 pb-4"><RoteiroEntrega carro={carro?.desc || (fora ? f.carro : null)} vendedor={info.vendedor.nome} /></div>
           </details>
         )}
-      </main>
+      </div>
       <CopilotoVendedor vendedor={info.vendedor.nome} />
-    </div>
+    </EquipeShell>
   );
 }
