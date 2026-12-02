@@ -26,6 +26,19 @@ export const TOPICOS_GERENCIA: Topico[] = [
     ],
   },
   {
+    id: "conversas", titulo: "Conversas guardadas",
+    palavras: ["conversa", "conversas", "crm", "historico", "grupo", "mensagem", "mensagens", "transcricao", "o que falaram", "colaborador"],
+    resumo: "Tudo o que passa pelo sistema fica guardado em Conversas, em três partes:",
+    passos: [
+      "Clientes: cada conversa de cliente com a equipe pelo Co-pilot. Toque para ler a conversa inteira, com quem atendeu e a nota.",
+      "Equipe: o que cada colaborador atendeu, quanto demora para assumir, a nota média e a participação no grupo. Toque no nome para ver as conversas dele.",
+      "Grupo da loja: o histórico das mensagens do grupo, com busca por placa, nome ou assunto.",
+      "A conversa particular do cliente com o assistente não aparece: é privada. O WhatsApp pessoal de cada um também não é lido.",
+      "Para ficar registrado, o atendimento precisa ser assumido pelo Co-pilot (link \"assumir\" do grupo), e não pelo WhatsApp pessoal.",
+    ],
+    tour: [{ rota: ".", seletor: '[data-guia="conversas"]', dica: "As conversas guardadas: clientes, equipe e grupo da loja." }],
+  },
+  {
     id: "solicitacoes", titulo: "Solicitações internas",
     palavras: ["solicitacao", "solicitacoes", "pedido", "lavagem", "polimento", "estetica", "martelinho", "funilaria", "mecanica", "eletrica", "injecao", "peca", "pecas", "acessorio", "insulfilm", "agenda", "eu pego", "correria", "comprar", "laudo", "cautelar", "ecv", "vistoria", "aprovar", "aprovacao", "recusar"],
     resumo: "Serviços nos carros da loja, compras e laudos (lavagem, funilaria, peças, cautelar, ECV...) com o prazo de quando tem que estar pronto.",

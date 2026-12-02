@@ -806,13 +806,13 @@ const ACOES_DO_LINK: Record<string, string[]> = {
   // apoio de manutenção (leva os carros pras oficinas): o mesmo link do gerente de manutenção; fica fora da
   // escada de atendimento do pós-venda (escalarPara só olha gerente_manutencao / gerente_geral)
   apoio_manutencao: [],
-  gerente_geral: ["link_me", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "sol_lista", "sol_criar", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "sol_aprovar", "sol_recusar", "entregas_lista", "posvenda_casos", "posvenda_caso", "posvenda_stats", "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista",
+  gerente_geral: ["link_me", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "crm_resumo", "crm_grupo", "sol_lista", "sol_criar", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "sol_aprovar", "sol_recusar", "entregas_lista", "posvenda_casos", "posvenda_caso", "posvenda_stats", "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista",
     "oficinas_lista", "os_lista", "scanner_lista"],
 };
 
 ACOES_DO_LINK.apoio_manutencao = ACOES_DO_LINK.gerente_manutencao;
 // diretoria (dona/sócia): vê tudo o que o gerente geral vê, mas só leitura — não aprova, não pede, não assume
-ACOES_DO_LINK.diretoria = ["link_me", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "sol_lista", "entregas_lista", "posvenda_casos", "posvenda_stats",
+ACOES_DO_LINK.diretoria = ["link_me", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "crm_resumo", "crm_grupo", "posvenda_caso", "sol_lista", "entregas_lista", "posvenda_casos", "posvenda_stats",
   "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista", "oficinas_lista", "os_lista", "scanner_lista"];
 
 Deno.serve(async (req) => {
@@ -1005,6 +1005,69 @@ Deno.serve(async (req) => {
 
       // GERÊNCIA: a equipe inteira (vendedores, manutenção, oficinas parceiras) com o que cada um fez no
       // período e o que está pendente agora, mais o resumo da operação (estoque, oficina, atendimento).
+      // CONVERSAS (CRM da loja): tudo o que passa pelo sistema, por cliente e por colaborador.
+      //  - atendimentos: as conversas cliente ↔ equipe feitas pelo Co-pilot (a transcrição vem de posvenda_caso);
+      //  - equipe: o que cada pessoa atendeu e falou;
+      //  - a conversa particular do cliente com o assistente NÃO entra aqui (é privada).
+      case "crm_resumo": {
+        if (!writeStore) return json({ error: "sem_loja" }, 400);
+        const dias = Math.min(365, Math.max(7, Number(p.dias) || 90));
+        const desde = new Date(Date.now() - dias * 86400000).toISOString();
+        const [{ data: casos }, { data: eq }, { data: gm }, { data: sols }] = await Promise.all([
+          admin.from("posvenda_casos").select("id, numero, customer_name, car_desc, placa, motivo, resumo, prioridade, status, vendedor_id, agente_id, nota, created_at, assumido_at, encerrado_at")
+            .eq("dealership", writeStore).or(`status.in.(aberto,em_atendimento),created_at.gte.${desde}`).order("created_at", { ascending: false }).limit(300),
+          admin.from("posvenda_equipe").select("id, nome, papel").eq("dealership", writeStore).eq("ativo", true),
+          admin.from("grupo_mensagens").select("membro_id").eq("dealership", writeStore).gte("created_at", desde).not("membro_id", "is", null).limit(5000),
+          admin.from("solicitacoes_internas").select("solicitado_por_id, responsavel_id, status").eq("dealership", writeStore).gte("created_at", desde).limit(2000),
+        ]);
+        const ids = (casos || []).map((c: any) => c.id);
+        const { data: msgs } = ids.length ? await admin.from("posvenda_mensagens").select("caso_id, de, autor, texto, created_at").in("caso_id", ids).order("created_at", { ascending: true }).limit(8000) : { data: [] as any[] };
+        const porCaso: Record<string, { n: number; ultima: any }> = {};
+        for (const m of msgs || []) {
+          if (m.de === "sistema") continue;
+          (porCaso[m.caso_id] ||= { n: 0, ultima: null }); porCaso[m.caso_id].n++; porCaso[m.caso_id].ultima = m;
+        }
+        const nome: Record<string, string> = Object.fromEntries((eq || []).map((m: any) => [m.id, m.nome]));
+        const lista = (casos || []).map((c: any) => ({
+          ...c, cliente: String(c.customer_name || "Cliente").trim(), vendedor_nome: nome[c.vendedor_id] || null, agente_nome: nome[c.agente_id] || null,
+          motivo_txt: MOTIVO[c.motivo] || c.motivo, mensagens: porCaso[c.id]?.n || 0,
+          ultima: porCaso[c.id]?.ultima ? { de: porCaso[c.id].ultima.de, autor: porCaso[c.id].ultima.autor, texto: String(porCaso[c.id].ultima.texto || "").slice(0, 160), em: porCaso[c.id].ultima.created_at } : null,
+        }));
+        const mins = (a: string, b: string) => (new Date(b).getTime() - new Date(a).getTime()) / 60000;
+        const equipe = (eq || []).filter((m: any) => m.papel !== "diretoria").map((m: any) => {
+          const atendeu = lista.filter((c: any) => c.agente_id === m.id);
+          const daVenda = lista.filter((c: any) => c.vendedor_id === m.id);
+          const notas = atendeu.filter((c: any) => c.nota != null).map((c: any) => Number(c.nota));
+          const tempos = atendeu.filter((c: any) => c.assumido_at).map((c: any) => mins(c.created_at, c.assumido_at));
+          return {
+            id: m.id, nome: m.nome, papel: m.papel,
+            atendeu: atendeu.length, em_aberto: atendeu.filter((c: any) => c.status === "em_atendimento").length,
+            clientes_dele: daVenda.length, nao_assumiu: daVenda.filter((c: any) => c.agente_id && c.agente_id !== m.id).length,
+            nota: notas.length ? Number((notas.reduce((a2, b2) => a2 + b2, 0) / notas.length).toFixed(1)) : null,
+            min_assumir: tempos.length ? Math.round(tempos.reduce((a2, b2) => a2 + b2, 0) / tempos.length) : null,
+            msgs_grupo: (gm || []).filter((x: any) => x.membro_id === m.id).length,
+            pedidos_feitos: (sols || []).filter((x: any) => x.solicitado_por_id === m.id).length,
+            pedidos_executados: (sols || []).filter((x: any) => x.responsavel_id === m.id && x.status === "concluida").length,
+          };
+        });
+        return json({ ok: true, dias, atendimentos: lista, equipe });
+      }
+
+      // histórico do GRUPO DA LOJA (mais recentes primeiro), com busca por texto ou por quem escreveu
+      case "crm_grupo": {
+        if (!writeStore) return json({ error: "sem_loja" }, 400);
+        const busca = String(p.q || "").trim().slice(0, 60).replace(/[%,()]/g, " ");
+        let q = admin.from("grupo_mensagens").select("id, autor_nome, membro_id, do_sistema, texto, created_at").eq("dealership", writeStore)
+          .order("created_at", { ascending: false }).limit(200);
+        if (busca.length >= 2) q = q.or(`texto.ilike.%${busca}%,autor_nome.ilike.%${busca}%`);
+        if (p.membro_id) q = q.eq("membro_id", String(p.membro_id));
+        if (p.antes) q = q.lt("created_at", String(p.antes));
+        const { data, error } = await q;
+        if (error) return json({ error: /does not exist/i.test(error.message) ? "rode_o_sql_do_grupo" : error.message }, 400);
+        const { count } = await admin.from("grupo_mensagens").select("id", { count: "exact", head: true }).eq("dealership", writeStore);
+        return json({ ok: true, mensagens: data || [], total: count || 0 });
+      }
+
       case "gerencia_equipe": {
         if (!writeStore) return json({ error: "sem_loja" }, 400);
         return json({ ok: true, ...(await resumoGerencial(writeStore, p.dias)) });
