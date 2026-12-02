@@ -1,5 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
+import { EquipeShell } from "@/components/link/EquipeShell";
+import { HeroiCompacto } from "@/components/dealer/HeroiCompacto";
+import { RoteiroParceiro } from "@/components/dealer/RoteiroParceiro";
+import { CopilotoParceiro } from "@/components/cliente/Copiloto";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
@@ -69,9 +73,9 @@ export default function ParceiroLink() {
   };
   const setF = (k: keyof Servico, v: any) => setServico((s) => (s ? { ...s, f: { ...s.f, [k]: v } } : s));
 
-  const Bloco = ({ titulo, itens, vazio, children }: { titulo: string; itens: OrdemServico[]; vazio: string; children: (o: OrdemServico) => ReactNode }) => (
-    <section className="space-y-2">
-      <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wide">{titulo} ({itens.length})</h2>
+  const Bloco = ({ titulo, itens, vazio, guia, children }: { titulo: string; itens: OrdemServico[]; vazio: string; guia: string; children: (o: OrdemServico) => ReactNode }) => (
+    <section className="space-y-2" data-guia={guia}>
+      <h2 className="text-base font-semibold text-foreground">{titulo} <span className="font-normal text-muted-foreground">({itens.length})</span></h2>
       {!itens.length ? <p className="text-sm text-muted-foreground">{vazio}</p> : itens.map((o) => (
         <Card key={o.id} className="border-0 shadow-md"><CardContent className="p-3 space-y-2">
           <div className="flex items-start gap-2">
@@ -97,22 +101,18 @@ export default function ParceiroLink() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-10">
-      <header className="bg-[#0b1f6b] text-white px-4 pt-5 pb-4">
-        <div className="max-w-3xl mx-auto">
-          <div className="text-[11px] font-bold tracking-widest text-teal-300 uppercase">{data.oficina.loja} · Oficina parceira</div>
-          <h1 className="text-xl font-extrabold mt-0.5">{data.oficina.nome}</h1>
-          <div className="flex items-center justify-between gap-2">
-            {data.oficina.responsavel ? <div className="text-sm text-blue-100">Olá, <b className="text-white">{data.oficina.responsavel}</b></div> : <span />}
-            <a href="/guias/guia-oficina-parceira.pdf" target="_blank" rel="noreferrer" className="text-xs font-semibold text-white border border-white/40 rounded-full px-3 py-1"><FileText className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Como funciona</a>
-          </div>
-        </div>
-      </header>
-      <main className="max-w-3xl mx-auto px-3 sm:px-4 pt-4 space-y-5">
-        <Bloco titulo="Chegando" itens={chegando} vazio="Nenhum carro a caminho.">
+    <EquipeShell loja={data.oficina.loja} titulo={data.oficina.nome} nome={data.oficina.responsavel}
+      rotulo={`${data.oficina.loja} · oficina parceira`}
+      linha={<a href="/guias/guia-oficina-parceira.pdf" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-2"><FileText className="w-3.5 h-3.5" /> Guia em PDF</a>}>
+      <div className="space-y-5 pb-32">
+        {/* bloco principal: os carros da loja com a oficina agora */}
+        <HeroiCompacto id="heroi-parceiro" rotulo="Carros da loja com você" textura="grade" numero={chegando.length + naOficina.length}
+          linha={`Prazo: 24 horas para receber e registrar cada carro.`}
+          numeros={[{ rotulo: "Chegando", valor: chegando.length }, { rotulo: "Na oficina", valor: naOficina.length }, { rotulo: "Serviços feitos", valor: feitas.length }]} />
+        <Bloco titulo="Chegando" guia="chegando" itens={chegando} vazio="Nenhum carro a caminho.">
           {(o) => <Button className="w-full" onClick={() => setReceber({ o, km: "", foto: null })}><Car /> Recebi o carro</Button>}
         </Bloco>
-        <Bloco titulo="Na oficina" itens={naOficina} vazio="Nenhum carro na oficina agora.">
+        <Bloco titulo="Na oficina" guia="na-oficina" itens={naOficina} vazio="Nenhum carro na oficina agora.">
           {(o) => (
             <div className="grid grid-cols-1 gap-2">
               <Button className="w-full bg-green-600 hover:bg-green-700" onClick={() => setServico({ o, f: servicoVazio(o) })}><Check /> Registrar o serviço feito</Button>
@@ -120,7 +120,7 @@ export default function ParceiroLink() {
             </div>
           )}
         </Bloco>
-        <Bloco titulo="Serviços feitos" itens={feitas.slice(0, 20)} vazio="Nenhum serviço registrado ainda.">
+        <Bloco titulo="Serviços feitos" guia="feitas" itens={feitas.slice(0, 20)} vazio="Nenhum serviço registrado ainda.">
           {(o) => (
             <div className="text-sm space-y-1">
               {oleoOS(o) && <div><Droplet className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />{oleoOS(o)}{filtrosOS(o) ? ` · filtros: ${filtrosOS(o)}` : ""}</div>}
@@ -129,7 +129,8 @@ export default function ParceiroLink() {
             </div>
           )}
         </Bloco>
-      </main>
+        <RoteiroParceiro loja={data.oficina.loja} oficina={data.oficina.nome} />
+      </div>
 
       <Dialog open={!!receber} onOpenChange={(v) => { if (!v) setReceber(null); }}>
         <DialogContent className="max-w-sm" onInteractOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()}>
@@ -227,6 +228,7 @@ export default function ParceiroLink() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+      <CopilotoParceiro responsavel={data.oficina.responsavel} />
+    </EquipeShell>
   );
 }

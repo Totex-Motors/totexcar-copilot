@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TOPICOS, WHATS_COPILOTO, acharTopico, type Topico, type PassoTela } from "./copiloto-topicos";
 import { TOPICOS_VENDEDOR, acharTopicoVendedor } from "./copiloto-vendedor";
 import { TOPICOS_OFICINA, TOPICOS_OFICINA_GERENTE, acharTopicoEm } from "./copiloto-oficina";
+import { TOPICOS_PARCEIRO, acharTopicoParceiro } from "./copiloto-parceiro";
 import "./copiloto.css";
 
 // COPILOTO: miniatura do personagem e o chat de ajuda do app do cliente.
@@ -147,6 +148,21 @@ export function CopilotoOficina({ nome, papel }: { nome?: string | null; papel?:
         rotulo: gerente ? "Ajuda da oficina · gerente" : "Ajuda da oficina",
         saudacao: `Oi${primeiro ? `, ${primeiro}` : ""}! Sou o Copiloto. Te mostro o passo a passo da oficina${gerente ? ", do scanner até a volta do carro, e a parte de gerente: pós-venda, carro vendido sem revisão e a cobrança da equipe" : ", do scanner até a volta do carro"}. Comece por "Como funciona a oficina".`,
         semResposta: "Não achei esse assunto. Escolha um dos atalhos abaixo ou fale com o gerente de manutenção.",
+      }} />
+    </div>
+  );
+}
+
+// link da oficina parceira (/parceiro/<token>): receber o carro, registrar o serviço, pedir extra
+export function CopilotoParceiro({ responsavel }: { responsavel?: string | null }) {
+  const primeiro = String(responsavel || "").trim().split(/\s+/)[0];
+  return (
+    <div className="mg cop-raiz cop-raiz--vendedor" data-theme="light">
+      <CopilotoBase cfg={{
+        chave: "parceiro", topicos: TOPICOS_PARCEIRO, achar: acharTopicoParceiro, livre: false, todosAtalhos: true,
+        rotulo: "Ajuda da oficina parceira",
+        saudacao: `Oi${primeiro ? `, ${primeiro}` : ""}! Sou o Copiloto. Te mostro como receber o carro da loja, registrar o serviço e pedir aprovação de um extra. Comece por "Como funciona".`,
+        semResposta: "Não achei esse assunto. Escolha um dos atalhos abaixo ou fale com a loja pelo WhatsApp.",
       }} />
     </div>
   );

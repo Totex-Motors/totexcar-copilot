@@ -12,7 +12,7 @@ export const FUNCAO: Record<string, string> = {
   gerente_geral: "Gerência",
 };
 
-export function EquipeShell({ loja, titulo, nome, linha, children }: { loja?: string | null; titulo: string; nome?: string | null; linha?: ReactNode; children: ReactNode }) {
+export function EquipeShell({ loja, titulo, nome, linha, rotulo, children }: { loja?: string | null; titulo: string; nome?: string | null; linha?: ReactNode; rotulo?: string; children: ReactNode }) {
   const marca = marcaPorNome(loja);
   const primeiro = String(nome || "").trim().split(/\s+/)[0];
   return (
@@ -27,7 +27,7 @@ export function EquipeShell({ loja, titulo, nome, linha, children }: { loja?: st
         </div>
       </header>
       <div className="eq-cabeca">
-        <span className="eq-rotulo">{loja ? `${loja} · link pessoal` : "Link pessoal"}</span>
+        <span className="eq-rotulo">{rotulo || (loja ? `${loja} · link pessoal` : "Link pessoal")}</span>
         <h1 className="eq-titulo">{titulo}</h1>
         {(primeiro || linha) && <p className="eq-linha">{primeiro ? <>Olá, <b>{primeiro}</b></> : null}{primeiro && linha ? " · " : null}{linha}</p>}
       </div>

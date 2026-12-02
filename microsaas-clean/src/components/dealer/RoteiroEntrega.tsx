@@ -124,10 +124,10 @@ export function RoteiroEntrega({ carro, vendedor }: { carro?: string | null; ven
         </div>
 
         {e.loja && (
-          <p className="flex gap-2 text-[12.5px] leading-[17px] text-slate-600"><Users className="w-4 h-4 shrink-0 mt-0.5 text-teal-700" /><span><b className="text-slate-800">A loja:</b> {e.loja}</span></p>
+          <p className="flex flex-nowrap gap-2 text-[12.5px] leading-[17px] text-slate-600"><Users className="w-4 h-4 shrink-0 mt-0.5 text-teal-700" /><span><b className="text-slate-800">A loja:</b> {e.loja}</span></p>
         )}
 
-        <div className="flex gap-2 pt-1">
+        <div className="flex flex-nowrap gap-2 pt-1">
           <button type="button" className="h-11 px-4 rounded-lg border border-slate-200 text-sm font-medium inline-flex items-center gap-1 disabled:opacity-40" disabled={i === 0} onClick={() => setI(i - 1)}><ChevronLeft className="w-4 h-4" /> Anterior</button>
           <button type="button" className="h-11 flex-1 rounded-lg bg-teal-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-1 disabled:opacity-40" disabled={i === lista.length - 1} onClick={() => setI(i + 1)}>{i === lista.length - 1 ? "Fim do roteiro" : <>Próxima etapa <ChevronRight className="w-4 h-4" /></>}</button>
         </div>
