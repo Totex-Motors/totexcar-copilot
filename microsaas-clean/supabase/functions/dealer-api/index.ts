@@ -644,14 +644,30 @@ async function oficinaParceira(p: any): Promise<Response> {
   return json({ error: "acao_invalida" }, 400);
 }
 
+
+// SOLICITAÇÕES INTERNAS (lavagem, funilaria, peças...): textos e regras comuns às ações sol_*
+const TIPO_SOL: Record<string, string> = {
+  lavagem: "Lavagem", polimento: "Polimento", estetica: "Estética", martelinho: "Martelinho de ouro", funilaria: "Funilaria",
+  mecanica: "Mecânica", auto_eletrica: "Auto elétrica", injecao: "Injeção", pecas: "Peças", acessorios: "Acessórios / insulfilm", outro: "Outro",
+};
+const quandoBR = (iso?: string | null) => {
+  if (!iso) return "sem data";
+  const d = new Date(iso);
+  const dia = d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+  const hora = d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+  return `${dia} às ${hora}`;
+};
+const carroSol = (x: any) => x.car_desc ? `${x.car_desc}${x.placa ? ` (${x.placa})` : ""}` : (x.placa || "sem carro");
+const GERENTES_SOL = ["gerente_manutencao", "gerente_geral"];
+
 // O que cada função alcança pelo link pessoal (o vendedor usa só venda_*, tratado em vendaRapida)
 const ACOES_DO_LINK: Record<string, string[]> = {
-  gerente_manutencao: ["link_me", "estoque_lista", "preparacao_lista", "preparacao_save", "preparacao_del", "oficina_trocas", "oficina_troca_registrar",
+  gerente_manutencao: ["link_me", "sol_lista", "sol_criar", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "estoque_lista", "preparacao_lista", "preparacao_save", "preparacao_del", "oficina_trocas", "oficina_troca_registrar",
     "oficinas_lista", "os_lista", "os_criar", "os_devolver", "os_concluir_loja", "os_extra_decidir", "os_cancelar", "scanner_upload", "scanner_registrar", "scanner_lista"],
   // apoio de manutenção (leva os carros pras oficinas): o mesmo link do gerente de manutenção; fica fora da
   // escada de atendimento do pós-venda (escalarPara só olha gerente_manutencao / gerente_geral)
   apoio_manutencao: [],
-  gerente_geral: ["link_me", "gerencia_vendas", "gerencia_equipe", "entregas_lista", "posvenda_casos", "posvenda_caso", "posvenda_stats", "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista",
+  gerente_geral: ["link_me", "gerencia_vendas", "gerencia_equipe", "sol_lista", "sol_criar", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "entregas_lista", "posvenda_casos", "posvenda_caso", "posvenda_stats", "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista",
     "oficinas_lista", "os_lista", "scanner_lista"],
 };
 
@@ -751,6 +767,99 @@ Deno.serve(async (req) => {
         return json({ ok: true, dias, vendas, placar });
       }
 
+      // SOLICITAÇÕES INTERNAS: a agenda de serviços nos carros da loja e de compras (peças, acessórios)
+      case "sol_lista": {
+        if (!writeStore) return json({ error: "sem_loja" }, 400);
+        const desde = new Date(Date.now() - 60 * 86400000).toISOString();
+        const [{ data: ab }, { data: fe }, { data: eq }] = await Promise.all([
+          admin.from("solicitacoes_internas").select("*").eq("dealership", writeStore).in("status", ["aberta", "em_andamento"]).order("entregar_em", { ascending: true, nullsFirst: false }).limit(300),
+          admin.from("solicitacoes_internas").select("*").eq("dealership", writeStore).in("status", ["concluida", "cancelada"]).gte("updated_at", desde).order("updated_at", { ascending: false }).limit(100),
+          admin.from("posvenda_equipe").select("id, nome, papel").eq("dealership", writeStore).eq("ativo", true).in("papel", ["apoio_manutencao", "gerente_manutencao"]),
+        ]);
+        return json({ ok: true, abertas: ab || [], encerradas: fe || [], tipos: TIPO_SOL, equipe: eq || [], eu: me?.membro ? { id: me.membro.id, papel: me.membro.papel } : null });
+      }
+
+      case "sol_criar": {
+        if (!writeStore) return json({ error: "sem_loja" }, 400);
+        const tipo = String(p.tipo || "");
+        const descricao = String(p.descricao || "").trim().slice(0, 1000);
+        if (!TIPO_SOL[tipo]) return json({ error: "tipo_invalido" }, 400);
+        if (descricao.length < 3) return json({ error: "descreva_o_pedido" }, 400);
+        const entregar = p.entregar_em ? new Date(String(p.entregar_em)) : null;
+        if (entregar && isNaN(entregar.getTime())) return json({ error: "data_invalida" }, 400);
+        let resp: any = null;
+        if (p.responsavel_id) {
+          ({ data: resp } = await admin.from("posvenda_equipe").select("id, nome").eq("id", String(p.responsavel_id)).eq("dealership", writeStore).maybeSingle());
+        }
+        const row = {
+          dealership: writeStore, tipo, descricao,
+          vehicle_id: p.vehicle_id ? String(p.vehicle_id) : null,
+          car_desc: String(p.car_desc || "").trim().slice(0, 120) || null,
+          placa: String(p.placa || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8) || null,
+          entregar_em: entregar ? entregar.toISOString() : null,
+          prioridade: p.prioridade === "urgente" ? "urgente" : "normal",
+          fornecedor: String(p.fornecedor || "").trim().slice(0, 120) || null,
+          solicitado_por: me?.name || null, solicitado_por_id: me?.membro?.id || null,
+          responsavel_id: resp?.id || null, responsavel_nome: resp?.nome || null,
+        };
+        const { data: nova, error } = await admin.from("solicitacoes_internas").insert(row).select("*").single();
+        if (error) return json({ error: /does not exist/i.test(error.message) ? "rode_o_sql_das_solicitacoes" : error.message }, 400);
+        await avisarGrupo(admin, writeStore, [
+          `🧰 *Solicitação #${nova.numero}* · ${TIPO_SOL[tipo]}${nova.prioridade === "urgente" ? " · *URGENTE*" : ""}`,
+          `🚗 ${carroSol(nova)}`,
+          `📅 Pronto até: ${quandoBR(nova.entregar_em)}`,
+          `📝 ${descricao}`,
+          nova.fornecedor ? `📍 ${nova.fornecedor}` : "",
+          `Pedido por ${nova.solicitado_por || "gerência"} · ${nova.responsavel_nome ? `responsável: *${nova.responsavel_nome}*` : "quem pegar primeiro (toque em Eu pego no link)"}`,
+        ].filter(Boolean).join("\n")).catch(() => false);
+        return json({ ok: true, solicitacao: nova });
+      }
+
+      case "sol_assumir":
+      case "sol_concluir":
+      case "sol_cancelar":
+      case "sol_atualizar": {
+        if (!writeStore) return json({ error: "sem_loja" }, 400);
+        const { data: sol } = await admin.from("solicitacoes_internas").select("*").eq("id", String(p.id || "")).eq("dealership", writeStore).maybeSingle();
+        if (!sol) return json({ error: "solicitacao_nao_encontrada" }, 404);
+        const agora = new Date().toISOString();
+        const quem = me?.name || "loja";
+        const gerente = !me?.membro || GERENTES_SOL.includes(me.membro.papel);
+        const dono = !!me?.membro && sol.solicitado_por_id === me.membro.id;
+        const aberta = ["aberta", "em_andamento"].includes(sol.status);
+        let upd: any = null;
+        if (action === "sol_assumir") {
+          if (!aberta) return json({ error: "ja_encerrada" }, 400);
+          if (!me?.membro) return json({ error: "so_pelo_link" }, 400);
+          upd = { status: "em_andamento", responsavel_id: me.membro.id, responsavel_nome: me.membro.nome, assumida_em: agora };
+        } else if (action === "sol_concluir") {
+          if (!aberta) return json({ error: "ja_encerrada" }, 400);
+          const v = p.valor === undefined || p.valor === null || p.valor === "" ? null : Number(String(p.valor).replace(/\./g, "").replace(",", "."));
+          if (v !== null && (isNaN(v) || v < 0 || v > 1_000_000)) return json({ error: "valor_invalido" }, 400);
+          upd = { status: "concluida", concluida_em: agora, concluida_por: quem, obs_conclusao: String(p.obs || "").trim().slice(0, 1000) || null, valor: v,
+            ...(sol.responsavel_id ? {} : me?.membro ? { responsavel_id: me.membro.id, responsavel_nome: me.membro.nome } : {}) };
+        } else if (action === "sol_cancelar") {
+          if (!aberta) return json({ error: "ja_encerrada" }, 400);
+          if (!gerente && !dono) return json({ error: "so_quem_pediu_ou_gerente" }, 403);
+          upd = { status: "cancelada", cancelada_em: agora, cancelada_por: quem };
+        } else {
+          if (!gerente && !dono) return json({ error: "so_quem_pediu_ou_gerente" }, 403);
+          upd = {};
+          if ("entregar_em" in p) { const d = p.entregar_em ? new Date(String(p.entregar_em)) : null; if (d && isNaN(d.getTime())) return json({ error: "data_invalida" }, 400); upd.entregar_em = d ? d.toISOString() : null; }
+          if ("prioridade" in p) upd.prioridade = p.prioridade === "urgente" ? "urgente" : "normal";
+          if ("responsavel_id" in p) {
+            const { data: r } = p.responsavel_id ? await admin.from("posvenda_equipe").select("id, nome").eq("id", String(p.responsavel_id)).eq("dealership", writeStore).maybeSingle() : { data: null };
+            upd.responsavel_id = r?.id || null; upd.responsavel_nome = r?.nome || null;
+          }
+        }
+        const { data: nova, error } = await admin.from("solicitacoes_internas").update({ ...upd, updated_at: agora }).eq("id", sol.id).select("*").single();
+        if (error) return json({ error: error.message }, 400);
+        if (action === "sol_concluir") {
+          await avisarGrupo(admin, writeStore, `✅ *Solicitação #${nova.numero}* concluída por ${quem}: ${TIPO_SOL[nova.tipo] || nova.tipo} · ${carroSol(nova)}${nova.obs_conclusao ? `\n📝 ${nova.obs_conclusao}` : ""}`).catch(() => false);
+        }
+        return json({ ok: true, solicitacao: nova });
+      }
+
       // GERÊNCIA: a equipe inteira (vendedores, manutenção, oficinas parceiras) com o que cada um fez no
       // período e o que está pendente agora, mais o resumo da operação (estoque, oficina, atendimento).
       case "gerencia_equipe": {
@@ -768,6 +877,9 @@ Deno.serve(async (req) => {
           admin.from("scanner_laudos").select("id, enviado_por, created_at").eq("dealership", writeStore).gte("created_at", desde).limit(500),
           estoqueDaLoja(writeStore).catch(() => ({ carros: [] as any[] })),
         ]).catch(() => [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { carros: [] }] as any);
+        const { data: sols } = await admin.from("solicitacoes_internas").select("id, status, responsavel_id, entregar_em, concluida_em")
+          .eq("dealership", writeStore).or(`status.in.(aberta,em_andamento),concluida_em.gte.${desde}`).limit(500);
+        const solAberta = (x: any) => ["aberta", "em_andamento"].includes(x.status);
         const n = (s: any) => String(s || "").trim().toLowerCase();
         const atrasada = (o: any) => ["enviada", "recebida"].includes(o.status) && Date.now() - new Date(o.enviada_em).getTime() > PRAZO_HORAS * 3_600_000;
         const abertos = (casos || []).filter((c: any) => c.status !== "encerrado");
@@ -787,7 +899,9 @@ Deno.serve(async (req) => {
             os_enviadas: (oss || []).filter((o: any) => meu(o.enviada_por) && o.enviada_em >= desde).length,
             carros_buscados: (oss || []).filter((o: any) => meu(o.devolvida_por) && (o.devolvida_em || "") >= desde).length,
             scanners: (scs || []).filter((x: any) => meu(x.enviado_por)).length,
-            atendimentos: casosDele.length, atendimentos_abertos: casosDele.filter((c: any) => c.status !== "encerrado").length };
+            atendimentos: casosDele.length, atendimentos_abertos: casosDele.filter((c: any) => c.status !== "encerrado").length,
+            solicitacoes_feitas: (sols || []).filter((x: any) => x.responsavel_id === m.id && x.status === "concluida").length,
+            solicitacoes_abertas: (sols || []).filter((x: any) => x.responsavel_id === m.id && solAberta(x)).length };
         });
         const oficinas = (ofs || []).filter((o: any) => o.ativo !== false).map((o: any) => {
           const d = (oss || []).filter((x: any) => x.oficina_id === o.id);
@@ -809,6 +923,8 @@ Deno.serve(async (req) => {
           atendimentos_abertos: abertos.length,
           sem_ninguem: abertos.filter((c: any) => !c.agente_id).length,
           oportunidades: (ops || []).filter((o: any) => ["nova", "em_contato"].includes(o.status)).length,
+          solicitacoes_abertas: (sols || []).filter(solAberta).length,
+          solicitacoes_atrasadas: (sols || []).filter((x: any) => solAberta(x) && x.entregar_em && new Date(x.entregar_em).getTime() < Date.now()).length,
         };
         return json({ ok: true, dias, resumo, pessoas, oficinas });
       }

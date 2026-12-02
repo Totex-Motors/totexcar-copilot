@@ -15,7 +15,7 @@ const ROTEIROS: Record<string, string> = {
 };
 const PARTES: Record<string, string> = {
   carro: "1. Carro vendido", cliente: "2. Cliente", entrega: "3. Entrega", ultimas: "Minhas últimas vendas",
-  scanner: "Scanner do carro", os: "Ordens de serviço", estoque: "Carros do estoque", historico: "Histórico de preparações",
+  solicitacoes: "Solicitações internas", scanner: "Scanner do carro", os: "Ordens de serviço", estoque: "Carros do estoque", historico: "Histórico de preparações",
   "trocas-clientes": "Trocas de óleo dos clientes",
   chegando: "Chegando", "na-oficina": "Na oficina", feitas: "Serviços feitos",
   operacao: "A operação agora", "equipe-vendas": "Vendedores", "equipe-manutencao": "Manutenção", "equipe-oficinas": "Oficinas parceiras",

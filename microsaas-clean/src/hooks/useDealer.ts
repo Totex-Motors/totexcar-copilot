@@ -316,6 +316,27 @@ export const usePosvendaCaso = (id: string | null, dealership?: string) =>
 export const usePosvendaAcao = () =>
   useMutation({ mutationFn: async (p: { action: string } & Record<string, unknown>) => { const { action, ...rest } = p; return callDealer(action, rest); } });
 
+// SOLICITAÇÕES INTERNAS (lavagem, funilaria, peças...): agenda da equipe de manutenção
+export interface Solicitacao {
+  id: string; numero: number; tipo: string; descricao: string; vehicle_id: string | null; car_desc: string | null; placa: string | null;
+  entregar_em: string | null; prioridade: "normal" | "urgente"; fornecedor: string | null;
+  status: "aberta" | "em_andamento" | "concluida" | "cancelada";
+  solicitado_por: string | null; solicitado_por_id: string | null; responsavel_id: string | null; responsavel_nome: string | null;
+  assumida_em: string | null; concluida_em: string | null; concluida_por: string | null; obs_conclusao: string | null; valor: number | null;
+  cancelada_em: string | null; cancelada_por: string | null; created_at: string; updated_at: string;
+}
+export interface SolicitacoesDados {
+  abertas: Solicitacao[]; encerradas: Solicitacao[]; tipos: Record<string, string>;
+  equipe: { id: string; nome: string; papel: string }[]; eu: { id: string; papel: string } | null;
+}
+export const useSolicitacoes = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["solicitacoes"],
+    queryFn: async () => (await callDealer("sol_lista")) as SolicitacoesDados,
+    enabled,
+    refetchInterval: 60_000,
+  });
+
 export interface PosvendaStats {
   dias: number; total: number; em_andamento: number; encerrados: number; oportunidades: number; oportunidades_ganhas: number; oportunidades_valor: number; min_ate_assumir: number | null; pct_primeiro_degrau: number | null;
   horas_ate_encerrar: number | null; nota_media: number | null; qtd_notas: number; vindos_do_nps: number;
