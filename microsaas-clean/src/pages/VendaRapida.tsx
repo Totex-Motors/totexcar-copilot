@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, CheckCircle2, Search, Car, Tag, ChevronLeft, Lock, Check, X, AlertTriangle, Wrench, Landmark } from "lucide-react";
+import { Loader2, CheckCircle2, Search, Car, Tag, ChevronLeft, Lock, Check, X, AlertTriangle, Wrench, Landmark, Wallet } from "lucide-react";
 import { maskCpf, cpfValido } from "@/lib/cpf";
 import { textoOsCarro } from "@/components/oficina/comum";
 import { CopilotoVendedor, abrirCopilotoNoAssunto } from "@/components/cliente/Copiloto";
@@ -20,8 +20,8 @@ import { EquipeShell } from "@/components/link/EquipeShell";
 // o vendedor e a loja: a venda sai no nome dele, o cliente recebe as boas-vindas e a etiqueta é vinculada.
 
 type Carro = { id: string; desc: string; versao: string | null; cor: string | null; placa?: string | null; preco: number | null; km: number | null; capa: string | null; preparacao?: { data: string; km: number } | null; os?: { numero: number; status: string; oficina: string } | null };
-type Venda = { id: string; cliente: string; carro: string | null; data: string; etiqueta: string | null; ativou: boolean; entrega?: string | null; financiado?: boolean; fin_faltam?: string[] };
-type Info = { loja: string; vendedor: { nome: string }; carros: Carro[]; aviso: string | null; vendas: Venda[] };
+type Venda = { id: string; cliente: string; carro: string | null; data: string; etiqueta: string | null; ativou: boolean; entrega?: string | null; financiado?: boolean; fin_faltam?: string[]; falta?: string[] };
+type Info = { loja: string; vendedor: { nome: string }; carros: Carro[]; aviso: string | null; vendas: Venda[]; mes?: { registradas: number; completas: number } };
 
 // situação da entrega de cada venda (checklist feito com o cliente)
 type Situacao = "ok" | "problema" | "andamento" | "falta";
@@ -143,6 +143,7 @@ export default function VendaRapida() {
                 {ok.tag ? <li><Check className="inline w-3.5 h-3.5 mr-1 align-text-bottom text-green-600" />Etiqueta <b>{ok.tag.label}</b> vinculada a este cliente.</li>
                   : ok.tag_error ? <li className="text-red-700"><X className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Etiqueta {ok.etiquetaDigitada} não vinculada: {ERRO_ETIQUETA[ok.tag_error] || ok.tag_error}. Confira o número.</li>
                   : <li className="text-amber-700"><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Sem etiqueta informada. Vincule no painel antes da entrega.</li>}
+                <li className="text-teal-900"><Wallet className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Para esta venda valer na folha, falta concluir a entrega com o cliente: ele escaneia a etiqueta e confirma o checklist.</li>
                 {ok.financiado && (ok.finFaltam?.length
                   ? <li className="text-red-700 font-medium"><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Financiamento: faltam {ok.finFaltam.length} fotos do banco ({ok.finFaltam.map((k: string) => NOME_FOTO_FIN[k]?.toLowerCase()).join(", ")}). O carro NÃO pode sair da loja. <button type="button" className="underline" onClick={() => setFinDlg({ id: ok.id, titulo: ok.carro, faltam: ok.finFaltam })}>Tirar agora</button></li>
                   : <li><Check className="inline w-3.5 h-3.5 mr-1 align-text-bottom text-green-600" />Financiamento: as 4 fotos do banco foram enviadas. O carro pode sair da loja.</li>)}
@@ -161,6 +162,16 @@ export default function VendaRapida() {
           </Card>
         ) : (
           <>
+            {/* FOLHA DE PAGAMENTO: regra da diretoria, sempre à vista */}
+            <div className="rounded-lg border-2 border-teal-700 bg-teal-50 p-3 text-teal-950" role="note" data-guia="folha">
+              <div className="flex flex-nowrap gap-2.5">
+                <Wallet className="w-5 h-5 shrink-0 mt-0.5 text-teal-800" />
+                <div className="text-[13.5px] leading-5">
+                  <b>Sua venda só entra na folha de pagamento se estiver registrada aqui, com o processo completo.</b> A diretoria considera apenas as vendas deste sistema: venda registrada, etiqueta, cliente ativou e checklist de entrega (e as fotos do banco, se for financiada). Pulou etapa, a venda não é validada.
+                </div>
+              </div>
+              {info.mes && <div className="mt-2 text-[13px] leading-5 border-t border-teal-200 pt-2">Neste mês: <b>{info.mes.registradas}</b> {info.mes.registradas === 1 ? "venda registrada" : "vendas registradas"} · <b>{info.mes.completas}</b> com o processo completo{info.mes.registradas > info.mes.completas ? <span className="text-red-700 font-medium"> · {info.mes.registradas - info.mes.completas} ainda não {info.mes.registradas - info.mes.completas === 1 ? "vale" : "valem"}</span> : null}</div>}
+            </div>
             <AlertaFinanciamento />
             {/* 1. CARRO */}
             <Card className="border-0 shadow-md" data-guia="carro">
@@ -258,7 +269,8 @@ export default function VendaRapida() {
         {!!info.vendas.length && (
           <Card className="border-0 shadow-md" data-guia="ultimas">
             <CardContent className="p-4">
-              <div className="font-semibold mb-2">Minhas últimas vendas</div>
+              <div className="font-semibold">Minhas últimas vendas</div>
+              <p className="text-xs text-muted-foreground mb-2">Só vale para a folha a venda com <b>processo completo</b>. As que ainda não valem mostram o que falta.</p>
               <div className="divide-y">
                 {info.vendas.map((v) => (
                   <div key={v.id} data-busca-item className="py-2 text-sm">
@@ -266,6 +278,9 @@ export default function VendaRapida() {
                       <div className="flex-1 min-w-0"><div className="truncate"><b>{v.cliente}</b>{v.carro ? ` · ${v.carro}` : ""}</div><div className="text-xs text-muted-foreground">{dataBR(v.data)}{v.etiqueta ? ` · ${v.etiqueta}` : ""}</div></div>
                       <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${SITUACAO[situacao(v)].cls}`}>{SITUACAO[situacao(v)].txt}</span>
                     </div>
+                    {v.falta && (v.falta.length
+                      ? <div className="mt-1 text-[12px] leading-4 text-red-700"><b>Ainda não vale para a folha.</b> Falta: {v.falta.join("; ")}.</div>
+                      : <div className="mt-1 text-[12px] leading-4 text-green-800 font-medium">Processo completo · vale para a folha</div>)}
                     {v.financiado && !!v.fin_faltam?.length && (
                       <button type="button" onClick={() => setFinDlg({ id: v.id, titulo: v.carro || v.cliente, faltam: v.fin_faltam || [] })} className="mt-1.5 w-full text-left rounded-md border border-amber-300 bg-amber-50 px-2.5 py-2 text-[12.5px] leading-4 text-amber-900">
                         <b>Financiado: faltam {v.fin_faltam.length} fotos do banco.</b> O carro não pode sair da loja. Toque para tirar as fotos.

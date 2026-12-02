@@ -27,7 +27,7 @@ import { LojaHoje, NumerosDoPeriodo, RoteiroDiretoria } from "@/components/deale
 
 type Venda = {
   id: string; cliente: string; carro: string | null; data: string; vendedor: string | null; etiqueta: string | null;
-  checklist: string | null; km_entrega: number | null; nota: number | null; pct: number;
+  checklist: string | null; km_entrega: number | null; nota: number | null; pct: number; falta?: string[]; financiado?: boolean;
   etapas: { vendedor: boolean; revisado: boolean; etiqueta: boolean; ativou: boolean; checklist: boolean; google: boolean };
 };
 const ETAPAS: [keyof Venda["etapas"], string][] = [["vendedor", "Vendedor"], ["revisado", "Revisado"], ["etiqueta", "Etiqueta"], ["ativou", "Ativou"], ["checklist", "Checklist"], ["google", "Google"]];
@@ -41,7 +41,7 @@ function useGerenciaVendas(token: string, dias: number) {
     queryFn: async () => {
       const { data, error } = await supabase.functions.invoke("dealer-api", { body: { action: "gerencia_vendas", dias, t: token } });
       if (error || data?.error) throw new Error(data?.error || "erro");
-      return data as { vendas: Venda[]; placar: { nome: string; vendas: number; pct: number }[] };
+      return data as { vendas: Venda[]; placar: { nome: string; vendas: number; pct: number; completas?: number }[] };
     },
     refetchInterval: 120_000,
   });
@@ -66,10 +66,10 @@ function Painel({ token, diretoria }: { token: string; diretoria?: boolean }) {
       <Card className="border-0 shadow-md" data-guia="placar">
         <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><Trophy className="w-4 h-4 text-primary" /> Placar do processo por vendedor</CardTitle></CardHeader>
         <CardContent className="space-y-2.5">
-          <p className="text-xs text-muted-foreground">Média das 6 etapas de cada venda: vendedor marcado, carro revisado, etiqueta, cliente ativou, checklist de entrega e pedido de avaliação no Google.</p>
+          <p className="text-xs text-muted-foreground"><b>Vale para a folha</b> a venda com o processo completo pelo vendedor: registrada no nome dele, etiqueta, cliente ativou, checklist de entrega e, se financiada, as fotos do banco. A porcentagem é a média das 6 etapas de cada venda: vendedor marcado, carro revisado, etiqueta, cliente ativou, checklist de entrega e pedido de avaliação no Google.</p>
           {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : !(vend?.placar || []).length ? <p className="text-sm text-muted-foreground">Nenhuma venda no período.</p> : (vend!.placar.map((p) => (
             <div key={p.nome}>
-              <div className="flex justify-between text-sm"><span className="font-medium">{p.nome}</span><span className="text-muted-foreground">{p.vendas} venda{p.vendas > 1 ? "s" : ""} · <b className="text-foreground">{p.pct}%</b></span></div>
+              <div className="flex justify-between text-sm"><span className="font-medium">{p.nome}</span><span className="text-muted-foreground">{p.vendas} venda{p.vendas > 1 ? "s" : ""} · <b className={p.completas === p.vendas ? "text-green-700" : "text-foreground"}>{p.completas ?? 0} {p.completas === 1 ? "vale" : "valem"} p/ folha</b> · <b className="text-foreground">{p.pct}%</b></span></div>
               <div className="h-2 rounded-full bg-muted mt-1 overflow-hidden"><div className={`h-full ${corPct(p.pct)}`} style={{ width: `${p.pct}%` }} /></div>
             </div>
           )))}
@@ -90,6 +90,7 @@ function Painel({ token, diretoria }: { token: string; diretoria?: boolean }) {
                     </div>
                     <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full text-white ${corPct(v.pct)}`}>{v.pct}%</span>
                   </div>
+                  {v.falta && <div className={`text-[11.5px] mt-1 ${v.falta.length ? "text-red-700" : "text-green-800 font-medium"}`}>{v.falta.length ? <>Não vale para a folha. Falta: {v.falta.join("; ")}.</> : "Processo completo · vale para a folha"}</div>}
                   <div className="flex flex-wrap gap-1 mt-1.5">
                     {ETAPAS.map(([k, label]) => (
                       <span key={k} className={`text-[10.5px] px-1.5 py-0.5 rounded ${v.etapas[k] ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>{v.etapas[k] ? <Check className="inline w-3.5 h-3.5 mr-0.5 align-text-bottom" aria-label="feito" /> : <X className="inline w-3.5 h-3.5 mr-0.5 align-text-bottom" aria-label="falta" />}{label}</span>
