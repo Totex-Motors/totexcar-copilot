@@ -54,6 +54,7 @@ function render(html, outPdf) {
   try {
     execFileSync(chromePath(), [
       "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+      ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []), // contêiner rodando como root
       `--print-to-pdf=${outPdf}`, `file:///${tmp.replace(/\\/g, "/")}`,
     ], { stdio: "ignore" });
   } finally {

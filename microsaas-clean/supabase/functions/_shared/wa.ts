@@ -559,6 +559,15 @@ Obrigado pela parceria!`,
     body: "Oi {{1}}! Aqui é da {{2}}. 🙂 Sua opinião vale muito pra gente: toque no botão abaixo e avalie sua experiência de compra em segundos. Obrigado! 🙏",
     render: (p) => `Oi ${p[0]}! Aqui é da ${p[1]}. 🙂\nDe 0 a 10, o quanto você recomendaria a *${p[1]}* a um amigo?\nResponda só com o número (0 a 10). Sua resposta ajuda demais! 🙏`,
   },
+  // BOAS-VINDAS ATUAL (dez/2026): sem "1 ano de cortesia" nem valores, a pedido do dono da loja. Apresenta o
+  // WhatsApp como canal direto com a loja e o Co-pilot do carro. As duas abaixo ficam só como reserva
+  // enquanto esta não estiver aprovada na Meta.
+  boas_vindas_copilot: {
+    category: "UTILITY",
+    body: "Olá {{1}}! Obrigado por comprar seu {{2}} na {{3}}. Este WhatsApp é o seu canal direto com a loja e o Co-pilot do seu carro: ele acompanha troca de óleo, revisão e documentos e avisa você na hora certa. Sua conta já está ativa. Responda esta mensagem para começar. 🚗",
+    example: ["Ana", "Polo 2024", "Cardoso Veículos"],
+    render: (p) => `Olá ${p[0]}! Obrigado por comprar seu ${p[1]} na ${p[2]}! 🎉\n\nEste WhatsApp é o seu *canal direto com a loja* e o *Co-pilot* do seu carro: ele acompanha troca de óleo, revisão e documentos e avisa você na hora certa.\n\nSua conta já está ativa. Responda esta mensagem para começar. 🚗`,
+  },
   boas_vindas_cortesia_pdf: {
     // igual à boas_vindas_cortesia, mas com HEADER DOCUMENT (kit de boas-vindas em PDF anexado).
     // Criada por scripts/create-kit-template.mjs (upload do PDF de exemplo via Graph). Enquanto não
