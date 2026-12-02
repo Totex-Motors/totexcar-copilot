@@ -5,6 +5,7 @@ import { PreparacaoTab } from "@/components/dealer/PreparacaoTab";
 import { OrdensServico } from "@/components/oficina/OrdensServico";
 import { ScannerEntrada } from "@/components/oficina/Scanner";
 import { CopilotoOficina } from "@/components/cliente/Copiloto";
+import { RoteirosOficina } from "@/components/dealer/RoteiroOficina";
 
 // LINK DO GERENTE DE MANUTENÇÃO: /oficina/{token}. Sem login, só a oficina: preparação dos carros do
 // estoque (troca de óleo, filtros e km antes da venda), os carros nas oficinas parceiras (ordens de
@@ -12,5 +13,5 @@ import { CopilotoOficina } from "@/components/cliente/Copiloto";
 export default function OficinaLink() {
   const { token = "" } = useParams();
   setLinkToken(token);
-  return <LinkShell token={token} titulo="Oficina">{(me) => <><OrdensServico modo="gerente" depoisDoBloco={<ScannerEntrada modo="gerente" />} /><PreparacaoTab trocasNoFim enviarOficina /><div className="h-32" aria-hidden="true" /><CopilotoOficina nome={me.nome} papel={me.papel} /></>}</LinkShell>;
+  return <LinkShell token={token} titulo="Oficina">{(me) => <><OrdensServico modo="gerente" depoisDoBloco={<ScannerEntrada modo="gerente" />} /><PreparacaoTab trocasNoFim enviarOficina /><RoteirosOficina nome={me.nome} papel={me.papel} loja={me.loja} /><div className="h-32" aria-hidden="true" /><CopilotoOficina nome={me.nome} papel={me.papel} /></>}</LinkShell>;
 }

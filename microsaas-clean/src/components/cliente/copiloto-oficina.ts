@@ -18,6 +18,7 @@ export const TOPICOS_OFICINA: Topico[] = [
       "Pronto para buscar: traga o carro e marque \"Carro voltou pra loja\". Se teve reparo, envie o scanner de conferência.",
       "A troca registrada vira a preparação do carro. Na venda, ela é o ponto de partida dos lembretes de óleo do cliente.",
       "Depois da venda, acompanhe em \"Trocas de óleo dos clientes\" quem está chegando na próxima troca.",
+      "Quer ver cada etapa com as mensagens que a oficina e o grupo recebem? Abra o \"Roteiro da oficina\", no fim da página.",
     ],
     tour: [
       { rota: ".", seletor: heroi, dica: "O resumo da oficina: quantos carros estão fora, prontos para buscar, com extra para aprovar e atrasados." },
@@ -25,6 +26,7 @@ export const TOPICOS_OFICINA: Topico[] = [
       { rota: ".", seletor: aqui("os"), dica: "2. Aqui ficam os carros nas oficinas parceiras, do envio até a volta." },
       { rota: ".", seletor: aqui("estoque"), dica: "3. Os carros do estoque e se já têm troca de óleo registrada." },
       { rota: ".", seletor: aqui("trocas-clientes"), dica: "4. Depois da venda: a agenda das próximas trocas de óleo dos clientes." },
+      { rota: ".", seletor: aqui("roteiro-oficina"), dica: "E aqui o roteiro completo, etapa por etapa, com as mensagens que a oficina e o grupo recebem." },
     ],
   },
   {
@@ -135,7 +137,12 @@ export const TOPICOS_OFICINA_GERENTE: Topico[] = [
       "O cliente escreveu e você não respondeu em 1 hora? O Copiloto te lembra e avisa o grupo.",
       "Resolvido: mande \"fim\". O cliente dá uma nota de 1 a 5 para o atendimento.",
       "Não é com você? Mande \"#sair\" e o atendimento volta para o grupo.",
+      "O \"Roteiro do gerente\", no fim da página, mostra cada etapa com as mensagens do grupo, as suas e as do cliente.",
     ],
+    tour: [
+      { rota: ".", seletor: aqui("roteiro-gerente"), dica: "O roteiro do gerente: do aviso no grupo até o fim do atendimento, com as mensagens reais." },
+    ],
+    autoExemplo: true,
     exemplo: [
       { de: "copiloto", texto: "Atendimento #12 passou para você: Ana, Polo 2024. Luz no painel. Responda #assumir 12 para assumir." },
       { de: "voce", texto: "#assumir 12" },
