@@ -6,6 +6,23 @@ const aqui = (guia: string) => `[data-guia="${guia}"]`;
 
 export const TOPICOS_VENDEDOR: Topico[] = [
   {
+    id: "folha", titulo: "Folha de pagamento: o que vale",
+    palavras: ["folha", "pagamento", "comissao", "comissão", "salario", "receber", "vale", "validar", "contar", "computar", "processo completo"],
+    resumo: "A diretoria só considera para a folha de pagamento as vendas registradas aqui, com o processo completo. Vendeu, mas pulou etapa: a venda não é validada.",
+    passos: [
+      "1. Registre a venda aqui, no seu link (ela sai no seu nome).",
+      "2. Vincule a etiqueta: informe o número dela no cadastro.",
+      "3. Na entrega, o cliente escaneia a etiqueta (isso ativa o Co-pilot dele).",
+      "4. O cliente faz o checklist de entrega com você e toca em \"Tudo certo\".",
+      "5. Venda financiada: as 4 fotos do banco, antes de o carro sair da loja.",
+      "Em \"Minhas últimas vendas\", cada venda mostra se já vale para a folha ou o que falta. No topo, o total do mês.",
+    ],
+    tour: [
+      { rota: ".", seletor: '[data-guia="folha"]', dica: "A regra da folha e o seu resumo do mês: registradas e com processo completo." },
+      { rota: ".", seletor: '[data-guia="ultimas"]', dica: "Cada venda mostra se vale para a folha ou o que ainda falta." },
+    ],
+  },
+  {
     id: "venda", titulo: "Registrar uma venda",
     palavras: ["registrar", "cadastrar", "venda", "vender", "passo a passo", "como faz", "como faco", "comecar", "inicio"],
     resumo: "São 3 blocos e um botão. Leva menos de 2 minutos, e a venda já sai no seu nome.",

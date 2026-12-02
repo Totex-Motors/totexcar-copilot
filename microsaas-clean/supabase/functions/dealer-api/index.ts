@@ -534,7 +534,7 @@ async function vendaRapida(p: any): Promise<Response> {
   if (p.action === "venda_info") {
     const est = await estoqueDaLoja(loja).catch(() => ({ carros: [] as any[] }));
     const { data: js } = await admin.from("postsale_journeys").select("id, customer_name, car_desc, purchase_date, created_at, financiado, fin_fotos, fin_fotos_ok_em")
-      .eq("dealership", loja).eq("vendedor_id", membro.id).order("created_at", { ascending: false }).limit(10);
+      .eq("dealership", loja).eq("vendedor_id", membro.id).order("created_at", { ascending: false }).limit(60);
     const ids = (js || []).map((j: any) => j.id);
     const { data: tags } = ids.length ? await admin.from("car_tags").select("journey_id, label, status, activated_at").in("journey_id", ids) : { data: [] };
     const tagDe: Record<string, any> = Object.fromEntries((tags || []).map((x: any) => [x.journey_id, x]));
@@ -546,8 +546,14 @@ async function vendaRapida(p: any): Promise<Response> {
       id: j.id, cliente: String(j.customer_name || "Cliente").split(" ")[0], carro: j.car_desc, data: j.purchase_date || String(j.created_at).slice(0, 10),
       etiqueta: tagDe[j.id]?.label || null, ativou: !!tagDe[j.id]?.activated_at, entrega: ckDe[j.id] || null,
       financiado: !!j.financiado, fin_faltam: j.financiado ? faltamFin(j) : [],
+      falta: faltaNoProcesso({ vendedor: true, etiqueta: !!tagDe[j.id], ativou: !!tagDe[j.id]?.activated_at, checklistOk: ckDe[j.id] === "ok", financiado: !!j.financiado, fotosBanco: !!j.fin_fotos_ok_em }),
+      criada_em: j.created_at,
     }));
-    return json({ ok: true, loja, vendedor: { nome: membro.nome }, carros: est.carros, aviso: (est as any).aviso || null, vendas });
+    // resumo do mês (horário de Brasília): quantas vendas ele registrou e quantas estão com o processo completo
+    const mesAtual = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 7);
+    const doMes = vendas.filter((v: any) => new Date(new Date(v.criada_em).getTime() - 3 * 3600_000).toISOString().slice(0, 7) === mesAtual);
+    const mes = { registradas: doMes.length, completas: doMes.filter((v: any) => !v.falta.length).length };
+    return json({ ok: true, loja, vendedor: { nome: membro.nome }, carros: est.carros, aviso: (est as any).aviso || null, vendas: vendas.slice(0, 15), mes });
   }
   if (p.action === "venda_registrar") {
     // created_by = um usuário lojista da loja (a jornada exige um criador); o vendedor fica em vendedor_id
@@ -692,6 +698,19 @@ async function oficinaParceira(p: any): Promise<Response> {
   return json({ error: "acao_invalida" }, 400);
 }
 
+
+// FOLHA DE PAGAMENTO: a diretoria só considera a venda registrada no sistema com o PROCESSO COMPLETO pelo
+// vendedor: venda no nome dele, etiqueta vinculada, cliente ativou (escaneou), checklist de entrega confirmado
+// e, se financiada, as 4 fotos do banco. Devolve o que falta (vazio = processo completo).
+function faltaNoProcesso(o: { vendedor: boolean; etiqueta: boolean; ativou: boolean; checklistOk: boolean; financiado: boolean; fotosBanco: boolean }): string[] {
+  return [
+    !o.vendedor ? "venda sem vendedor" : "",
+    !o.etiqueta ? "vincular a etiqueta" : "",
+    !o.ativou ? "o cliente escanear a etiqueta" : "",
+    !o.checklistOk ? "checklist de entrega com o cliente" : "",
+    o.financiado && !o.fotosBanco ? "fotos do banco (financiamento)" : "",
+  ].filter(Boolean);
+}
 
 // FINANCIAMENTO: venda financiada precisa das 4 fotos que o banco exige ANTES de o carro sair da loja
 // (oficina, lavagem, entrega). Sem elas o banco não paga a proposta.
@@ -942,7 +961,7 @@ Deno.serve(async (req) => {
         if (!writeStore) return json({ error: "sem_loja" }, 400);
         const dias = Math.min(90, Math.max(7, Number(p.dias) || 30));
         const desde = new Date(Date.now() - dias * 86400000).toISOString();
-        const { data: js } = await admin.from("postsale_journeys").select("id, customer_name, car_desc, purchase_date, created_at, vendedor_id, preparacao_id, nps_score, review_link_sent")
+        const { data: js } = await admin.from("postsale_journeys").select("id, customer_name, car_desc, purchase_date, created_at, vendedor_id, preparacao_id, nps_score, review_link_sent, financiado, fin_fotos_ok_em")
           .eq("dealership", writeStore).gte("created_at", desde).order("created_at", { ascending: false }).limit(200);
         const ids = (js || []).map((j: any) => j.id);
         const vids = [...new Set((js || []).map((j: any) => j.vendedor_id).filter(Boolean))];
@@ -962,15 +981,18 @@ Deno.serve(async (req) => {
             id: j.id, cliente: String(j.customer_name || "Cliente").split(" ")[0], carro: j.car_desc, data: j.purchase_date || String(j.created_at).slice(0, 10),
             vendedor: j.vendedor_id ? nome[j.vendedor_id] || null : null, etiqueta: t?.label || null, checklist: c?.status || null, km_entrega: c?.km || null,
             nota: j.nps_score ?? null, etapas, pct: Math.round((feitas / 6) * 100),
+            financiado: !!j.financiado, fotos_banco: !!j.fin_fotos_ok_em,
+            falta: faltaNoProcesso({ vendedor: etapas.vendedor, etiqueta: etapas.etiqueta, ativou: etapas.ativou, checklistOk: etapas.checklist, financiado: !!j.financiado, fotosBanco: !!j.fin_fotos_ok_em }),
           };
         });
         // placar por vendedor: % médio do processo cumprido nas vendas dele
-        const porVend: Record<string, { nome: string; vendas: number; soma: number }> = {};
+        const porVend: Record<string, { nome: string; vendas: number; soma: number; completas: number }> = {};
         for (const v of vendas) {
           const k = v.vendedor || "Sem vendedor";
-          (porVend[k] ||= { nome: k, vendas: 0, soma: 0 }); porVend[k].vendas++; porVend[k].soma += v.pct;
+          (porVend[k] ||= { nome: k, vendas: 0, soma: 0, completas: 0 }); porVend[k].vendas++; porVend[k].soma += v.pct;
+          if (!v.falta.length) porVend[k].completas++; // processo completo = o que vale para a folha
         }
-        const placar = Object.values(porVend).map((x) => ({ nome: x.nome, vendas: x.vendas, pct: Math.round(x.soma / x.vendas) })).sort((a, b) => b.pct - a.pct);
+        const placar = Object.values(porVend).map((x) => ({ nome: x.nome, vendas: x.vendas, completas: x.completas, pct: Math.round(x.soma / x.vendas) })).sort((a, b) => b.pct - a.pct);
         return json({ ok: true, dias, vendas, placar });
       }
 

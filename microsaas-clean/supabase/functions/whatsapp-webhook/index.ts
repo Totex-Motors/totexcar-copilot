@@ -35,7 +35,7 @@ import { registrarLeitura, registrarTrocaOleo, estadoOleo, resumoOleo, RE_GASTO_
 import { auditarResposta } from "../_shared/auditoria.ts";
 import { convitePrimeirosPassos, abrirPrimeirosPassos, responderPrimeirosPassos, passoAtual, BTN_PP_ULTIMO } from "../_shared/primeiros-passos.ts";
 import { iniciarChecklist, checklistAberto, registrarPainel, responderChecklist, textoPedidoFoto, textoItens, scannerDaEntrega, BTN_ENTREGA_OK, BTN_ENTREGA_PROBLEMA } from "../_shared/entrega.ts";
-import { pontePosvenda, abrirCaso, atendimentoAtivo, respostasDaLojaPrompt, clienteFalouDepois, cancelarOportunidade, comprouHaMenosDeUmAno, variantesTel, MOTIVO as MOTIVO_POSVENDA } from "../_shared/posvenda.ts";
+import { avisarGrupo as avisarGrupoPosvenda, pontePosvenda, abrirCaso, atendimentoAtivo, respostasDaLojaPrompt, clienteFalouDepois, cancelarOportunidade, comprouHaMenosDeUmAno, variantesTel, MOTIVO as MOTIVO_POSVENDA } from "../_shared/posvenda.ts";
 import { normalizarCnh, fichaCnh, aplicarCnhNoCadastro } from "../_shared/cnh.ts";
 import { subirDoc, linkDoc, protegerMeta } from "../_shared/cofre.ts";
 import { flowPublicado, RECOMPRA_V2_PREFIXO, FIPE_PREFIXO } from "../_shared/flows.ts";
@@ -3978,6 +3978,23 @@ async function etiquetaPergunta(phone: string, texto: string, opcoes: string[]) 
   if (!ok) await sendText(phone, `${texto}\n\nResponde *${opcoes[0]}* ou *${opcoes[1] || "não"}*.`);
 }
 
+// TRAVA DO FINANCIAMENTO na entrega: venda financiada sem as 4 fotos do banco não começa o checklist de
+// entrega. O cliente recebe um aviso neutro (sem falar de financiamento) e o grupo da loja é alertado.
+// Devolve true se travou.
+const FOTOS_FIN_NOME: Record<string, string> = { placa: "placa", dianteira: "dianteira", traseira: "traseira", painel: "painel" };
+async function travaFinanciamento(phone: string, tag: any, carro: string, primeiro: string): Promise<boolean> {
+  try {
+    if (!tag?.journey_id) return false;
+    const { data: j } = await supabase.from("postsale_journeys").select("id, financiado, fin_fotos, fin_fotos_ok_em, vendedor_id").eq("id", tag.journey_id).maybeSingle();
+    if (!j?.financiado || j.fin_fotos_ok_em) return false;
+    const faltam = Object.keys(FOTOS_FIN_NOME).filter((k) => !j.fin_fotos?.[k]).map((k) => FOTOS_FIN_NOME[k]).join(", ");
+    await sendText(phone, `Só um instante${primeiro ? `, ${primeiro}` : ""}: a loja está finalizando uma etapa da documentação do seu *${carro}*. 📋\n\nAssim que o vendedor liberar, aponte a câmera para a etiqueta de novo e a gente confere o carro juntos.`);
+    const vend = j.vendedor_id ? (await supabase.from("posvenda_equipe").select("nome").eq("id", j.vendedor_id).maybeSingle()).data?.nome : null;
+    await avisarGrupoPosvenda(supabase, tag.dealership, `🚫 *Entrega travada*: o ${carro} é de *venda financiada e está sem as fotos do banco* (falta: ${faltam}).\nO cliente escaneou a etiqueta agora. ${vend ? `*${vend}*` : "Vendedor"}: tire as fotos no seu link (Minhas últimas vendas) e peça para o cliente escanear de novo. Sem as fotos o banco não paga a proposta.`);
+    return true;
+  } catch (e) { console.error("trava do financiamento:", e); return false; }
+}
+
 async function handleEtiqueta(phone: string, text: string, contactName?: string): Promise<boolean> {
   const m = ETIQUETA_RE.exec(String(text || ""));
   if (!m) return false;
@@ -4001,6 +4018,18 @@ async function handleEtiqueta(phone: string, text: string, contactName?: string)
 
   if (meu) {
     if (tag.activated_at) {
+      // entrega que ficou travada pelo financiamento: sem checklist ainda → trava de novo ou começa agora
+      try {
+        const { data: jaCk } = await supabase.from("entrega_checklists").select("id").eq("tag_id", tag.id).limit(1);
+        if (!jaCk?.length && tag.journey_id) {
+          const { data: jf } = await supabase.from("postsale_journeys").select("financiado").eq("id", tag.journey_id).maybeSingle();
+          if (jf?.financiado) {
+            if (await travaFinanciamento(phone, tag, carro, primeiro)) return true;
+            const ck = await iniciarChecklist(supabase, { phone, tag, userId: tag.user_id || null, accountId: tag.account_id || null, nome: tag.customer_name || contactName || null });
+            if (ck) { await sendText(phone, textoPedidoFoto(carro)); return true; }
+          }
+        }
+      } catch (e) { console.error("retomada da entrega:", e); }
       const acc = tag.account_id ? (await supabase.from("accounts").select("hodometro").eq("id", tag.account_id).maybeSingle()).data : null;
       const km = kmTxt(acc?.hodometro) || (tag.km_entrega ? `${kmTxt(tag.km_entrega)} na entrega` : "");
       const menuSelo = (await atendimentoAtivo(supabase, tag.dealership)) ? [FALAR_LOJA_LABEL, ...QUICK_ACTIONS] : QUICK_ACTIONS;
@@ -4025,6 +4054,7 @@ async function handleEtiqueta(phone: string, text: string, contactName?: string)
     // CHECKLIST DE ENTREGA: o 1º scan acontece com o vendedor do lado — o Co-pilot conduz a conferência
     // (foto do painel + itens com 1 toque). A avaliação no Google vem DEPOIS do "Tudo certo" do cliente.
     // Sem a tabela do checklist (migração não aplicada), pede a avaliação como antes.
+    if (await travaFinanciamento(phone, tag, carro, primeiro)) return true;
     const ck = await iniciarChecklist(supabase, { phone, tag, userId: r.userId, accountId: r.accountId, nome: tag.customer_name || contactName || null });
     if (ck) await sendText(phone, textoPedidoFoto(carro));
     else await pedirAvaliacaoNaEntrega(phone, tag, primeiro);
