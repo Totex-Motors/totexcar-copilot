@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { X, Send, MapPin, Play, MessageCircle, Image as ImageIcon, ChevronRight } from "lucide-react";
+import { X, Send, MapPin, Play, MessageCircle, Image as ImageIcon, ChevronRight, ChevronUp, ChevronDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { TOPICOS, WHATS_COPILOTO, acharTopico, type Topico, type PassoTela } from "./copiloto-topicos";
 import { TOPICOS_VENDEDOR, acharTopicoVendedor } from "./copiloto-vendedor";
@@ -200,6 +200,8 @@ function CopilotoBase({ cfg }: { cfg: Config }) {
   const [convite, setConvite] = useState(false);
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
+  // depois que a conversa começa, os assuntos recolhem num botão para a resposta ter espaço
+  const [verAssuntos, setVerAssuntos] = useState(false);
   const [destaque, setDestaque] = useState<DOMRect | null>(null);
   const fimRef = useRef<HTMLDivElement>(null);
 
@@ -322,11 +324,26 @@ function CopilotoBase({ cfg }: { cfg: Config }) {
               <div ref={fimRef} />
             </div>
 
-            <div className={`cop-atalhos${cfg.todosAtalhos || cfg.topicos.length <= 6 ? " cop-atalhos--todos" : " cop-atalhos--duas"}`} role="list" aria-label="Assuntos">
-              {cfg.topicos.map((t) => (
-                <button key={t.id} type="button" role="listitem" className="cop-atalho" onClick={() => responder(t, t.titulo)}>{t.titulo}</button>
-              ))}
-            </div>
+            {(() => {
+              const todos = cfg.todosAtalhos || cfg.topicos.length <= 6;
+              const conversando = st.msgs.some((m) => m.de === "voce");
+              const recolher = todos && conversando && cfg.topicos.length > 3;
+              if (recolher && !verAssuntos) return (
+                <div className="cop-assuntos-barra">
+                  <button type="button" className="cop-ver-assuntos" onClick={() => setVerAssuntos(true)} aria-expanded="false">
+                    <ChevronUp size={16} strokeWidth={2} aria-hidden="true" /> Outros assuntos ({cfg.topicos.length})
+                  </button>
+                </div>
+              );
+              return (
+                <div className={`cop-atalhos${todos ? " cop-atalhos--todos" : " cop-atalhos--duas"}${recolher ? " cop-atalhos--aberto" : ""}`} role="list" aria-label="Assuntos">
+                  {recolher && <button type="button" className="cop-fechar-assuntos" onClick={() => setVerAssuntos(false)} aria-expanded="true"><ChevronDown size={16} strokeWidth={2} aria-hidden="true" /> Esconder assuntos</button>}
+                  {cfg.topicos.map((t) => (
+                    <button key={t.id} type="button" role="listitem" className="cop-atalho" onClick={() => { setVerAssuntos(false); responder(t, t.titulo); }}>{t.titulo}</button>
+                  ))}
+                </div>
+              );
+            })()}
 
             <form className="cop-entrada" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
               <input className="cop-campo" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Escreva sua dúvida" aria-label="Sua dúvida" maxLength={500} />
