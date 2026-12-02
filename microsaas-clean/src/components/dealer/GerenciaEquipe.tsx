@@ -8,12 +8,12 @@ import { Loader2, Users, Gauge, Wrench, Store, LinkIcon } from "lucide-react";
 
 type Resumo = {
   estoque: number; sem_revisao: number; na_oficina: number; os_atrasadas: number; prontos_buscar: number; extras_pendentes: number;
-  atendimentos_abertos: number; sem_ninguem: number; oportunidades: number;
+  atendimentos_abertos: number; sem_ninguem: number; oportunidades: number; solicitacoes_abertas?: number; solicitacoes_atrasadas?: number;
 };
 type Pessoa = {
   id: string; nome: string; papel: string; tem_link: boolean;
   vendas?: number; ultima_venda?: string | null; casos_abertos?: number; oportunidades?: number;
-  preparacoes?: number; os_enviadas?: number; carros_buscados?: number; scanners?: number; atendimentos?: number; atendimentos_abertos?: number;
+  preparacoes?: number; solicitacoes_feitas?: number; solicitacoes_abertas?: number; os_enviadas?: number; carros_buscados?: number; scanners?: number; atendimentos?: number; atendimentos_abertos?: number;
 };
 type Oficina = { id: string; nome: string; responsavel: string | null; abertas: number; atrasadas: number; prontas: number; feitas: number; extras: number };
 type Dados = { resumo: Resumo; pessoas: Pessoa[]; oficinas: Oficina[] };
@@ -57,6 +57,7 @@ export function OperacaoAgora({ dados }: { dados?: Dados }) {
             <Num rotulo="Extras para aprovar" valor={r.extras_pendentes} alerta />
             <Num rotulo="Prontos para buscar" valor={r.prontos_buscar} alerta />
             <Num rotulo="Estoque sem revisão" valor={r.sem_revisao} alerta dica={`de ${r.estoque} carros`} />
+            <Num rotulo="Solicitações atrasadas" valor={r.solicitacoes_atrasadas || 0} alerta dica={`${r.solicitacoes_abertas || 0} em aberto`} />
             <Num rotulo="Oportunidades abertas" valor={r.oportunidades} />
           </div>
         )}
@@ -113,11 +114,12 @@ export function MinhaEquipe({ dados, dias }: { dados?: Dados; dias: number }) {
                 </div>
                 <div className="flex flex-wrap gap-1 mt-1.5">
                   {[
-                    [p.os_enviadas, "carros enviados à oficina"], [p.carros_buscados, "carros buscados"], [p.preparacoes, "trocas registradas"],
+                    [p.solicitacoes_feitas, "solicitações feitas"], [p.os_enviadas, "carros enviados à oficina"], [p.carros_buscados, "carros buscados"], [p.preparacoes, "trocas registradas"],
                     [p.scanners, "scanners"], [p.atendimentos, "atendimentos"],
                   ].map(([v, t]) => (
                     <span key={String(t)} className={`text-[11px] px-1.5 py-0.5 rounded ${v ? "bg-teal-50 text-teal-900" : "bg-slate-100 text-slate-500"}`}><b className="tabular-nums">{Number(v) || 0}</b> {t}</span>
                   ))}
+                  {p.solicitacoes_abertas ? <span className="text-[11px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-900"><b>{p.solicitacoes_abertas}</b> solicitação em aberto</span> : null}
                   {p.atendimentos_abertos ? <span className="text-[11px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-900"><b>{p.atendimentos_abertos}</b> atendimento em aberto</span> : null}
                 </div>
               </div>

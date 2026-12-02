@@ -14,6 +14,7 @@ import { OrdensServico } from "@/components/oficina/OrdensServico";
 import { ScannerEntrada } from "@/components/oficina/Scanner";
 import { OperacaoAgora, MinhaEquipe, useGerenciaEquipe } from "@/components/dealer/GerenciaEquipe";
 import { RoteiroGerencia } from "@/components/dealer/RoteiroGerencia";
+import { SolicitacoesInternas } from "@/components/oficina/Solicitacoes";
 import { CopilotoGerencia } from "@/components/cliente/Copiloto";
 
 // LINK DO GERENTE GERAL: /gerencia/{token}. Sem login, o acompanhamento da loja no celular: placar do
@@ -74,6 +75,8 @@ function Painel({ token }: { token: string }) {
         ]} />
 
       <OperacaoAgora dados={equipe} />
+
+      <SolicitacoesInternas />
 
       <MinhaEquipe dados={equipe} dias={dias} />
 
