@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { toast } from "@/hooks/use-toast";
 import { ClipboardList, Plus, Search, Loader2, Clock, AlertTriangle, Check, Hand, MapPin, CalendarClock, X, BellRing } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { CamposFotosFin, fotosFinVazias, fotosFinProntas, FOTOS_FIN, type FotosFin } from "@/components/dealer/FotosFinanciamento";
 import { useSolicitacoes, useEstoqueLista, usePosvendaAcao, type Solicitacao, type EstoqueCarro } from "@/hooks/useDealer";
 
 // SOLICITAÇÕES INTERNAS: o gerente (e quem mais precisar) pede um serviço num carro da loja (lavagem,
@@ -41,7 +42,8 @@ const DICA: Record<string, string> = {
 const ERROS: Record<string, string> = {
   descreva_o_pedido: "Descreva o que precisa ser feito.", tipo_invalido: "Escolha o tipo do serviço.", data_invalida: "Data inválida.",
   ja_encerrada: "Essa solicitação já foi encerrada.", so_quem_pediu_ou_gerente: "Só quem pediu ou um gerente pode fazer isso.",
-  valor_invalido: "Valor inválido.", so_gerente_aprova: "Só o gerente de manutenção ou o gerente geral aprova.", nao_esta_aguardando: "Essa solicitação já foi aprovada ou recusada.",
+  valor_invalido: "Valor inválido.", responda_financiamento: "Responda se o carro está em financiamento.",
+  faltam_fotos_financiamento: "Carro em financiamento: faltam as 4 fotos do banco (placa, dianteira, traseira e painel). Tire as fotos para enviar o pedido.", so_gerente_aprova: "Só o gerente de manutenção ou o gerente geral aprova.", nao_esta_aguardando: "Essa solicitação já foi aprovada ou recusada.",
   diga_o_motivo: "Escreva o motivo da recusa.", aguardando_aprovacao: "Essa solicitação ainda aguarda aprovação.", rode_o_sql_das_solicitacoes: "Falta criar a tabela das solicitações no banco.",
 };
 const erro = (e: unknown) => { const c = String((e as any)?.message || e || ""); return ERROS[c] || c || "Erro"; };
@@ -65,8 +67,8 @@ function grupoDe(s: Solicitacao): string {
 }
 const ORDEM_GRUPOS = ["Atrasadas", "Hoje", "Amanhã", "Próximos dias", "Sem data"];
 
-type Form = { tipo: string; descricao: string; carro: EstoqueCarro | null; fora: boolean; car_desc: string; placa: string; dia: string; hora: string; urgente: boolean; responsavel_id: string; fornecedor: string };
-const formVazio = (): Form => ({ tipo: "", descricao: "", carro: null, fora: false, car_desc: "", placa: "", dia: amanha(), hora: "17:00", urgente: false, responsavel_id: "", fornecedor: "" });
+type Form = { tipo: string; descricao: string; carro: EstoqueCarro | null; fora: boolean; car_desc: string; placa: string; dia: string; hora: string; urgente: boolean; responsavel_id: string; fornecedor: string; financiado: boolean | null; fotosFin: FotosFin };
+const formVazio = (): Form => ({ tipo: "", descricao: "", carro: null, fora: false, car_desc: "", placa: "", dia: amanha(), hora: "17:00", urgente: false, responsavel_id: "", fornecedor: "", financiado: null, fotosFin: fotosFinVazias() });
 
 export function SolicitacoesInternas({ somenteLeitura }: { somenteLeitura?: boolean } = {}) {
   const qc = useQueryClient();
@@ -294,7 +296,7 @@ function Responsavel({ valor, equipe, onChange }: { valor: string; equipe: { id:
   );
 }
 
-function NovaSolicitacao({ f, setF, equipe, enviar, enviando, carrosDoLink, vendedor }: { f: Form; setF: (f: Form | null) => void; equipe: { id: string; nome: string; papel: string }[]; enviar: (f: Form) => void; enviando: boolean; carrosDoLink?: EstoqueCarro[]; vendedor?: boolean }) {
+function NovaSolicitacao({ f, setF, equipe, enviar, enviando, carrosDoLink, vendedor, finProntos }: { f: Form; setF: (f: Form | null) => void; equipe: { id: string; nome: string; papel: string }[]; enviar: (f: Form) => void; enviando: boolean; carrosDoLink?: EstoqueCarro[]; vendedor?: boolean; finProntos?: string[] }) {
   const doEstoque = useEstoqueLista(!carrosDoLink);
   const carros = carrosDoLink || doEstoque.data || [];
   const isLoading = !carrosDoLink && doEstoque.isLoading;
@@ -306,7 +308,14 @@ function NovaSolicitacao({ f, setF, equipe, enviar, enviando, carrosDoLink, vend
   }, [carros, busca]);
   const semCarroOk = f.tipo === "pecas" || f.tipo === "outro";
   const carroOk = f.fora ? (semCarroOk || f.car_desc.trim().length > 1) : !!f.carro;
-  const pronto = !!f.tipo && f.descricao.trim().length >= 3 && carroOk;
+  // FINANCIAMENTO (pedido do vendedor): com carro no pedido, ele diz se está em financiamento; se estiver, as 4
+  // fotos do banco são obrigatórias aqui — é quando o carro vai sair da loja. Carro que já tem as fotos não repete.
+  const temCarro = f.fora ? f.car_desc.trim().length > 1 || f.placa.trim().length > 0 : !!f.carro;
+  const placaN = (f.fora ? f.placa : f.carro?.placa || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const jaTemFotos = !!finProntos && ((!f.fora && !!f.carro && finProntos.includes(`v:${f.carro.id}`)) || (!!placaN && finProntos.includes(`p:${placaN}`)));
+  const perguntaFin = !!vendedor && temCarro;
+  const fotosOk = !perguntaFin || f.financiado === false || (f.financiado === true && (jaTemFotos || fotosFinProntas(f.fotosFin) === FOTOS_FIN.length));
+  const pronto = !!f.tipo && f.descricao.trim().length >= 3 && carroOk && (!perguntaFin || f.financiado !== null) && fotosOk;
 
   return (
     <Dialog open onOpenChange={(o) => !o && setF(null)}>
@@ -352,6 +361,24 @@ function NovaSolicitacao({ f, setF, equipe, enviar, enviando, carrosDoLink, vend
             )}
           </div>
 
+          {perguntaFin && (
+            <div className="space-y-2 rounded-lg border-2 border-amber-300 bg-amber-50/60 p-3">
+              <Label className="text-xs">Este carro está em financiamento? *</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => set("financiado", true)} className={`h-11 rounded-md border text-sm font-medium ${f.financiado === true ? "border-teal-700 bg-teal-50 text-teal-900" : "bg-white"}`}>Sim, financiado</button>
+                <button type="button" onClick={() => set("financiado", false)} className={`h-11 rounded-md border text-sm font-medium ${f.financiado === false ? "border-teal-700 bg-teal-50 text-teal-900" : "bg-white"}`}>Não</button>
+              </div>
+              {f.financiado === true && (jaTemFotos ? (
+                <p className="text-[13px] leading-5 text-green-800 font-medium">As 4 fotos do banco deste carro já estão no sistema. Pode enviar o pedido.</p>
+              ) : (
+                <>
+                  <p className="text-[13px] leading-5 text-amber-900"><b>Antes de o carro sair da loja, tire as 4 fotos do banco.</b> Sem elas o banco não paga a proposta, e o pedido não é enviado.</p>
+                  <CamposFotosFin fotos={f.fotosFin} setFotos={(v) => set("fotosFin", v)} />
+                </>
+              ))}
+            </div>
+          )}
+
           <div className="space-y-1">
             <Label className="text-xs">3. Descrição *</Label>
             <Textarea rows={3} value={f.descricao} onChange={(e) => set("descricao", e.target.value)} placeholder={DICA[f.tipo] || "Descreva o que precisa ser feito."} />
@@ -374,7 +401,7 @@ function NovaSolicitacao({ f, setF, equipe, enviar, enviando, carrosDoLink, vend
           </div>
 
           {vendedor && <p className="text-xs rounded-md bg-amber-50 text-amber-900 px-3 py-2">O seu pedido vai para a aprovação do Lucas ou do Fuji. Aprovado, entra na agenda da equipe. Acompanhe aqui.</p>}
-          {!pronto && <p className="text-xs text-muted-foreground flex flex-nowrap gap-1"><AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />Falta: {[!f.tipo && "o tipo", !carroOk && "o carro", f.descricao.trim().length < 3 && "a descrição"].filter(Boolean).join(", ")}.</p>}
+          {!pronto && <p className="text-xs text-muted-foreground flex flex-nowrap gap-1"><AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />Falta: {[!f.tipo && "o tipo", !carroOk && "o carro", perguntaFin && f.financiado === null && "responder sobre o financiamento", perguntaFin && f.financiado === true && !fotosOk && `as fotos do banco (${fotosFinProntas(f.fotosFin)} de ${FOTOS_FIN.length})`, f.descricao.trim().length < 3 && "a descrição"].filter(Boolean).join(", ")}.</p>}
           <Button className="w-full h-11" disabled={!pronto || enviando} onClick={() => enviar(f)}>
             {enviando ? <Loader2 className="w-4 h-4 animate-spin" /> : "Enviar solicitação"}
           </Button>
@@ -406,7 +433,7 @@ async function chamarVenda(body: Record<string, unknown>) {
   return data;
 }
 
-export function SolicitacoesVendedor({ token, carros }: { token: string; carros: EstoqueCarro[] }) {
+export function SolicitacoesVendedor({ token, carros, finProntos }: { token: string; carros: EstoqueCarro[]; finProntos?: string[] }) {
   const qc = useQueryClient();
   const [nova, setNova] = useState<Form | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -420,6 +447,7 @@ export function SolicitacoesVendedor({ token, carros }: { token: string; carros:
       <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><ClipboardList className="w-4 h-4 text-primary" /> Pedir serviço ou laudo</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">Lavagem, polimento, acessórios, laudo cautelar, laudo ECV... O Lucas ou o Fuji aprova, e a equipe faz. Você acompanha aqui.</p>
+        <p className="text-[12.5px] leading-4 rounded-md bg-amber-50 text-amber-900 px-2.5 py-2"><b>Carro em financiamento?</b> O pedido para o carro sair da loja só é enviado com as 4 fotos do banco: placa, dianteira, traseira e painel.</p>
         <Button className="w-full h-11" onClick={() => setNova(formVazio())}><Plus className="w-4 h-4 mr-1" /> Novo pedido</Button>
         {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : lista.length > 0 && (
           <div className="divide-y rounded-lg border bg-white">
@@ -453,7 +481,7 @@ export function SolicitacoesVendedor({ token, carros }: { token: string; carros:
           </div>
         )}
       </CardContent>
-      {nova && <NovaSolicitacao f={nova} setF={setNova} equipe={[]} enviando={enviando} carrosDoLink={carros} vendedor
+      {nova && <NovaSolicitacao f={nova} setF={setNova} equipe={[]} enviando={enviando} carrosDoLink={carros} vendedor finProntos={finProntos}
         enviar={async (f) => {
           setEnviando(true);
           try {
@@ -463,6 +491,7 @@ export function SolicitacoesVendedor({ token, carros }: { token: string; carros:
               car_desc: f.fora ? f.car_desc : f.carro ? [f.carro.desc, f.carro.cor].filter(Boolean).join(" ") : "",
               placa: f.fora ? f.placa : f.carro?.placa || "",
               entregar_em: f.dia ? new Date(`${f.dia}T${f.hora || "17:00"}`).toISOString() : null, fornecedor: f.fornecedor,
+              financiado: f.financiado, fin_fotos: f.financiado ? f.fotosFin : undefined,
             });
             toast({ title: "Pedido enviado para a aprovação. O grupo da loja foi avisado." });
             setNova(null); recarregar();

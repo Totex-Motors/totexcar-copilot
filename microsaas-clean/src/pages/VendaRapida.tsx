@@ -21,7 +21,7 @@ import { EquipeShell } from "@/components/link/EquipeShell";
 
 type Carro = { id: string; desc: string; versao: string | null; cor: string | null; placa?: string | null; preco: number | null; km: number | null; capa: string | null; preparacao?: { data: string; km: number } | null; os?: { numero: number; status: string; oficina: string } | null };
 type Venda = { id: string; cliente: string; carro: string | null; data: string; etiqueta: string | null; ativou: boolean; entrega?: string | null; financiado?: boolean; fin_faltam?: string[]; falta?: string[] };
-type Info = { loja: string; vendedor: { nome: string }; carros: Carro[]; aviso: string | null; vendas: Venda[]; mes?: { registradas: number; completas: number } };
+type Info = { loja: string; vendedor: { nome: string }; carros: Carro[]; aviso: string | null; vendas: Venda[]; mes?: { registradas: number; completas: number }; fin_prontos?: string[] };
 
 // situação da entrega de cada venda (checklist feito com o cliente)
 type Situacao = "ok" | "problema" | "andamento" | "falta";
@@ -253,7 +253,7 @@ export default function VendaRapida() {
                 </div>
                 {financiado && (
                   <>
-                    <p className="text-[13px] leading-5 text-amber-900 bg-amber-50 rounded-md px-3 py-2"><b>Tire as 4 fotos agora, antes de o carro sair da loja.</b> Sem elas o banco não paga a proposta. Se não der para tirar todas agora, registre a venda e complete depois em "Minhas últimas vendas": o carro fica marcado como "não pode sair".</p>
+                    <p className="text-[13px] leading-5 text-amber-900 bg-amber-50 rounded-md px-3 py-2"><b>As 4 fotos do banco são obrigatórias antes de o carro sair da loja.</b> Você pode tirar agora ou na hora de pedir a saída do carro, em "Pedir serviço ou laudo": lá o pedido só é enviado com as fotos. Se já tirou num pedido, elas entram aqui sozinhas.</p>
                     <CamposFotosFin fotos={fotosFin} setFotos={setFotosFin} />
                   </>
                 )}
@@ -295,7 +295,7 @@ export default function VendaRapida() {
           </Card>
         )}
         {!ok && (
-          <SolicitacoesVendedor token={String(token)} carros={info.carros as any} />
+          <SolicitacoesVendedor token={String(token)} carros={info.carros as any} finProntos={info.fin_prontos} />
         )}
         {!ok && (
           <details className="group rounded-xl bg-white shadow-md" data-guia="roteiro">
