@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Loader2, CheckCircle2, Search, Car, Tag, ChevronLeft, Lock, Check, X, AlertTriangle, Wrench } from "lucide-react";
 import { maskCpf, cpfValido } from "@/lib/cpf";
 import { textoOsCarro } from "@/components/oficina/comum";
-import { CopilotoVendedor } from "@/components/cliente/Copiloto";
+import { CopilotoVendedor, abrirCopilotoNoAssunto } from "@/components/cliente/Copiloto";
+import { TOPICOS_VENDEDOR } from "@/components/cliente/copiloto-vendedor";
 
 // LINK DO VENDEDOR: /venda/{token}. Tela única, pensada pro celular, SÓ com o cadastro da venda — sem login
 // e sem o resto do painel. O token é pessoal (gerado no painel, aba Atendimento → Equipe) e já identifica
@@ -125,9 +126,12 @@ export default function VendaRapida() {
                 {ok.revisado ? <li><Wrench className="inline w-3.5 h-3.5 mr-1 align-text-bottom text-green-600" />Troca de óleo da preparação ligada ao Co-pilot do cliente.</li>
                   : ok.semPrep ? <li className="text-amber-700"><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Este carro está sem troca de óleo registrada. Avise o gerente de manutenção antes da entrega.</li> : null}
               </ul>
-              <div className="rounded-lg bg-teal-50 border border-teal-200 p-3 text-sm">
+              <div className="rounded-lg bg-teal-50 border border-teal-200 p-3 text-sm" data-guia="entrega-proximo">
                 <b>Agora, na entrega:</b> cole a etiqueta no para-brisa e peça pro cliente escanear. O Co-pilot faz o <b>checklist de entrega</b> com ele (foto do painel e “Tudo certo”). Só libere o carro depois do OK.
               </div>
+              <Button variant="outline" className="w-full h-11 gap-2" data-guia="entrega-ok" onClick={() => { const t = TOPICOS_VENDEDOR.find((x) => x.id === "entrega"); if (t) abrirCopilotoNoAssunto(t); }}>
+                <img src="/copiloto/busto.webp" alt="" aria-hidden="true" className="w-7 h-7 rounded-full object-cover" /> Como fazer a entrega com o cliente
+              </Button>
               <Button className="w-full h-11" onClick={novo}>Registrar outra venda</Button>
             </CardContent>
           </Card>
