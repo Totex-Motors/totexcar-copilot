@@ -7,6 +7,7 @@ import { TOPICOS, WHATS_COPILOTO, acharTopico, type Topico, type PassoTela } fro
 import { TOPICOS_VENDEDOR, acharTopicoVendedor } from "./copiloto-vendedor";
 import { TOPICOS_OFICINA, TOPICOS_OFICINA_GERENTE, acharTopicoEm } from "./copiloto-oficina";
 import { TOPICOS_PARCEIRO, acharTopicoParceiro } from "./copiloto-parceiro";
+import { TOPICOS_GERENCIA } from "./copiloto-gerencia";
 import "./copiloto.css";
 
 // COPILOTO: miniatura do personagem e o chat de ajuda do app do cliente.
@@ -168,6 +169,21 @@ export function CopilotoParceiro({ responsavel }: { responsavel?: string | null 
         rotulo: "Ajuda da oficina parceira",
         saudacao: `Oi${primeiro ? `, ${primeiro}` : ""}! Sou o Copiloto. Te mostro como receber o carro da loja, registrar o serviço e pedir aprovação de um extra. Comece por "Como funciona".`,
         semResposta: "Não achei esse assunto. Escolha um dos atalhos abaixo ou fale com a loja pelo WhatsApp.",
+      }} />
+    </div>
+  );
+}
+
+// link da gerência (/gerencia/<token>): a operação inteira e o que cobrar de cada pessoa
+export function CopilotoGerencia({ nome }: { nome?: string | null }) {
+  const primeiro = String(nome || "").trim().split(/\s+/)[0];
+  return (
+    <div className="mg cop-raiz cop-raiz--vendedor" data-theme="light">
+      <CopilotoBase cfg={{
+        chave: "gerencia", topicos: TOPICOS_GERENCIA, achar: acharTopicoEm(TOPICOS_GERENCIA), livre: false, todosAtalhos: true,
+        rotulo: "Ajuda da gerência",
+        saudacao: `Oi${primeiro ? `, ${primeiro}` : ""}! Sou o Copiloto. Te mostro como acompanhar a loja inteira por esta tela e o que cobrar de cada pessoa da equipe. Comece por "Como usar esta tela".`,
+        semResposta: "Não achei esse assunto. Escolha um dos atalhos abaixo.",
       }} />
     </div>
   );

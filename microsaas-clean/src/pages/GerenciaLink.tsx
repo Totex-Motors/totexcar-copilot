@@ -12,10 +12,14 @@ import { EntregasChecklist } from "@/components/dealer/EntregasChecklist";
 import { TrocasClientes } from "@/components/dealer/PreparacaoTab";
 import { OrdensServico } from "@/components/oficina/OrdensServico";
 import { ScannerEntrada } from "@/components/oficina/Scanner";
+import { OperacaoAgora, MinhaEquipe, useGerenciaEquipe } from "@/components/dealer/GerenciaEquipe";
+import { RoteiroGerencia } from "@/components/dealer/RoteiroGerencia";
+import { CopilotoGerencia } from "@/components/cliente/Copiloto";
 
 // LINK DO GERENTE GERAL: /gerencia/{token}. Sem login, o acompanhamento da loja no celular: placar do
 // processo por vendedor, vendas com o que cada uma cumpriu, checklists de entrega, atendimentos em
-// andamento, oportunidades e trocas de óleo dos clientes. Só leitura: cobrar a equipe é com ele.
+// andamento, oportunidades e trocas de óleo dos clientes, mais a operação agora e a equipe inteira
+// (vendedores, manutenção, oficinas parceiras). Só leitura: cobrar a equipe é com ele.
 
 type Venda = {
   id: string; cliente: string; carro: string | null; data: string; vendedor: string | null; etiqueta: string | null;
@@ -42,6 +46,7 @@ function useGerenciaVendas(token: string, dias: number) {
 function Painel({ token }: { token: string }) {
   const [dias, setDias] = useState(30);
   const { data: vend, isLoading } = useGerenciaVendas(token, dias);
+  const { data: equipe } = useGerenciaEquipe(token, dias);
   const { data: stats } = usePosvendaStats(true, dias);
   const { data: casosData } = usePosvendaCasos(true, "ativos");
   const { data: ops } = usePosvendaOportunidades(true, "abertas");
@@ -67,6 +72,10 @@ function Painel({ token }: { token: string }) {
           { rotulo: "Entregas conferidas", valor: `${ent?.resumo?.ok || 0}${ent?.resumo?.problema ? ` · ${ent.resumo.problema} com problema` : ""}` },
           { rotulo: "Nota dos clientes", valor: stats?.nota_media != null ? stats.nota_media.toFixed(1) : "—" },
         ]} />
+
+      <OperacaoAgora dados={equipe} />
+
+      <MinhaEquipe dados={equipe} dias={dias} />
 
       <Card className="border-0 shadow-md" data-guia="placar">
         <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><Trophy className="w-4 h-4 text-primary" /> Placar do processo por vendedor</CardTitle></CardHeader>
@@ -149,6 +158,9 @@ function Painel({ token }: { token: string }) {
       <OrdensServico modo="leitura" depoisDoBloco={<ScannerEntrada modo="leitura" />} />
 
       <TrocasClientes />
+
+      <RoteiroGerencia />
+      <div className="h-32" aria-hidden="true" />
     </>
   );
 }
@@ -157,5 +169,5 @@ function Painel({ token }: { token: string }) {
 export default function GerenciaLink() {
   const { token = "" } = useParams();
   setLinkToken(token);
-  return <LinkShell token={token} titulo="Gerência">{() => <Painel token={token} />}</LinkShell>;
+  return <LinkShell token={token} titulo="Gerência">{(me) => <><Painel token={token} /><CopilotoGerencia nome={me.nome} /></>}</LinkShell>;
 }
