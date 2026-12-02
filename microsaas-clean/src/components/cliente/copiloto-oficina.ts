@@ -36,7 +36,7 @@ export const TOPICOS_OFICINA: Topico[] = [
     passos: [
       "Quem precisa toca em \"Nova solicitação\": escolhe o tipo, o carro, descreve e marca o dia e a hora em que tem que estar pronto.",
       "Pode deixar para \"quem pegar primeiro\" ou já escolher quem vai fazer. O grupo da loja é avisado na hora.",
-      "Pedido de vendedor (lavagem, laudo cautelar, ECV...) chega em \"Pedidos para aprovar\": o Lucas ou o Fuji aprova (com prazo e responsável) ou recusa com o motivo. O vendedor é avisado.",
+      "Pedido de vendedor (lavagem, laudo cautelar, ECV...) chega em \"Pedidos para aprovar\": o Lucas ou o Fuji aprova (com prazo e responsável) ou recusa com o motivo. O vendedor acompanha no link dele e o grupo é avisado.",
       "Quem vai fazer a correria (levar, trazer, comprar) toca em \"Eu pego\".",
       "Terminou: \"Concluir\", com o que foi feito e o valor gasto, se teve. O grupo é avisado.",
       "A Agenda mostra primeiro as atrasadas, depois hoje, amanhã e os próximos dias. Em \"Minhas\" ficam só as suas.",

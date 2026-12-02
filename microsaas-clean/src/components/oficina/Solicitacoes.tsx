@@ -235,7 +235,7 @@ export function SolicitacoesInternas() {
               </div>
               <Responsavel valor={aprovar.responsavel_id} equipe={data?.equipe || []} onChange={(v) => setAprovar({ ...aprovar, responsavel_id: v })} />
               <Button className="w-full h-11" disabled={acao.isPending} onClick={async () => {
-                if (await rodar({ action: "sol_aprovar", id: aprovar.s.id, entregar_em: aprovar.dia ? new Date(`${aprovar.dia}T${aprovar.hora || "17:00"}`).toISOString() : null, responsavel_id: aprovar.responsavel_id || null }, "Aprovada. O vendedor e a equipe foram avisados.")) setAprovar(null);
+                if (await rodar({ action: "sol_aprovar", id: aprovar.s.id, entregar_em: aprovar.dia ? new Date(`${aprovar.dia}T${aprovar.hora || "17:00"}`).toISOString() : null, responsavel_id: aprovar.responsavel_id || null }, "Aprovada. O grupo da loja foi avisado.")) setAprovar(null);
               }}><Check className="w-4 h-4 mr-1" /> Aprovar e mandar para a agenda</Button>
             </div>
           )}
@@ -250,7 +250,7 @@ export function SolicitacoesInternas() {
               <p className="text-sm">{NOME_TIPO[recusar.s.tipo]} · {carro(recusar.s)} · pedido por {recusar.s.solicitado_por}</p>
               <div className="space-y-1"><Label className="text-xs">Motivo (o vendedor recebe) *</Label><Textarea rows={3} value={recusar.motivo} onChange={(e) => setRecusar({ ...recusar, motivo: e.target.value })} placeholder="Ex.: o carro já foi lavado ontem; cautelar só depois do sinal." /></div>
               <Button variant="destructive" className="w-full h-11" disabled={acao.isPending || recusar.motivo.trim().length < 3} onClick={async () => {
-                if (await rodar({ action: "sol_recusar", id: recusar.s.id, motivo: recusar.motivo }, "Recusada. O vendedor foi avisado.")) setRecusar(null);
+                if (await rodar({ action: "sol_recusar", id: recusar.s.id, motivo: recusar.motivo }, "Recusada. O vendedor vê o motivo no link dele.")) setRecusar(null);
               }}>Recusar pedido</Button>
             </div>
           )}
@@ -370,7 +370,7 @@ function NovaSolicitacao({ f, setF, equipe, enviar, enviando, carrosDoLink, vend
             <Input value={f.fornecedor} onChange={(e) => set("fornecedor", e.target.value)} placeholder="Ex.: Funilaria do Zé, Rua X" />
           </div>
 
-          {vendedor && <p className="text-xs rounded-md bg-amber-50 text-amber-900 px-3 py-2">O seu pedido vai para a aprovação do Lucas ou do Fuji. Aprovado, entra na agenda da equipe e você é avisado.</p>}
+          {vendedor && <p className="text-xs rounded-md bg-amber-50 text-amber-900 px-3 py-2">O seu pedido vai para a aprovação do Lucas ou do Fuji. Aprovado, entra na agenda da equipe. Acompanhe aqui.</p>}
           {!pronto && <p className="text-xs text-muted-foreground flex flex-nowrap gap-1"><AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />Falta: {[!f.tipo && "o tipo", !carroOk && "o carro", f.descricao.trim().length < 3 && "a descrição"].filter(Boolean).join(", ")}.</p>}
           <Button className="w-full h-11" disabled={!pronto || enviando} onClick={() => enviar(f)}>
             {enviando ? <Loader2 className="w-4 h-4 animate-spin" /> : "Enviar solicitação"}
@@ -461,7 +461,7 @@ export function SolicitacoesVendedor({ token, carros }: { token: string; carros:
               placa: f.fora ? f.placa : f.carro?.placa || "",
               entregar_em: f.dia ? new Date(`${f.dia}T${f.hora || "17:00"}`).toISOString() : null, fornecedor: f.fornecedor,
             });
-            toast({ title: "Pedido enviado. O Lucas e o Fuji foram avisados para aprovar." });
+            toast({ title: "Pedido enviado para a aprovação. O grupo da loja foi avisado." });
             setNova(null); recarregar();
           } catch (e) { toast({ title: erro(e), variant: "destructive" }); }
           finally { setEnviando(false); }
