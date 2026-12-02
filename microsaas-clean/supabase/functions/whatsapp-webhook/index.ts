@@ -34,7 +34,7 @@ import { aplicarPreparacaoDaJornada, textoPreparacao } from "../_shared/preparac
 import { registrarLeitura, registrarTrocaOleo, estadoOleo, resumoOleo, RE_GASTO_TROCA_OLEO, ajustarPlanoOleo, ehEletrico } from "../_shared/oleo.ts";
 import { auditarResposta } from "../_shared/auditoria.ts";
 import { iniciarChecklist, checklistAberto, registrarPainel, responderChecklist, textoPedidoFoto, textoItens, scannerDaEntrega, BTN_ENTREGA_OK, BTN_ENTREGA_PROBLEMA } from "../_shared/entrega.ts";
-import { pontePosvenda, abrirCaso, atendimentoAtivo, respostasDaLojaPrompt, clienteFalouDepois, cancelarOportunidade, variantesTel, MOTIVO as MOTIVO_POSVENDA } from "../_shared/posvenda.ts";
+import { pontePosvenda, abrirCaso, atendimentoAtivo, respostasDaLojaPrompt, clienteFalouDepois, cancelarOportunidade, comprouHaMenosDeUmAno, variantesTel, MOTIVO as MOTIVO_POSVENDA } from "../_shared/posvenda.ts";
 import { normalizarCnh, fichaCnh, aplicarCnhNoCadastro } from "../_shared/cnh.ts";
 import { subirDoc, linkDoc, protegerMeta } from "../_shared/cofre.ts";
 import { flowPublicado, RECOMPRA_V2_PREFIXO, FIPE_PREFIXO } from "../_shared/flows.ts";
@@ -2680,7 +2680,11 @@ async function dispatchToolImpl(name: string, args: any, ctx: ToolCtx): Promise<
       const r = await tendenciaDaConta(supabase, vehicle, `${SUPABASE_URL}/functions/v1`, SERVICE_ROLE).catch(() => null);
       if (!r) return { ok: false, message: "Não consegui casar o carro dele com a tabela FIPE. Peça a placa (ou a versão exata) pra eu localizar. Não invente valor." };
       const t = r.tendencia;
-      const guia = t.nivel === "queda_seguida"
+      // comprou na loja há menos de 1 ano: informa o valor e a queda, mas NÃO sugere troca (acabou de comprar)
+      const recente = await comprouHaMenosDeUmAno(supabase, String(user.phone || ""));
+      const guia = recente && (t.nivel === "queda_seguida" || t.nivel === "queda")
+        ? "EM QUEDA: informe o valor e a variação com naturalidade e tranquilize: oscilação mês a mês é normal no mercado. O cliente comprou o carro há menos de 1 ano: NÃO sugira troca nem avaliação do carro, a não ser que ele mesmo peça."
+        : t.nivel === "queda_seguida"
         ? `ALERTA DE TROCA: é o ${t.quedas_seguidas}º mês seguido em queda. Diga com clareza e sem alarmismo que quedas seguidas costumam indicar que o valor vai continuar caindo, então é um bom momento pra avaliar a troca enquanto o valor ainda está melhor. Ofereça avaliar o carro dele (é só ele dizer "avaliar meu carro") ou ver opções na Totex Motors.`
         : t.nivel === "queda"
           ? "EM QUEDA (1º mês): avise que o carro está em queda e peça atenção: se cair de novo no próximo mês, é sinal de tendência de queda e você avisa na hora pra ele pensar numa troca. Sem empurrar venda agora."

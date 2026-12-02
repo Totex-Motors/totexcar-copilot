@@ -14,7 +14,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 import { secretOk, unauthorized } from "../_shared/secret.ts";
 import { calcTendencia, tendenciaDaConta, textoAlerta } from "../_shared/fipe-tendencia.ts";
-import { registrarOportunidade, variantesTel } from "../_shared/posvenda.ts";
+import { registrarOportunidade, comprouHaMenosDeUmAno, variantesTel } from "../_shared/posvenda.ts";
 import { kmTick, insightKm, abrirPedidoKm, IMAGEM_REGISTRO_KM, type AcaoKm } from "../_shared/km.ts";
 import { aplicarPreparacaoDaJornada } from "../_shared/preparacao.ts";
 import { oleoTick, insightOleo, RE_OLEO } from "../_shared/oleo.ts";
@@ -874,7 +874,8 @@ async function runValorVivo(): Promise<number> {
       hq = hq.eq("ano_modelo", s.ano || row.ano_modelo);
       const { data: hist } = await hq.order("ref", { ascending: false }).limit(7);
       const t = calcTendencia((hist || []).map((h: any) => ({ ref: Number(h.ref), valor: Math.round(Number(h.valor_centavos) / 100) })));
-      if (t.nivel !== "sem_dados") tend = textoAlerta(t);
+      // quem comprou há menos de 1 ano recebe só o valor e a variação, sem sugestão de troca
+      if (t.nivel !== "sem_dados") tend = (await comprouHaMenosDeUmAno(supabase, String(s.phone || ""))) ? t.resumo : textoAlerta(t);
     } catch { /* mantém o texto simples */ }
 
     const carro = s.carro || row.nome_modelo || "seu carro";
@@ -942,18 +943,20 @@ async function runFipeTendencia(teste?: string | null): Promise<{ enviados: numb
       if (dup) continue; // já avisado neste mês
     }
     const carro = [acc.marca, acc.modelo].filter(Boolean).join(" ") || r.modelo || "seu carro";
-    const ok = await waSendTemplate(wa, phone, "valor_vivo_mensal", [carro, brl(r.valor_atual || t.atual || 0), textoAlerta(t)]);
+    // comprou há menos de 1 ano: só o valor e a variação, sem sugerir troca (e sem oportunidade pro vendedor)
+    const recente = await comprouHaMenosDeUmAno(supabase, phone);
+    const ok = await waSendTemplate(wa, phone, "valor_vivo_mensal", [carro, brl(r.valor_atual || t.atual || 0), recente ? t.resumo : textoAlerta(t)]);
     det.enviado = ok;
     if (!ok) { console.error("fipe_tendencia: envio falhou (template?) — segura a rodada"); break; }
     await supabase.from("whatsapp_events").insert({
       from_phone: phone, user_id: u.id, kind: "proativo", status: "sent", raw: { fipe_tendencia: true },
-      parsed: { assunto: "fipe_tendencia", texto: `Seu ${carro} agora vale ${brl(r.valor_atual || 0)} na FIPE — ${textoAlerta(t)}`, nivel: t.nivel },
+      parsed: { assunto: "fipe_tendencia", texto: `Seu ${carro} agora vale ${brl(r.valor_atual || 0)} na FIPE — ${recente ? t.resumo : textoAlerta(t)}`, nivel: t.nivel },
     });
     out.enviados++;
     // 2+ quedas seguidas: oportunidade de TROCA pro vendedor (se o cliente comprou numa loja com atendimento ligado)
-    if (!teste && t.nivel === "queda_seguida") {
+    if (!teste && !recente && t.nivel === "queda_seguida") {
       await registrarOportunidade(supabase, { phone, tipo: "troca_fipe", nome: u.name || null, carro,
-        detalhe: `A FIPE do ${carro} caiu ${t.quedas_seguidas} meses seguidos: agora ${brl(r.valor_atual || t.atual || 0)}${t.variacao_periodo_pct != null ? ` (${t.variacao_periodo_pct}% desde ${t.desde})` : ""}. O cliente recebeu o alerta de valor e a sugestão de avaliar a troca.` });
+        detalhe: `A FIPE do ${carro} caiu ${t.quedas_seguidas} meses seguidos: agora ${brl(r.valor_atual || t.atual || 0)}${t.variacao_periodo_pct != null ? ` (${t.variacao_periodo_pct}% desde ${t.desde})` : ""}. O cliente comprou há mais de 1 ano e recebeu o alerta de valor com a sugestão de avaliar a troca.` });
     }
   }
   return out;
