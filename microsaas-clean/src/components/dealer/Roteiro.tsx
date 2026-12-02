@@ -65,10 +65,10 @@ export function Roteiro({ nome, etapas, inicio = 0 }: { nome: string; etapas: Et
         )}
 
         {e.loja && (
-          <div className="flex gap-2 text-[12.5px] leading-[17px] text-slate-600"><Users className="w-4 h-4 shrink-0 mt-0.5 text-teal-700" /><span><b className="text-slate-800">A loja:</b> {e.loja}</span></div>
+          <div className="flex flex-nowrap gap-2 text-[12.5px] leading-[17px] text-slate-600"><Users className="w-4 h-4 shrink-0 mt-0.5 text-teal-700" /><span><b className="text-slate-800">A loja:</b> {e.loja}</span></div>
         )}
 
-        <div className="flex gap-2 pt-1">
+        <div className="flex flex-nowrap gap-2 pt-1">
           <button type="button" className="h-11 px-4 rounded-lg border border-slate-200 text-sm font-medium inline-flex items-center gap-1 disabled:opacity-40" disabled={i === 0} onClick={() => setI(i - 1)}><ChevronLeft className="w-4 h-4" /> Anterior</button>
           <button type="button" className="h-11 flex-1 rounded-lg bg-teal-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-1 disabled:opacity-40" disabled={i === etapas.length - 1} onClick={() => setI(i + 1)}>{i === etapas.length - 1 ? "Fim do roteiro" : <>Próxima etapa <ChevronRight className="w-4 h-4" /></>}</button>
         </div>
