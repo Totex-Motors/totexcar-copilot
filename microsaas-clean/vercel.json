@@ -1,8 +1,42 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/o/:code", "destination": "https://gkkjhnzkqhpgrwrmofev.supabase.co/functions/v1/oferta?s=:code" },
-    { "source": "/oferta", "destination": "https://gkkjhnzkqhpgrwrmofev.supabase.co/functions/v1/oferta" },
-    { "source": "/((?!assets/).*)", "destination": "/index.html" }
+    {
+      "source": "/o/:code",
+      "destination": "https://gkkjhnzkqhpgrwrmofev.supabase.co/functions/v1/oferta?s=:code"
+    },
+    {
+      "source": "/oferta",
+      "destination": "https://gkkjhnzkqhpgrwrmofev.supabase.co/functions/v1/oferta"
+    },
+    {
+      "source": "/:area(venda|oficina|gerencia|parceiro)/:token",
+      "has": [
+        {
+          "type": "query",
+          "key": "manifesto"
+        }
+      ],
+      "destination": "/manifest-equipe.webmanifest"
+    },
+    {
+      "source": "/((?!assets/).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/manifest-equipe.webmanifest",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/manifest+json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300"
+        }
+      ]
+    }
   ]
 }

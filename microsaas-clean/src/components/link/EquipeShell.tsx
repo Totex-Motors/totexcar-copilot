@@ -15,28 +15,19 @@ export const FUNCAO: Record<string, string> = {
   diretoria: "Diretoria",
 };
 
-// ATALHO NA TELA INICIAL: o manifesto do site abre sempre a página inicial (o app do cliente). Nos links da
-// equipe, trocamos por um manifesto próprio que abre ESTE link, com o nome da função, para o atalho salvo
-// na tela inicial do celular voltar direto para a tela da pessoa.
+// ATALHO NA TELA INICIAL: nos links da equipe o manifesto vem do servidor no endereço do próprio link
+// (vercel.json → manifest-equipe.webmanifest), para o atalho instalado abrir o link da pessoa e não o app do
+// cliente. O index.html já troca na carga; aqui cobre quem chega por navegação interna. O título do atalho
+// no iPhone acompanha a função.
 function useAtalhoDoLink(titulo: string) {
   useEffect(() => {
     const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
-    if (!link) return;
-    const antes = link.href;
-    const o = window.location.origin;
-    const aqui = o + window.location.pathname;
-    const manifesto = {
-      id: aqui, name: `Co-pilot · ${titulo}`, short_name: titulo.length > 12 ? "Co-pilot" : titulo,
-      start_url: aqui, scope: o + "/", display: "standalone", orientation: "portrait",
-      background_color: "#F4F7F6", theme_color: "#0F6E66",
-      icons: [
-        { src: `${o}/icon-192.png`, sizes: "192x192", type: "image/png", purpose: "any" },
-        { src: `${o}/icon-512.png`, sizes: "512x512", type: "image/png", purpose: "any" },
-        { src: `${o}/icon-512.png`, sizes: "512x512", type: "image/png", purpose: "maskable" },
-      ],
-    };
-    link.href = `data:application/manifest+json;charset=utf-8,${encodeURIComponent(JSON.stringify(manifesto))}`;
-    return () => { link.href = antes; };
+    const caminho = window.location.pathname.replace(/\/$/, "");
+    if (link && /^\/(venda|oficina|gerencia|parceiro)\/[^/]+$/.test(caminho)) link.setAttribute("href", `${caminho}?manifesto=1`);
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]');
+    const antes = meta?.content;
+    if (meta) meta.content = "Co-pilot Loja";
+    return () => { if (link) link.setAttribute("href", "/manifest.webmanifest"); if (meta && antes) meta.content = antes; };
   }, [titulo]);
 }
 
