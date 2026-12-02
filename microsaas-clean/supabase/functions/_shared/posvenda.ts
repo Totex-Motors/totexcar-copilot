@@ -569,6 +569,27 @@ export async function cancelarOportunidade(sb: any, phone: string, tipo: string,
   return (abertas || []).length;
 }
 
+// REGRA DA TROCA: quem comprou o carro na loja há menos de 1 ano não recebe sugestão de troca nem vira
+// oportunidade de troca pro vendedor (é invasivo: a pessoa acabou de comprar). Devolve true se a compra
+// mais recente desse telefone tem menos de 365 dias. Sem compra registrada → false.
+export async function comprouHaMenosDeUmAno(sb: any, phone: string): Promise<boolean> {
+  try {
+    const vs = variantesTel(phone);
+    const p = vs[vs.length - 1] || dig(phone);
+    if (!p) return false;
+    for (const c of [p.slice(-11), p.slice(-10), p.slice(-8)]) {
+      const { data } = await sb.from("postsale_journeys").select("purchase_date, created_at")
+        .ilike("customer_phone", `%${c}`).order("created_at", { ascending: false }).limit(1);
+      if (data?.[0]) {
+        const d = new Date(data[0].purchase_date || data[0].created_at).getTime();
+        return Date.now() - d < 365 * 86400000;
+      }
+    }
+    return false;
+  } catch { return false; }
+}
+const TIPOS_DE_TROCA = ["troca_fipe"];
+
 export async function registrarOportunidade(sb: any, o: {
   phone: string; tipo: keyof typeof TIPO_OPORTUNIDADE; detalhe: string; nome?: string | null; carro?: string | null; loja?: string | null;
 }): Promise<number | null> {
@@ -576,6 +597,7 @@ export async function registrarOportunidade(sb: any, o: {
     const vs = variantesTel(o.phone);
     const phone = vs[vs.length - 1] || dig(o.phone);
     if (!phone) return null;
+    if (TIPOS_DE_TROCA.includes(String(o.tipo)) && await comprouHaMenosDeUmAno(sb, phone)) return null;
     let j: any = null;
     for (const c of [phone.slice(-11), phone.slice(-10), phone.slice(-8)]) {
       const { data } = await sb.from("postsale_journeys").select("id, dealership, customer_name, car_desc, vendedor_id")
