@@ -265,7 +265,7 @@ function CopilotoBase({ cfg }: { cfg: Config }) {
               <div ref={fimRef} />
             </div>
 
-            <div className="cop-atalhos" role="list" aria-label="Assuntos">
+            <div className={`cop-atalhos${cfg.topicos.length <= 6 ? " cop-atalhos--todos" : " cop-atalhos--duas"}`} role="list" aria-label="Assuntos">
               {cfg.topicos.map((t) => (
                 <button key={t.id} type="button" role="listitem" className="cop-atalho" onClick={() => responder(t, t.titulo)}>{t.titulo}</button>
               ))}
