@@ -1018,23 +1018,38 @@ Deno.serve(async (req) => {
         const g = await resumoGerencial(writeStore, 30);
         const { data: sols } = await admin.from("solicitacoes_internas").select("numero, tipo, car_desc, placa, status, entregar_em, responsavel_nome, solicitado_por, prioridade")
           .eq("dealership", writeStore).in("status", ["aguardando_aprovacao", ...SOL_ABERTA]).order("entregar_em", { ascending: true, nullsFirst: false }).limit(40);
-        const dados = {
-          hoje: new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "long" }),
-          loja: writeStore, periodo: "últimos 30 dias", resumo_da_operacao: g.resumo,
-          equipe: g.pessoas.map((x: any) => ({ ...x, id: undefined, papel: PAPEL[x.papel] || x.papel })),
-          oficinas_parceiras: g.oficinas.map((x: any) => ({ ...x, id: undefined })),
-          solicitacoes_em_aberto: (sols || []).map((x: any) => ({ ...x, tipo: TIPO_SOL[x.tipo] || x.tipo, entregar_em: x.entregar_em ? quandoBR(x.entregar_em) : null })),
-        };
+        const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "long" });
+        // os dados vão para a IA já em frases (modelo pequeno se perde com JSON bruto): pendências, equipe, oficinas, pedidos
+        const r = g.resumo;
+        const pend = [
+          r.sem_ninguem ? `${r.sem_ninguem} cliente(s) pediram atendimento e ninguém assumiu` : "",
+          r.solicitacoes_para_aprovar ? `${r.solicitacoes_para_aprovar} pedido(s) de vendedor esperando aprovação dos gerentes` : "",
+          r.solicitacoes_atrasadas ? `${r.solicitacoes_atrasadas} pedido(s) interno(s) (lavagem, funilaria, laudo...) passaram do prazo` : "",
+          r.os_atrasadas ? `${r.os_atrasadas} carro(s) há mais de 1 dia na oficina parceira` : "",
+          r.extras_pendentes ? `${r.extras_pendentes} serviço(s) a mais pedido(s) por oficina esperando aprovação` : "",
+          r.prontos_buscar ? `${r.prontos_buscar} carro(s) pronto(s) na oficina esperando a loja buscar` : "",
+          r.sem_revisao ? `${r.sem_revisao} de ${r.estoque} carros do estoque sem troca de óleo registrada` : "",
+        ].filter(Boolean);
+        const vends = g.pessoas.filter((x: any) => x.papel === "vendedor").sort((a2: any, b2: any) => (b2.vendas || 0) - (a2.vendas || 0));
+        const totalVendas = vends.reduce((n: number, x: any) => n + (x.vendas || 0), 0);
+        const dados = [
+          `PENDÊNCIAS AGORA (${pend.length}): ${pend.length ? pend.map((x, i) => `${i + 1}) ${x}`).join("; ") : "nenhuma, está tudo em ordem"}.`,
+          `SITUAÇÃO: ${r.estoque} carros no estoque; ${r.na_oficina} carro(s) na oficina parceira; ${r.atendimentos_abertos} atendimento(s) de cliente em andamento; ${r.solicitacoes_abertas || 0} pedido(s) interno(s) em aberto; ${r.oportunidades} oportunidade(s) abertas (clientes para a equipe procurar).`,
+          `VENDAS NOS ÚLTIMOS 30 DIAS: ${totalVendas} no total. Por vendedor, do que mais vendeu para o que menos vendeu: ${vends.map((x: any) => `${x.nome} ${x.vendas || 0}${x.ultima_venda ? ` (última em ${String(x.ultima_venda).slice(0, 10).split("-").reverse().join("/")})` : ""}`).join("; ") || "nenhum vendedor cadastrado"}.`,
+          `EQUIPE DE MANUTENÇÃO E GERÊNCIA (últimos 30 dias): ${g.pessoas.filter((x: any) => x.papel !== "vendedor" && x.papel !== "diretoria").map((x: any) => `${x.nome} (${PAPEL[x.papel] || x.papel}): ${x.solicitacoes_feitas || 0} pedidos internos concluídos, ${x.solicitacoes_abertas || 0} em aberto, ${x.os_enviadas || 0} carros levados à oficina, ${x.carros_buscados || 0} buscados, ${x.preparacoes || 0} trocas de óleo registradas, ${x.scanners || 0} scanners, ${x.atendimentos || 0} atendimentos de cliente`).join("; ") || "ninguém cadastrado"}.`,
+          `OFICINAS PARCEIRAS: ${g.oficinas.map((x: any) => `${x.nome}: ${x.abertas} carro(s) lá agora, ${x.atrasadas} atrasado(s), ${x.prontas} pronto(s) para buscar, ${x.feitas} serviço(s) feitos em 30 dias`).join("; ") || "nenhuma"}.`,
+          `PEDIDOS INTERNOS EM ABERTO: ${(sols || []).map((x: any) => `#${x.numero} ${TIPO_SOL[x.tipo] || x.tipo}, ${x.car_desc || "sem carro"}, ${x.status === "aguardando_aprovacao" ? "aguardando aprovação" : x.status === "em_andamento" ? "em andamento" : "na agenda"}, pronto até ${x.entregar_em ? quandoBR(x.entregar_em) : "sem data"}, ${x.responsavel_nome ? `com ${x.responsavel_nome}` : "ninguém pegou"}, pedido por ${x.solicitado_por || "gerência"}`).join("; ") || "nenhum"}.`,
+        ].join("\n");
         const simples = me?.membro?.papel === "diretoria";
         const sys = [
           `Você é o Copiloto da ${simples ? "diretoria" : "gerência"} da loja de carros ${writeStore}. Responde perguntas de ${me?.name || "quem dirige a loja"} sobre como a operação está rodando.`,
           simples ? "Quem pergunta é uma senhora, dona da loja, que entende pouco de celular e de tecnologia. Fale com respeito e carinho, em português bem simples, com frases curtas. Nada de termo técnico, sigla ou palavra em inglês: diga 'pedido' em vez de 'solicitação', 'carro na oficina' em vez de 'ordem de serviço'. No máximo 5 frases. Se ajudar, termine dizendo com quem ela pode falar (o gerente geral ou o gerente de manutenção, pelo nome)."
             : "Responda de forma direta e prática, em até 6 frases.",
-          "Escreva somente em português do Brasil, do começo ao fim: nenhuma palavra em outro idioma. Só diga que está tudo em ordem se nenhum número de pendência for maior que zero; havendo pendência, diga qual é, com o número.",
+          "Escreva somente em português do Brasil, do começo ao fim: nenhuma palavra em outro idioma.",
           "Use SOMENTE os dados abaixo. Não invente número, nome nem fato. Se a resposta não estiver nos dados, diga que essa informação não aparece aqui e sugira perguntar ao gerente geral.",
+          "Para 'como está a loja': responda pela linha PENDÊNCIAS AGORA. Se a lista tiver itens, diga quantos pontos pedem atenção e quais são; só diga que está tudo em ordem se ela estiver vazia. Para 'quem vendeu mais' e perguntas de vendas: use a linha VENDAS; se ninguém vendeu, diga isso.",
           "Você só informa: não aprova, não cancela e não altera nada. Não fale de preços do sistema nem de assuntos fora da loja.",
-          "O que cada número quer dizer: 'sem_ninguem' = clientes pedindo atendimento que ninguém assumiu; 'os_atrasadas' = carros que passaram do prazo de 1 dia na oficina parceira; 'extras_pendentes' = serviço a mais que a oficina pediu e espera aprovação; 'prontos_buscar' = carros prontos na oficina esperando a loja buscar; 'sem_revisao' = carros do estoque sem troca de óleo registrada; 'solicitacoes_para_aprovar' = pedidos dos vendedores esperando aprovação dos gerentes; 'solicitacoes_atrasadas' = pedidos internos (lavagem, funilaria, laudo...) que passaram do prazo; 'oportunidades' = clientes para a equipe procurar.",
-          `DADOS DA LOJA (${dados.hoje}):\n${JSON.stringify(dados)}`,
+          `DADOS DA LOJA ${writeStore} (${hoje}):\n${dados}`,
         ].join("\n\n");
         const hist = Array.isArray(p.historico) ? p.historico.slice(-6).map((m: any) => `${m?.role === "assistant" ? "Copiloto" : "Pergunta"}: ${String(m?.content || "").slice(0, 400)}`).join("\n") : "";
         try {
