@@ -154,7 +154,7 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
         ) : (
           <div className="divide-y">
             {lista.map((o) => (
-              <div key={o.id} className="py-2.5 space-y-1.5">
+              <div key={o.id} data-busca-item className="py-2.5 space-y-1.5">
                 <div className="flex items-start gap-2">
                   <div className="flex-1 min-w-0 cursor-pointer" onClick={() => setDetalhe(o)}>
                     <div className="text-sm font-medium truncate">#{o.numero} · {carroOS(o)}{o.vendido && <span className="ml-1.5 text-[10.5px] font-semibold px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 align-middle">Já vendido</span>}</div>

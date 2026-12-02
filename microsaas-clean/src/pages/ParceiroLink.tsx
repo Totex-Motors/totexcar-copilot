@@ -77,7 +77,7 @@ export default function ParceiroLink() {
     <section className="space-y-2" data-guia={guia}>
       <h2 className="text-base font-semibold text-foreground">{titulo} <span className="font-normal text-muted-foreground">({itens.length})</span></h2>
       {!itens.length ? <p className="text-sm text-muted-foreground">{vazio}</p> : itens.map((o) => (
-        <Card key={o.id} className="border-0 shadow-md"><CardContent className="p-3 space-y-2">
+        <Card key={o.id} className="border-0 shadow-md" data-busca-item><CardContent className="p-3 space-y-2">
           <div className="flex items-start gap-2">
             <div className="flex-1 min-w-0">
               <div className="font-semibold">OS #{o.numero} · {o.car_desc || "Carro"}{o.placa && <span className="ml-1.5 text-xs font-bold tracking-wider px-1.5 py-0.5 rounded border border-slate-400 bg-white align-middle">{o.placa}</span>}</div>
