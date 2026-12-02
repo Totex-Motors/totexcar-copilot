@@ -572,22 +572,26 @@ export async function cancelarOportunidade(sb: any, phone: string, tipo: string,
 // REGRA DA TROCA: quem comprou o carro na loja há menos de 1 ano não recebe sugestão de troca nem vira
 // oportunidade de troca pro vendedor (é invasivo: a pessoa acabou de comprar). Devolve true se a compra
 // mais recente desse telefone tem menos de 365 dias. Sem compra registrada → false.
-export async function comprouHaMenosDeUmAno(sb: any, phone: string): Promise<boolean> {
+// dias desde a compra mais recente desse telefone na loja (null = sem compra registrada)
+export async function diasDesdeCompra(sb: any, phone: string): Promise<number | null> {
   try {
     const vs = variantesTel(phone);
     const p = vs[vs.length - 1] || dig(phone);
-    if (!p) return false;
+    if (!p) return null;
     for (const c of [p.slice(-11), p.slice(-10), p.slice(-8)]) {
       const { data } = await sb.from("postsale_journeys").select("purchase_date, created_at")
         .ilike("customer_phone", `%${c}`).order("created_at", { ascending: false }).limit(1);
-      if (data?.[0]) {
-        const d = new Date(data[0].purchase_date || data[0].created_at).getTime();
-        return Date.now() - d < 365 * 86400000;
-      }
+      if (data?.[0]) return Math.floor((Date.now() - new Date(data[0].purchase_date || data[0].created_at).getTime()) / 86400000);
     }
-    return false;
-  } catch { return false; }
+    return null;
+  } catch { return null; }
 }
+export async function comprouHaMenosDeUmAno(sb: any, phone: string): Promise<boolean> {
+  const d = await diasDesdeCompra(sb, phone);
+  return d != null && d < 365;
+}
+// alerta mensal de valor (FIPE): só a partir do 3º mês depois da compra
+export const DIAS_PARA_ALERTA_DE_VALOR = 60;
 const TIPOS_DE_TROCA = ["troca_fipe"];
 
 export async function registrarOportunidade(sb: any, o: {
