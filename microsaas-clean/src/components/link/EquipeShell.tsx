@@ -11,6 +11,7 @@ export const FUNCAO: Record<string, string> = {
   gerente_manutencao: "Gerente de manutenção",
   apoio_manutencao: "Apoio de manutenção",
   gerente_geral: "Gerência",
+  diretoria: "Diretoria",
 };
 
 // ATALHO NA TELA INICIAL: o manifesto do site abre sempre a página inicial (o app do cliente). Nos links da

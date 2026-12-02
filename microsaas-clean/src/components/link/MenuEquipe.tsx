@@ -12,12 +12,14 @@ const ROTEIROS: Record<string, string> = {
   "roteiro-gerente": "Roteiro do gerente",
   "roteiro-parceiro": "Roteiro da oficina parceira",
   "roteiro-gerencia": "Roteiro do gerente geral",
+  "roteiro-diretoria": "Como acompanhar a loja (passo a passo)",
 };
 const PARTES: Record<string, string> = {
   carro: "1. Carro vendido", cliente: "2. Cliente", entrega: "3. Entrega", ultimas: "Minhas últimas vendas",
   solicitacoes: "Solicitações internas", "sol-aprovar": "Pedidos para aprovar", "solicitacoes-vendedor": "Pedir serviço ou laudo", scanner: "Scanner do carro", os: "Ordens de serviço", estoque: "Carros do estoque", historico: "Histórico de preparações",
   "trocas-clientes": "Trocas de óleo dos clientes",
   chegando: "Chegando", "na-oficina": "Na oficina", feitas: "Serviços feitos",
+  "loja-hoje": "Como está a loja hoje", "numeros-mes": "Os números do período", "detalhes-diretoria": "Ver tudo em detalhes",
   operacao: "A operação agora", "equipe-vendas": "Vendedores", "equipe-manutencao": "Manutenção", "equipe-oficinas": "Oficinas parceiras",
   placar: "Placar por vendedor", "vendas-gerencia": "Vendas", atendimentos: "Atendimentos em andamento",
   "entregas-checklist": "Checklists de entrega", oportunidades: "Oportunidades",
@@ -31,7 +33,7 @@ function itensDaTela(): { roteiros: Item[]; partes: Item[] } {
   const roteiros: Item[] = [], partes: Item[] = [];
   document.querySelectorAll<HTMLElement>("[data-guia]").forEach((el) => {
     const g = el.dataset.guia || "";
-    if (vistos.has(g)) return;
+    if (vistos.has(g) || el.closest("[data-menu-fora]")) return; // partes de dentro do "ver em detalhes" não entram no menu
     if (ROTEIROS[g] && !roteiros.some((r) => r.rotulo === ROTEIROS[g])) { vistos.add(g); roteiros.push({ guia: g, rotulo: ROTEIROS[g] }); }
     else if (PARTES[g]) { vistos.add(g); partes.push({ guia: g, rotulo: PARTES[g] }); }
   });
@@ -42,6 +44,8 @@ function irPara(guia: string) {
   const el = document.querySelector<HTMLElement>(`[data-guia="${guia}"]`);
   if (!el) return;
   if (el.tagName === "DETAILS") (el as HTMLDetailsElement).open = true;
+  // bloco dentro de uma parte recolhida: abre as partes de fora antes de rolar
+  for (let d = el.parentElement?.closest("details"); d; d = d.parentElement?.closest("details") || null) (d as HTMLDetailsElement).open = true;
   const y = el.getBoundingClientRect().top + window.scrollY - 76;
   window.scrollTo({ top: y, behavior: "smooth" });
   destacar(el);
