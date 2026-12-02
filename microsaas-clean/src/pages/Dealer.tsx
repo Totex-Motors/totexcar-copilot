@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ConversasEquipe } from "@/components/dealer/ConversasEquipe";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -289,6 +290,8 @@ export default function Dealer() {
           </TabsContent>
 
           <TabsContent value="conversas" className="mt-6">
+            {/* CRM da loja: conversas cliente ↔ equipe, por colaborador e o grupo (a mesma tela do link da gerência) */}
+            <div className="mb-6"><ConversasEquipe dealership={viewStore} /></div>
             <ConversasTab dealership={viewStore} />
           </TabsContent>
 
