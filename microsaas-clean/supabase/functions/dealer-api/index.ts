@@ -390,7 +390,10 @@ async function criarVenda(loja: string, me: { id: string | null }, p: any): Prom
   try {
     const placaVenda = String(placa || "").toUpperCase().replace(/[^A-Z0-9]/g, "") || null;
     await admin.from("postsale_journeys").update({ financiado, placa: placaVenda, ...(p.vehicle_id ? { vehicle_id: String(p.vehicle_id) } : {}) }).eq("id", created.id);
-    if (financiado && !(Number(p.fin_fotos_prontas) >= Object.keys(FOTOS_FIN).length)) {
+    // as fotos do banco podem já ter sido tiradas num pedido de saída do carro (antes desta venda)
+    const jaTiradas = financiado ? await fotosFinDePedido(loja, p.vehicle_id, placaVenda) : null;
+    if (jaTiradas) await admin.from("postsale_journeys").update({ fin_fotos: jaTiradas, fin_fotos_ok_em: new Date().toISOString() }).eq("id", created.id);
+    if (financiado && !jaTiradas && !(Number(p.fin_fotos_prontas) >= Object.keys(FOTOS_FIN).length)) {
       const vend = p.vendedor_id ? (await admin.from("posvenda_equipe").select("nome").eq("id", String(p.vendedor_id)).maybeSingle()).data?.nome : null;
       await avisarGrupo(admin, loja, `📸 *Venda com FINANCIAMENTO sem as fotos do banco*: ${car || "carro"}${placaVenda ? ` (${placaVenda})` : ""}${vend ? ` · vendedor ${vend}` : ""}\n*O carro NÃO pode sair da loja* (oficina, lavagem, entrega) antes das fotos: placa, dianteira, traseira e painel. Sem elas o banco não paga a proposta.\nTire as fotos no link do vendedor ou no link da oficina, em Financiamento.`).catch(() => false);
     }
@@ -553,7 +556,15 @@ async function vendaRapida(p: any): Promise<Response> {
     const mesAtual = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 7);
     const doMes = vendas.filter((v: any) => new Date(new Date(v.criada_em).getTime() - 3 * 3600_000).toISOString().slice(0, 7) === mesAtual);
     const mes = { registradas: doMes.length, completas: doMes.filter((v: any) => !v.falta.length).length };
-    return json({ ok: true, loja, vendedor: { nome: membro.nome }, carros: est.carros, aviso: (est as any).aviso || null, vendas: vendas.slice(0, 15), mes });
+    // carros da loja que já têm as 4 fotos do banco (por venda ou por pedido): o pedido não pede as fotos de novo
+    const d120 = new Date(Date.now() - 120 * 86400000).toISOString();
+    const [{ data: fj }, { data: fs }] = await Promise.all([
+      admin.from("postsale_journeys").select("vehicle_id, placa").eq("dealership", loja).eq("financiado", true).not("fin_fotos_ok_em", "is", null).gte("created_at", d120).limit(300),
+      admin.from("solicitacoes_internas").select("vehicle_id, placa, fin_fotos").eq("dealership", loja).eq("financiado", true).gte("created_at", d120).limit(300),
+    ]);
+    const fin_prontos = [...new Set([...(fj || []), ...(fs || []).filter((x: any) => Object.keys(FOTOS_FIN).every((k) => x.fin_fotos?.[k]))]
+      .flatMap((x: any) => [x.vehicle_id ? `v:${x.vehicle_id}` : "", x.placa ? `p:${x.placa}` : ""]).filter(Boolean))];
+    return json({ ok: true, loja, vendedor: { nome: membro.nome }, carros: est.carros, aviso: (est as any).aviso || null, vendas: vendas.slice(0, 15), mes, fin_prontos });
   }
   if (p.action === "venda_registrar") {
     // created_by = um usuário lojista da loja (a jornada exige um criador); o vendedor fica em vendedor_id
@@ -730,6 +741,31 @@ async function finPendenteDoCarro(loja: string, vehicleId: unknown, placa: unkno
   } catch { return null; }
 }
 
+// qualquer venda financiada deste carro nos últimos 120 dias (com ou sem as fotos)
+async function vendaFinanciadaDoCarro(loja: string, vehicleId: unknown, placa: unknown): Promise<any | null> {
+  try {
+    const desde = new Date(Date.now() - 120 * 86400000).toISOString();
+    const { data } = await admin.from("postsale_journeys").select("id, customer_name, car_desc, placa, vehicle_id, fin_fotos, fin_fotos_ok_em")
+      .eq("dealership", loja).eq("financiado", true).gte("created_at", desde).order("created_at", { ascending: false }).limit(200);
+    const pl = String(placa || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const vid = vehicleId ? String(vehicleId) : "";
+    return (data || []).find((j: any) => (vid && String(j.vehicle_id || "") === vid) || (pl.length >= 7 && String(j.placa || "") === pl)) || null;
+  } catch { return null; }
+}
+// fotos do banco já tiradas num PEDIDO do vendedor para este carro (antes de a venda ser registrada)
+async function fotosFinDePedido(loja: string, vehicleId: unknown, placa: unknown): Promise<Record<string, string> | null> {
+  try {
+    const desde = new Date(Date.now() - 120 * 86400000).toISOString();
+    const { data } = await admin.from("solicitacoes_internas").select("vehicle_id, placa, fin_fotos").eq("dealership", loja).eq("financiado", true)
+      .gte("created_at", desde).order("created_at", { ascending: false }).limit(200);
+    const pl = String(placa || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const vid = vehicleId ? String(vehicleId) : "";
+    const s2 = (data || []).find((x: any) => ((vid && String(x.vehicle_id || "") === vid) || (pl.length >= 7 && String(x.placa || "") === pl)) && Object.keys(FOTOS_FIN).every((k) => x.fin_fotos?.[k]));
+    return s2 ? s2.fin_fotos : null;
+  } catch { return null; }
+}
+const RE_FOTO = /^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]{2000,}$/;
+
 // guarda uma foto do financiamento; quando completa as 4, marca a data e avisa o grupo
 async function guardarFotoFin(loja: string, journeyId: unknown, tipo: unknown, dataUrl: unknown, quem: string | null): Promise<{ error?: string; faltam?: string[] }> {
   const t = String(tipo || "");
@@ -796,14 +832,43 @@ async function criarSolicitacao(loja: string, autor: { id: string | null; nome: 
     responsavel_id: resp?.id || null, responsavel_nome: resp?.nome || null,
     status: vendedor ? "aguardando_aprovacao" : "aberta", origem: vendedor ? "vendedor" : "equipe",
   };
-  const { data: sol, error } = await admin.from("solicitacoes_internas").insert(row).select("*").single();
+  // FINANCIAMENTO (pedido do vendedor com carro): ele responde se o carro está em financiamento; se estiver,
+  // o pedido só entra com as 4 fotos do banco — é aqui que o carro vai sair da loja.
+  const temCarro = !!(row.vehicle_id || row.car_desc || row.placa);
+  let fotosNovas: Record<string, string> | null = null, vendaFin: any = null, finOk = false;
+  if (vendedor && temCarro) {
+    if (p.financiado !== true && p.financiado !== false) return { error: "responda_financiamento" };
+    if (p.financiado === true) {
+      vendaFin = await vendaFinanciadaDoCarro(loja, row.vehicle_id, row.placa);
+      finOk = !!vendaFin?.fin_fotos_ok_em || !!(await fotosFinDePedido(loja, row.vehicle_id, row.placa));
+      if (!finOk) {
+        const f = p.fin_fotos || {};
+        if (!Object.keys(FOTOS_FIN).every((k) => RE_FOTO.test(String(f[k] || "")))) return { error: "faltam_fotos_financiamento" };
+        fotosNovas = f;
+      }
+    }
+  }
+  const { data: sol0, error } = await admin.from("solicitacoes_internas").insert({ ...row, ...(vendedor && temCarro ? { financiado: p.financiado === true } : {}) }).select("*").single();
   if (error) return { error: /does not exist|column/i.test(error.message) ? "rode_o_sql_das_solicitacoes" : error.message };
+  let sol = sol0;
+  if (fotosNovas) {
+    const paths: Record<string, string> = {};
+    for (const k of Object.keys(FOTOS_FIN)) { const pth = await salvarFoto(admin, sol.id, `fin-${k}`, fotosNovas[k]); if (pth) paths[k] = pth; }
+    if (!Object.keys(FOTOS_FIN).every((k) => paths[k])) { // alguma foto não gravou: desfaz o pedido
+      await admin.from("solicitacoes_internas").delete().eq("id", sol.id);
+      return { error: "faltam_fotos_financiamento" };
+    }
+    ({ data: sol } = await admin.from("solicitacoes_internas").update({ fin_fotos: paths }).eq("id", sol.id).select("*").single());
+    finOk = true;
+    // a venda já está registrada como financiada e sem fotos: completa por aqui
+    if (vendaFin && !vendaFin.fin_fotos_ok_em) await admin.from("postsale_journeys").update({ fin_fotos: paths, fin_fotos_ok_em: new Date().toISOString() }).eq("id", vendaFin.id);
+  }
   const cab = `*Solicitação #${sol.numero}* · ${TIPO_SOL[tipo]}${sol.prioridade === "urgente" ? " · *URGENTE*" : ""}`;
   // carro financiado sem as fotos do banco: o pedido entra, mas o grupo é avisado de que o carro não pode sair
-  const fin = (sol.vehicle_id || sol.placa) ? await finPendenteDoCarro(loja, sol.vehicle_id, sol.placa) : null;
+  const fin = !finOk && (sol.vehicle_id || sol.placa) ? await finPendenteDoCarro(loja, sol.vehicle_id, sol.placa) : null;
   if (fin) await avisarGrupo(admin, loja, `📸 *Atenção, Solicitação #${sol.numero}*: o ${carroSol(sol)} é de *venda financiada e está sem as fotos do banco* (falta: ${textoFaltamFin(fin)}).\nTire as fotos *antes* de o carro sair da loja.`).catch(() => false);
   if (vendedor) {
-    const txt = `🟡 ${cab}\nPedido do vendedor *${sol.solicitado_por || "vendedor"}*: *aguardando aprovação* do gerente de manutenção ou do gerente geral.\n${fichaSol(sol)}\n\nAprovar ou recusar: no link da oficina ou da gerência, em Solicitações internas.`;
+    const txt = `🟡 ${cab}\nPedido do vendedor *${sol.solicitado_por || "vendedor"}*: *aguardando aprovação* do gerente de manutenção ou do gerente geral.\n${fichaSol(sol)}${sol.financiado ? "\n🏦 Carro em financiamento: as 4 fotos do banco já estão no sistema." : ""}\n\nAprovar ou recusar: no link da oficina ou da gerência, em Solicitações internas.`;
     await avisarGrupo(admin, loja, txt).catch(() => false);
   } else {
     await avisarGrupo(admin, loja, `🧰 ${cab}\n${fichaSol(sol)}\nPedido por ${sol.solicitado_por || "gerência"} · ${sol.responsavel_nome ? `responsável: *${sol.responsavel_nome}*` : "quem pegar primeiro (toque em Eu pego no link)"}`).catch(() => false);
@@ -1113,6 +1178,28 @@ Deno.serve(async (req) => {
           vendedor: nome[j.vendedor_id] || null, completo: !!j.fin_fotos_ok_em, completo_em: j.fin_fotos_ok_em, faltam: faltamFin(j),
           fotos: Object.fromEntries(Object.keys(FOTOS_FIN).map((k) => [k, j.fin_fotos?.[k] ? url[j.fin_fotos[k]] || null : null])),
         }));
+        // pedidos de vendedor com carro em financiamento e fotos, de carros que ainda não têm venda financiada registrada
+        const { data: ss } = await admin.from("solicitacoes_internas").select("id, numero, car_desc, placa, vehicle_id, solicitado_por, created_at, fin_fotos")
+          .eq("dealership", writeStore).eq("financiado", true).gte("created_at", desde).order("created_at", { ascending: false }).limit(100);
+        const comVenda = new Set((js || []).flatMap((j: any) => [j.placa ? `p:${j.placa}` : ""]).filter(Boolean));
+        const vistos = new Set<string>();
+        const pedidos: any[] = [];
+        for (const x of ss || []) {
+          if (!Object.keys(FOTOS_FIN).every((k) => x.fin_fotos?.[k])) continue;
+          const chave = x.placa ? `p:${x.placa}` : x.vehicle_id ? `v:${x.vehicle_id}` : `s:${x.id}`;
+          if (comVenda.has(chave) || vistos.has(chave)) continue;
+          vistos.add(chave); pedidos.push(x);
+        }
+        const pp = pedidos.flatMap((x: any) => Object.values(x.fin_fotos || {})) as string[];
+        if (pp.length) {
+          const { data: sig2 } = await admin.storage.from("arquivozap").createSignedUrls(pp, 3600);
+          for (const d2 of sig2 || []) if (d2?.path && d2?.signedUrl) url[d2.path] = d2.signedUrl;
+        }
+        for (const x of pedidos) vendas.push({
+          id: `pedido-${x.id}`, cliente: `Pedido #${x.numero}: venda ainda não registrada`, carro: x.car_desc, placa: x.placa, data: String(x.created_at).slice(0, 10),
+          vendedor: x.solicitado_por || null, completo: true, completo_em: x.created_at, faltam: [],
+          fotos: Object.fromEntries(Object.keys(FOTOS_FIN).map((k) => [k, url[x.fin_fotos[k]] || null])),
+        });
         return json({ ok: true, vendas, pode_enviar: me?.membro?.papel !== "diretoria" });
       }
 

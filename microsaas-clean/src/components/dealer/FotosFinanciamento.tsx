@@ -35,7 +35,7 @@ export function AlertaFinanciamento({ compacto }: { compacto?: boolean }) {
     <div className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3 flex flex-nowrap gap-2.5 text-amber-900" role="note">
       <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
       <div className="text-[13.5px] leading-5">
-        <b>Venda com financiamento?</b> Tire as 4 fotos do banco <b>antes de o carro sair da loja</b> (oficina, lavagem ou entrega): placa, dianteira, traseira e painel.
+        <b>Carro em financiamento?</b> Antes de pedir qualquer saída do carro (oficina, lavagem, laudo ou entrega), tire as 4 fotos do banco: placa, dianteira, traseira e painel. <b>O pedido só é enviado com as fotos.</b>
         {!compacto && <> Sem as fotos, <b>o banco não paga a proposta</b>.</>}
       </div>
     </div>
