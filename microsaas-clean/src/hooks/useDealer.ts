@@ -52,7 +52,12 @@ async function callDealer(action: string, payload: Record<string, unknown> = {})
   const { data, error } = await supabase.functions.invoke("dealer-api", {
     body: { action, ...payload, ...(linkToken ? { t: linkToken } : {}) },
   });
-  if (error) throw error;
+  if (error) {
+    // resposta 4xx do servidor: o código do erro vem no corpo (ex.: "financiado_sem_fotos"), não na mensagem
+    let codigo = "";
+    try { codigo = String((await (error as any).context?.json?.())?.error || ""); } catch { /* corpo ilegível */ }
+    throw codigo ? new Error(codigo) : error;
+  }
   if (data?.error) throw new Error(data.error);
   return data;
 }

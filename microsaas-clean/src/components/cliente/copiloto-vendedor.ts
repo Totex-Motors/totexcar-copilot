@@ -26,6 +26,23 @@ export const TOPICOS_VENDEDOR: Topico[] = [
     ],
   },
   {
+    id: "financiamento", titulo: "Venda financiada: fotos do banco",
+    palavras: ["financiamento", "financiado", "financiada", "banco", "proposta", "fotos do banco", "foto da placa", "dianteira", "traseira", "pagamento"],
+    resumo: "Carro de venda financiada só sai da loja depois das 4 fotos que o banco exige. Sem elas, o banco não paga a proposta.",
+    passos: [
+      "No cadastro da venda, em \"4. Financiamento\", toque em \"Sim, é financiado\".",
+      "Tire as 4 fotos na hora: placa, dianteira do carro, traseira do carro e painel (carro ligado, com o km).",
+      "Faça isso ANTES de o carro sair para a oficina, a lavagem ou a entrega.",
+      "Não deu para tirar todas? Registre a venda e complete em \"Minhas últimas vendas\": a venda fica com o aviso amarelo até completar.",
+      "Enquanto faltar foto, o sistema não deixa mandar o carro para a oficina parceira, e o grupo da loja é avisado.",
+      "Esqueceu de marcar? Em \"Minhas últimas vendas\", toque em \"Esta venda é financiada\".",
+    ],
+    tour: [
+      { rota: ".", seletor: '[data-guia="financiamento-venda"]', dica: "Aqui você marca a venda como financiada e tira as 4 fotos do banco." },
+      { rota: ".", seletor: '[data-guia="ultimas"]', dica: "E aqui você completa as fotos que ficaram faltando." },
+    ],
+  },
+  {
     id: "pedido", titulo: "Pedir serviço ou laudo",
     palavras: ["pedido", "pedir", "solicitacao", "lavagem", "polimento", "estetica", "insulfilm", "acessorio", "laudo", "cautelar", "ecv", "vistoria", "martelinho", "funilaria"],
     resumo: "Precisa de lavagem, acessório, laudo cautelar ou ECV para uma venda? Peça por aqui. O Lucas ou o Fuji aprova e a equipe faz.",

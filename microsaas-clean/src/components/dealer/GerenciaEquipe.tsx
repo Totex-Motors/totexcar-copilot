@@ -8,7 +8,7 @@ import { Loader2, Users, Gauge, Wrench, Store, LinkIcon } from "lucide-react";
 
 type Resumo = {
   estoque: number; sem_revisao: number; na_oficina: number; os_atrasadas: number; prontos_buscar: number; extras_pendentes: number;
-  atendimentos_abertos: number; sem_ninguem: number; oportunidades: number; solicitacoes_abertas?: number; solicitacoes_atrasadas?: number; solicitacoes_para_aprovar?: number;
+  atendimentos_abertos: number; sem_ninguem: number; oportunidades: number; solicitacoes_abertas?: number; solicitacoes_atrasadas?: number; solicitacoes_para_aprovar?: number; financiados_sem_fotos?: number;
 };
 type Pessoa = {
   id: string; nome: string; papel: string; tem_link: boolean;
@@ -52,6 +52,7 @@ export function OperacaoAgora({ dados }: { dados?: Dados }) {
       <CardContent>
         {!r ? <Loader2 className="w-5 h-5 animate-spin" /> : (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <Num rotulo="Financiados sem fotos do banco" valor={r.financiados_sem_fotos || 0} alerta dica="carro não pode sair da loja" />
             <Num rotulo="Pedidos de vendedor para aprovar" valor={r.solicitacoes_para_aprovar || 0} alerta />
             <Num rotulo="Atendimentos sem ninguém" valor={r.sem_ninguem} alerta dica={`${r.atendimentos_abertos} em andamento`} />
             <Num rotulo="Ordens de serviço atrasadas" valor={r.os_atrasadas} alerta dica={`${r.na_oficina} carros na oficina`} />
