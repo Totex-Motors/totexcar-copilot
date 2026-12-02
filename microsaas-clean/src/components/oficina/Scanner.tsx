@@ -42,7 +42,7 @@ export function ScannerEntrada({ dealership, modo }: { dealership?: string; modo
   const mostrar = todas ? lista : lista.slice(0, 6);
 
   return (
-    <Card className="border-0 shadow-premium-md">
+    <Card className="border-0 shadow-premium-md" data-guia="scanner">
       <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><ScanLine className="w-4 h-4 text-primary" /> Scanner do carro (Doutor-IE)</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">

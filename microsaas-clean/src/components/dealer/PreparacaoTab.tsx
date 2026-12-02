@@ -55,7 +55,7 @@ export function TrocasClientes({ dealership }: { dealership?: string }) {
   const mostrar = todos ? lista : urgentes;
   const r = data?.resumo || {};
   return (
-    <Card className="border-0 shadow-premium-md">
+    <Card className="border-0 shadow-premium-md" data-guia="trocas-clientes">
       <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2 flex-wrap">
         <CardTitle className="text-base flex items-center gap-2"><Droplet className="w-4 h-4 text-primary" /> Trocas de óleo dos clientes</CardTitle>
         <div className="flex gap-1">
@@ -187,7 +187,7 @@ export function PreparacaoTab({ dealership, trocasNoFim, enviarOficina }: { deal
         <Card className="border-0 shadow-premium-md"><CardContent className="p-4"><div className="text-xs text-muted-foreground">Sem registro</div><div className="text-2xl font-bold text-amber-600">{carros.length - revisados}</div></CardContent></Card>
       </div>
 
-      <Card className="border-0 shadow-premium-md">
+      <Card className="border-0 shadow-premium-md" data-guia="estoque">
         <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2 flex-wrap">
           <CardTitle className="text-base">Carros do estoque</CardTitle>
           <div className="flex flex-wrap gap-1">
@@ -224,7 +224,7 @@ export function PreparacaoTab({ dealership, trocasNoFim, enviarOficina }: { deal
         </CardContent>
       </Card>
 
-      <Card className="border-0 shadow-premium-md">
+      <Card className="border-0 shadow-premium-md" data-guia="historico">
         <CardHeader className="pb-2"><CardTitle className="text-base">Histórico de preparações</CardTitle></CardHeader>
         <CardContent>
           {loadingPreps ? <Loader2 className="w-5 h-5 animate-spin" /> : !(preps || []).length ? <p className="text-sm text-muted-foreground">Nenhuma troca registrada ainda.</p> : (
