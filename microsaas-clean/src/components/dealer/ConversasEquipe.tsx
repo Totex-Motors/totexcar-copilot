@@ -38,20 +38,23 @@ const dia = (s: string) => new Date(s).toLocaleDateString("pt-BR", { weekday: "l
 const tempo = (m: number | null) => (m == null ? "—" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`);
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-async function chamar(token: string, body: Record<string, unknown>) {
-  const { data, error } = await supabase.functions.invoke("dealer-api", { body: { ...body, t: token } });
+// pelo link da equipe vai o token; no painel do lojista (com login) vai a sessão e, se houver, a loja escolhida
+type Acesso = { token?: string; dealership?: string };
+async function chamar(a: Acesso, body: Record<string, unknown>) {
+  const { data, error } = await supabase.functions.invoke("dealer-api", { body: { ...body, ...(a.token ? { t: a.token } : a.dealership ? { dealership: a.dealership } : {}) } });
   if (error || data?.error) throw new Error(data?.error || "erro");
   return data;
 }
 
-export function ConversasEquipe({ token }: { token: string }) {
+export function ConversasEquipe({ token, dealership }: Acesso) {
+  const acesso: Acesso = { token, dealership };
   const [aba, setAba] = useState<"clientes" | "equipe" | "grupo">("clientes");
   const [pessoa, setPessoa] = useState("");       // filtro por colaborador (id)
   const [q, setQ] = useState("");
   const [aberto, setAberto] = useState<string | null>(null);
   const { data, isLoading } = useQuery({
-    queryKey: ["crm-resumo", token],
-    queryFn: async () => (await chamar(token, { action: "crm_resumo", dias: 90 })) as { atendimentos: Atendimento[]; equipe: Pessoa[] },
+    queryKey: ["crm-resumo", token || null, dealership || null],
+    queryFn: async () => (await chamar(acesso, { action: "crm_resumo", dias: 90 })) as { atendimentos: Atendimento[]; equipe: Pessoa[] },
     refetchInterval: 120_000,
   });
   const equipe = data?.equipe || [];
@@ -131,21 +134,21 @@ export function ConversasEquipe({ token }: { token: string }) {
           )
         )}
 
-        {aba === "grupo" && <Grupo token={token} equipe={equipe} />}
+        {aba === "grupo" && <Grupo acesso={acesso} equipe={equipe} />}
       </CardContent>
 
-      <Transcricao id={aberto} onClose={() => setAberto(null)} />
+      <Transcricao id={aberto} dealership={token ? undefined : dealership} onClose={() => setAberto(null)} />
     </Card>
   );
 }
 
-function Grupo({ token, equipe }: { token: string; equipe: Pessoa[] }) {
+function Grupo({ acesso, equipe }: { acesso: Acesso; equipe: Pessoa[] }) {
   const [texto, setTexto] = useState("");
   const [q, setQ] = useState("");
   const [membro, setMembro] = useState("");
   const { data, isLoading } = useQuery({
-    queryKey: ["crm-grupo", token, q, membro],
-    queryFn: async () => (await chamar(token, { action: "crm_grupo", q, membro_id: membro || null })) as { mensagens: MsgGrupo[]; total: number },
+    queryKey: ["crm-grupo", acesso.token || null, acesso.dealership || null, q, membro],
+    queryFn: async () => (await chamar(acesso, { action: "crm_grupo", q, membro_id: membro || null })) as { mensagens: MsgGrupo[]; total: number },
     refetchInterval: 60_000,
   });
   const msgs = [...(data?.mensagens || [])].reverse(); // mais antigas em cima, como no WhatsApp
@@ -187,8 +190,8 @@ function Grupo({ token, equipe }: { token: string; equipe: Pessoa[] }) {
   );
 }
 
-function Transcricao({ id, onClose }: { id: string | null; onClose: () => void }) {
-  const { data, isLoading } = usePosvendaCaso(id);
+function Transcricao({ id, dealership, onClose }: { id: string | null; dealership?: string; onClose: () => void }) {
+  const { data, isLoading } = usePosvendaCaso(id, dealership);
   const c: any = data?.caso;
   return (
     <Dialog open={!!id} onOpenChange={(o) => !o && onClose()}>
