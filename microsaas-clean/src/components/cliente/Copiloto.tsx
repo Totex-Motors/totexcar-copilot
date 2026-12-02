@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { X, Send, MapPin, Play, MessageCircle, Image as ImageIcon, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { TOPICOS, WHATS_COPILOTO, acharTopico, type Topico, type PassoTela } from "./copiloto-topicos";
+import { TOPICOS_VENDEDOR, acharTopicoVendedor } from "./copiloto-vendedor";
 import "./copiloto.css";
 
 // COPILOTO: miniatura do personagem e o chat de ajuda do app do cliente.
@@ -20,9 +21,10 @@ type Msg =
   | { id: number; de: "copiloto"; tipo: "exemplo"; topico: Topico };
 
 type Tour = { titulo: string; passos: PassoTela[]; i: number };
-type Estado = { aberto: boolean; msgs: Msg[]; tour: Tour | null; historico: { role: "user" | "assistant"; content: string }[] };
+type Estado = { chave: string; aberto: boolean; msgs: Msg[]; tour: Tour | null; historico: { role: "user" | "assistant"; content: string }[] };
 
-let estado: Estado = { aberto: false, msgs: [], tour: null, historico: [] };
+// "chave" separa as conversas: o app do cliente e o link do vendedor não misturam histórico
+let estado: Estado = { chave: "", aberto: false, msgs: [], tour: null, historico: [] };
 const ouvintes = new Set<() => void>();
 function mudar(f: (e: Estado) => Estado) { estado = f(estado); ouvintes.forEach((l) => l()); }
 function useEstado(): Estado {
@@ -88,11 +90,50 @@ function avancarTour() {
 }
 const sairTour = () => mudar((e) => ({ ...e, tour: null }));
 
+type Config = {
+  chave: string;
+  topicos: Topico[];
+  achar: (texto: string) => Topico | null;
+  saudacao: string;
+  livre: boolean;          // pergunta livre vai para o atendimento automático (só com login)
+  semResposta?: string;    // sem atendimento automático: o que dizer quando nenhum assunto bate
+  rotulo?: string;         // linha pequena acima do título do chat
+};
+
+// app do cliente (dentro da moldura MgShell)
 export function Copiloto() {
+  const nome = usePrimeiroNome();
+  return (
+    <CopilotoBase cfg={{
+      chave: "cliente", topicos: TOPICOS, achar: acharTopico, livre: true,
+      saudacao: `Oi${nome ? `, ${nome}` : ""}! Sou o Copiloto. Escolha um assunto ou escreva sua dúvida: eu explico e te mostro na tela, passo a passo.`,
+    }} />
+  );
+}
+
+// link do vendedor (/venda/<token>): sem login, só os assuntos da venda
+export function CopilotoVendedor({ vendedor }: { vendedor?: string | null }) {
+  const primeiro = String(vendedor || "").trim().split(/\s+/)[0];
+  return (
+    <div className="mg cop-raiz cop-raiz--vendedor" data-theme="light">
+      <CopilotoBase cfg={{
+        chave: "vendedor", topicos: TOPICOS_VENDEDOR, achar: acharTopicoVendedor, livre: false,
+        rotulo: "Ajuda da venda",
+        saudacao: `Oi${primeiro ? `, ${primeiro}` : ""}! Sou o Copiloto. Te mostro como registrar a venda do começo ao fim. Toque em "Registrar uma venda" ou escolha outro assunto.`,
+        semResposta: "Não achei esse assunto. Escolha um dos atalhos abaixo ou fale com o seu gerente.",
+      }} />
+    </div>
+  );
+}
+
+function CopilotoBase({ cfg }: { cfg: Config }) {
   const nav = useNavigate();
   const loc = useLocation();
-  const nome = usePrimeiroNome();
   const st = useEstado();
+  // outra área (cliente x vendedor): começa uma conversa nova
+  useEffect(() => {
+    if (estado.chave !== cfg.chave) mudar(() => ({ chave: cfg.chave, aberto: false, msgs: [], tour: null, historico: [] }));
+  }, [cfg.chave]);
   const [convite, setConvite] = useState(false);
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
@@ -112,8 +153,8 @@ export function Copiloto() {
   // primeira fala ao abrir
   useEffect(() => {
     if (!st.aberto || st.msgs.length) return;
-    falar({ de: "copiloto", tipo: "texto", texto: `Oi${nome ? `, ${nome}` : ""}! Sou o Copiloto. Escolha um assunto ou escreva sua dúvida: eu explico e te mostro na tela, passo a passo.` });
-  }, [st.aberto, st.msgs.length, nome]);
+    falar({ de: "copiloto", tipo: "texto", texto: cfg.saudacao });
+  }, [st.aberto, st.msgs.length, cfg.saudacao]);
 
   useEffect(() => { if (st.aberto) fimRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [st.msgs, pensando, st.aberto]);
 
@@ -129,7 +170,7 @@ export function Copiloto() {
   useEffect(() => {
     setDestaque(null);
     if (!passo) return;
-    if (loc.pathname !== passo.rota) { nav(passo.rota); return; }
+    if (passo.rota !== "." && loc.pathname !== passo.rota) { nav(passo.rota); return; }
     let vivo = true, tentativas = 0;
     let alvo: HTMLElement | null = null;
     const medir = () => { if (vivo && alvo) setDestaque(alvo.getBoundingClientRect()); };
@@ -157,9 +198,13 @@ export function Copiloto() {
     const t = (bruto ?? texto).trim();
     if (!t || pensando) return;
     setTexto("");
-    const topico = acharTopico(t);
+    const topico = cfg.achar(t);
     if (topico) { responder(topico, t); return; }
     cancelarAuto();
+    if (!cfg.livre) {
+      falar({ de: "voce", tipo: "texto", texto: t }, { de: "copiloto", tipo: "texto", texto: cfg.semResposta || "Não achei esse assunto. Escolha um dos atalhos abaixo." });
+      return;
+    }
     falar({ de: "voce", tipo: "texto", texto: t });
     mudar((e) => ({ ...e, historico: [...e.historico, { role: "user", content: t }] }));
     setPensando(true);
@@ -197,7 +242,7 @@ export function Copiloto() {
             <header className="cop-topo">
               <img className="cop-corpo" src="/copiloto/corpo.webp" alt="" aria-hidden="true" />
               <div className="cop-topo-txt">
-                <span className="cop-rotulo">Ajuda do app</span>
+                <span className="cop-rotulo">{cfg.rotulo || "Ajuda do app"}</span>
                 <h2 id="cop-titulo">Copiloto Totex</h2>
               </div>
               <button type="button" className="cop-fechar" onClick={fechar} aria-label="Fechar"><X size={20} strokeWidth={1.75} /></button>
@@ -215,7 +260,7 @@ export function Copiloto() {
             </div>
 
             <div className="cop-atalhos" role="list" aria-label="Assuntos">
-              {TOPICOS.map((t) => (
+              {cfg.topicos.map((t) => (
                 <button key={t.id} type="button" role="listitem" className="cop-atalho" onClick={() => responder(t, t.titulo)}>{t.titulo}</button>
               ))}
             </div>

@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Loader2, CheckCircle2, Search, Car, Tag, ChevronLeft, Lock, Check, X, AlertTriangle, Wrench } from "lucide-react";
 import { maskCpf, cpfValido } from "@/lib/cpf";
 import { textoOsCarro } from "@/components/oficina/comum";
+import { CopilotoVendedor } from "@/components/cliente/Copiloto";
 
 // LINK DO VENDEDOR: /venda/{token}. Tela única, pensada pro celular, SÓ com o cadastro da venda — sem login
 // e sem o resto do painel. O token é pessoal (gerado no painel, aba Atendimento → Equipe) e já identifica
@@ -101,7 +102,7 @@ export default function VendaRapida() {
   if (!info) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-7 h-7 animate-spin text-primary" /></div>;
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-10">
+    <div className="min-h-screen bg-slate-50 pb-40">
       <header className="bg-[#0b1f6b] text-white px-4 pt-5 pb-4">
         <div className="max-w-lg mx-auto">
           <div className="text-[11px] font-bold tracking-widest text-teal-300 uppercase">{info.loja} · Co-pilot</div>
@@ -133,7 +134,7 @@ export default function VendaRapida() {
         ) : (
           <>
             {/* 1. CARRO */}
-            <Card className="border-0 shadow-md">
+            <Card className="border-0 shadow-md" data-guia="carro">
               <CardContent className="p-4 space-y-3">
                 <div className="flex items-center gap-2 font-semibold"><Car className="w-4 h-4 text-primary" /> 1. Carro vendido</div>
                 {carro ? (
@@ -152,7 +153,7 @@ export default function VendaRapida() {
                   <div className="space-y-1"><Label className="text-xs">Modelo e ano</Label><Input value={f.carro} onChange={(e) => set("carro", e.target.value)} placeholder="Ex.: Onix 2020 prata" /></div>
                 ) : (
                   <>
-                    <div className="relative"><Search className="w-4 h-4 absolute left-2.5 top-3 text-muted-foreground" /><Input className="pl-8 h-10" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Busque: modelo, ano, cor ou placa" /></div>
+                    <div className="relative" data-guia="busca"><Search className="w-4 h-4 absolute left-2.5 top-3 text-muted-foreground" /><Input className="pl-8 h-10" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Busque: modelo, ano, cor ou placa" /></div>
                     <div className="max-h-72 overflow-y-auto divide-y rounded-md border bg-white">
                       {lista.map((c) => (
                         <button key={c.id} type="button" onClick={() => { setCarro(c); if (c.placa) set("placa", c.placa); }} className="w-full flex items-center gap-2.5 p-2 text-left active:bg-muted">
@@ -168,7 +169,7 @@ export default function VendaRapida() {
                     </div>
                   </>
                 )}
-                <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                <label className="flex items-center gap-2 text-[13px] text-muted-foreground" data-guia="fora">
                   <input type="checkbox" className="w-4 h-4" checked={fora} onChange={(e) => { setFora(e.target.checked); if (e.target.checked) setCarro(null); }} />
                   O carro não está no estoque
                 </label>
@@ -176,7 +177,7 @@ export default function VendaRapida() {
             </Card>
 
             {/* 2. CLIENTE */}
-            <Card className="border-0 shadow-md">
+            <Card className="border-0 shadow-md" data-guia="cliente">
               <CardContent className="p-4 space-y-3">
                 <div className="font-semibold">2. Cliente</div>
                 <div className="space-y-1"><Label className="text-xs">Nome</Label><Input className="h-10" value={f.nome} onChange={(e) => set("nome", e.target.value)} placeholder="Nome completo" autoComplete="off" /></div>
@@ -190,11 +191,11 @@ export default function VendaRapida() {
             </Card>
 
             {/* 3. ENTREGA */}
-            <Card className="border-0 shadow-md">
+            <Card className="border-0 shadow-md" data-guia="entrega">
               <CardContent className="p-4 space-y-3">
                 <div className="flex items-center gap-2 font-semibold"><Tag className="w-4 h-4 text-primary" /> 3. Entrega</div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1"><Label className="text-xs">Etiqueta nº</Label><Input className="h-10" value={f.etiqueta} onChange={(e) => set("etiqueta", e.target.value.toUpperCase())} placeholder="CV-0016" /></div>
+                  <div className="space-y-1" data-guia="etiqueta"><Label className="text-xs">Etiqueta nº</Label><Input className="h-10" value={f.etiqueta} onChange={(e) => set("etiqueta", e.target.value.toUpperCase())} placeholder="CV-0016" /></div>
                   <div className="space-y-1"><Label className="text-xs">Placa</Label><Input className="h-10" value={f.placa} onChange={(e) => set("placa", e.target.value.toUpperCase())} placeholder="ABC1D23" maxLength={8} /></div>
                   <div className="space-y-1 col-span-2"><Label className="text-xs">Km na entrega</Label><Input className="h-10" type="number" inputMode="numeric" value={f.km} onChange={(e) => set("km", e.target.value)} placeholder="48200" /></div>
                 </div>
@@ -202,13 +203,13 @@ export default function VendaRapida() {
             </Card>
 
             {falha && <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-800">{falha}</div>}
-            <Button className="w-full h-12 text-base" disabled={enviando} onClick={registrar}>{enviando ? <Loader2 className="w-5 h-5 animate-spin" /> : "Registrar venda"}</Button>
+            <Button className="w-full h-12 text-base" data-guia="registrar" disabled={enviando} onClick={registrar}>{enviando ? <Loader2 className="w-5 h-5 animate-spin" /> : "Registrar venda"}</Button>
             <p className="text-xs text-center text-muted-foreground">O cliente recebe a mensagem de boas-vindas do Co-pilot na hora.</p>
           </>
         )}
 
         {!!info.vendas.length && (
-          <Card className="border-0 shadow-md">
+          <Card className="border-0 shadow-md" data-guia="ultimas">
             <CardContent className="p-4">
               <div className="font-semibold mb-2">Minhas últimas vendas</div>
               <div className="divide-y">
@@ -223,6 +224,7 @@ export default function VendaRapida() {
           </Card>
         )}
       </main>
+      <CopilotoVendedor vendedor={info.vendedor.nome} />
     </div>
   );
 }
