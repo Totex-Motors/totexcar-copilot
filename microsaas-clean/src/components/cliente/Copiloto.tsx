@@ -5,6 +5,7 @@ import { X, Send, MapPin, Play, MessageCircle, Image as ImageIcon, ChevronRight 
 import { supabase } from "@/integrations/supabase/client";
 import { TOPICOS, WHATS_COPILOTO, acharTopico, type Topico, type PassoTela } from "./copiloto-topicos";
 import { TOPICOS_VENDEDOR, acharTopicoVendedor } from "./copiloto-vendedor";
+import { TOPICOS_OFICINA, TOPICOS_OFICINA_GERENTE, acharTopicoEm } from "./copiloto-oficina";
 import "./copiloto.css";
 
 // COPILOTO: miniatura do personagem e o chat de ajuda do app do cliente.
@@ -104,6 +105,7 @@ type Config = {
   livre: boolean;          // pergunta livre vai para o atendimento automático (só com login)
   semResposta?: string;    // sem atendimento automático: o que dizer quando nenhum assunto bate
   rotulo?: string;         // linha pequena acima do título do chat
+  todosAtalhos?: boolean;  // atalhos todos à vista (quebrando linha) em vez de deslizar
 };
 
 // app do cliente (dentro da moldura MgShell)
@@ -123,10 +125,28 @@ export function CopilotoVendedor({ vendedor }: { vendedor?: string | null }) {
   return (
     <div className="mg cop-raiz cop-raiz--vendedor" data-theme="light">
       <CopilotoBase cfg={{
-        chave: "vendedor", topicos: TOPICOS_VENDEDOR, achar: acharTopicoVendedor, livre: false,
+        chave: "vendedor", topicos: TOPICOS_VENDEDOR, achar: acharTopicoVendedor, livre: false, todosAtalhos: true,
         rotulo: "Ajuda da venda",
         saudacao: `Oi${primeiro ? `, ${primeiro}` : ""}! Sou o Copiloto. Te mostro como registrar a venda do começo ao fim. Toque em "Registrar uma venda" ou escolha outro assunto.`,
         semResposta: "Não achei esse assunto. Escolha um dos atalhos abaixo ou fale com o seu gerente.",
+      }} />
+    </div>
+  );
+}
+
+// link da oficina (/oficina/<token>): rotina da oficina para o apoio de manutenção; o gerente de
+// manutenção vê a mesma rotina e mais a parte de gerência (pós-venda, carro vendido sem revisão, equipe)
+export function CopilotoOficina({ nome, papel }: { nome?: string | null; papel?: string | null }) {
+  const gerente = papel === "gerente_manutencao";
+  const topicos = gerente ? [...TOPICOS_OFICINA, ...TOPICOS_OFICINA_GERENTE] : TOPICOS_OFICINA;
+  const primeiro = String(nome || "").trim().split(/\s+/)[0];
+  return (
+    <div className="mg cop-raiz cop-raiz--vendedor" data-theme="light">
+      <CopilotoBase cfg={{
+        chave: gerente ? "oficina-gerente" : "oficina", topicos, achar: acharTopicoEm(topicos), livre: false, todosAtalhos: true,
+        rotulo: gerente ? "Ajuda da oficina · gerente" : "Ajuda da oficina",
+        saudacao: `Oi${primeiro ? `, ${primeiro}` : ""}! Sou o Copiloto. Te mostro o passo a passo da oficina${gerente ? ", do scanner até a volta do carro, e a parte de gerente: pós-venda, carro vendido sem revisão e a cobrança da equipe" : ", do scanner até a volta do carro"}. Comece por "Como funciona a oficina".`,
+        semResposta: "Não achei esse assunto. Escolha um dos atalhos abaixo ou fale com o gerente de manutenção.",
       }} />
     </div>
   );
@@ -265,7 +285,7 @@ function CopilotoBase({ cfg }: { cfg: Config }) {
               <div ref={fimRef} />
             </div>
 
-            <div className={`cop-atalhos${cfg.topicos.length <= 6 ? " cop-atalhos--todos" : " cop-atalhos--duas"}`} role="list" aria-label="Assuntos">
+            <div className={`cop-atalhos${cfg.todosAtalhos || cfg.topicos.length <= 6 ? " cop-atalhos--todos" : " cop-atalhos--duas"}`} role="list" aria-label="Assuntos">
               {cfg.topicos.map((t) => (
                 <button key={t.id} type="button" role="listitem" className="cop-atalho" onClick={() => responder(t, t.titulo)}>{t.titulo}</button>
               ))}

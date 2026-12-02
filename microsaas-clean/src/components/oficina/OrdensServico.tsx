@@ -134,10 +134,10 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
       numeros={[{ rotulo: "Prontos p/ buscar", valor: k.prontas }, { rotulo: "Extra p/ aprovar", valor: k.extra }, { rotulo: "Passou do prazo", valor: k.atrasadas }]}
       tempo={{ rotulo: "Saída para a oficina", rotuloDestaque: "Passou do prazo", itens: ordens.map((o) => ({ nome: `#${o.numero} · ${carroOS(o)}`, data: o.enviada_em, destaque: o.atrasada })) }} />
     {depoisDoBloco}
-    <Card className="border-0 shadow-premium-md">
+    <Card className="border-0 shadow-premium-md" data-guia="os">
       <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2 flex-wrap">
         <CardTitle className="text-base flex items-center gap-2"><Wrench className="w-4 h-4 text-primary" /> Oficinas parceiras · ordens de serviço</CardTitle>
-        {pode && <Button size="sm" className="h-8 gap-1" onClick={() => setEnvio(envioVazio())}><Send className="w-3.5 h-3.5" /> Mandar carro pra oficina</Button>}
+        {pode && <Button size="sm" className="h-8 gap-1" data-guia="os-mandar" onClick={() => setEnvio(envioVazio())}><Send className="w-3.5 h-3.5" /> Mandar carro pra oficina</Button>}
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
@@ -168,7 +168,7 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
                   <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${STATUS_OS[o.status].cls}`}>{STATUS_OS[o.status].label}</span>
                 </div>
                 {o.extra_status === "pendente" && (
-                  <div className="rounded-lg border border-red-200 bg-red-50 p-2 text-sm space-y-1.5">
+                  <div className="rounded-lg border border-red-200 bg-red-50 p-2 text-sm space-y-1.5" data-guia="os-extra">
                     <div><b><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Extra pedido pela oficina:</b> {o.extra_descricao}{o.extra_valor ? ` · R$ ${Number(o.extra_valor).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : ""}</div>
                     {o.fotos?.extra_foto && <a href={o.fotos.extra_foto} target="_blank" rel="noreferrer"><img src={o.fotos.extra_foto} alt="" className="w-24 h-24 rounded object-cover border" /></a>}
                     {pode && <div className="flex gap-2">
@@ -178,7 +178,7 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
                   </div>
                 )}
                 {pode && (o.status === "concluida" || o.status === "enviada" || o.status === "recebida") && (
-                  <div className="flex gap-2">
+                  <div className="flex gap-2" data-guia="os-acoes">
                     {o.status === "concluida" && <Button size="sm" className="h-8" onClick={() => setVolta({ o, km: o.km_servico ? String(o.km_servico) : "", scanner: null })}>Carro voltou pra loja</Button>}
                     {o.status !== "concluida" && <Button size="sm" variant="outline" className="h-8" onClick={() => setPelaLoja(pelaLojaVazio(o))}>Concluir pela loja</Button>}
                     {o.status !== "concluida" && <Button size="sm" variant="ghost" className="h-8 text-muted-foreground" onClick={() => { if (confirm(`Cancelar a OS #${o.numero}?`)) rodar({ action: "os_cancelar", id: o.id }, "OS cancelada"); }}>Cancelar</Button>}
