@@ -13,6 +13,7 @@ export type Topico = {
   tour?: PassoTela[];    // passo a passo na tela: o Copiloto leva até cada ponto e destaca, em sequência
   whats?: string;        // mensagem pronta para o WhatsApp do Copiloto
   exemplo?: FalaExemplo[];
+  autoExemplo?: boolean;  // mostra o exemplo sozinho (e o passo a passo na tela fica no botão)
 };
 
 export const WHATS_COPILOTO = "5511963786699";

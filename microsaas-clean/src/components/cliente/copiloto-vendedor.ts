@@ -26,7 +26,34 @@ export const TOPICOS_VENDEDOR: Topico[] = [
     ],
   },
   {
-    id: "etiqueta", titulo: "Etiqueta QR e entrega",
+    id: "entrega", titulo: "Entrega com o cliente", autoExemplo: true,
+    palavras: ["entrega", "entregar", "checklist", "check-list", "check list", "qr", "escanear", "tudo certo", "tem problema", "finalizar", "liberar o carro", "final"],
+    resumo: "Depois de registrar a venda, a entrega é feita junto com o cliente, no carro. O Copiloto conduz tudo pelo WhatsApp dele; você acompanha do lado.",
+    passos: [
+      "Cole a etiqueta no para-brisa e peça para o cliente apontar a câmera do celular para o QR. O WhatsApp abre com a mensagem pronta: ele só toca em enviar.",
+      "O Copiloto liga o carro ao nome do cliente e começa o checklist de entrega.",
+      "Ligue o carro. O cliente manda a foto do painel mostrando o km; o Copiloto confere se há luz de alerta acesa. Se houver, a loja é avisada na hora.",
+      "O Copiloto manda a lista para conferir com você: carro liga, painel sem luz, pneus com estepe, macaco, chave de roda e triângulo, faróis e setas, ar e limpador, lataria e interior, chaves e manual.",
+      "Se o carro passou pelo scanner, o laudo em PDF chega junto. Se o laudo aponta falha, converse com o cliente antes de ele confirmar.",
+      "Tudo conferido, o cliente toca em \"Tudo certo\": fica registrado com data, hora e km, a loja é avisada no grupo e o Copiloto pede a avaliação da loja no Google.",
+      "Se ele tocar em \"Tem problema\", a equipe é avisada: resolva antes de liberar o carro.",
+      "Fim: a venda aparece como \"Ativou\" em Minhas últimas vendas. Só libere o carro depois do \"Tudo certo\".",
+    ],
+    exemplo: [
+      { de: "voce", texto: "", anexo: "Escaneou o QR da etiqueta" },
+      { de: "copiloto", texto: "Checklist de entrega do seu Polo. Ligue o carro e me mande uma foto do painel mostrando o km." },
+      { de: "voce", texto: "", anexo: "Foto do painel" },
+      { de: "copiloto", texto: "Painel sem luz de alerta, 20.950 km. Agora confira com o vendedor: carro liga, pneus e estepe, faróis e setas, ar e limpador, lataria, chaves e manual." },
+      { de: "voce", texto: "Tudo certo" },
+      { de: "copiloto", texto: "Entrega registrada em 02/12/2026 às 15:40, com 20.950 km. Bom proveito do seu carro!" },
+    ],
+    tour: [
+      { rota: ".", seletor: '[data-guia="entrega-proximo"], [data-guia="etiqueta"]', dica: "Agora é com o cliente: cole a etiqueta no para-brisa e peça para ele escanear o QR. O Copiloto faz o checklist com ele pelo WhatsApp." },
+      { rota: ".", seletor: '[data-guia="ultimas"], [data-guia="registrar"]', dica: "No fim, a venda aparece como \"Ativou\". \"Falta escanear\" quer dizer que o cliente ainda não fez o checklist." },
+    ],
+  },
+  {
+    id: "etiqueta", titulo: "Etiqueta QR",
     palavras: ["etiqueta", "qr", "adesivo", "para-brisa", "parabrisa", "escanear", "entrega", "checklist", "falta escanear"],
     resumo: "A etiqueta QR liga o carro ao Copiloto do cliente. É ela que ativa o acompanhamento depois da venda.",
     passos: [
@@ -64,6 +91,7 @@ export const TOPICOS_VENDEDOR: Topico[] = [
       "Na entrega: checklist pelo QR da etiqueta (foto do painel e confirmação).",
       "Depois: lembretes de troca de óleo e vencimentos, e o canal direto com a loja no pós-venda.",
       "A venda conta no seu nome nos relatórios da loja.",
+      "A próxima etapa é a entrega com o cliente: veja o assunto \"Entrega com o cliente\".",
     ],
     exemplo: [
       { de: "copiloto", texto: "Oi, Ana! Parabéns pelo seu Polo. Sou o Copiloto da loja e vou cuidar do seu carro com você por aqui." },

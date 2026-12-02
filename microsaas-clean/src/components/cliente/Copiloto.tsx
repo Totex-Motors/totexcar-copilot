@@ -62,10 +62,16 @@ function responder(t: Topico, perguntou: string) {
     msgs: [
       ...e.msgs.map((m) => (m.tipo === "topico" && m.auto ? { ...m, auto: false } : m)),
       nova({ de: "voce", tipo: "texto", texto: perguntou }),
-      nova({ de: "copiloto", tipo: "topico", topico: t, auto: !!t.tour?.length }),
-      ...(!t.tour?.length && t.exemplo ? [nova({ de: "copiloto", tipo: "exemplo", topico: t })] : []),
+      nova({ de: "copiloto", tipo: "topico", topico: t, auto: !!t.tour?.length && !t.autoExemplo }),
+      ...((!t.tour?.length || t.autoExemplo) && t.exemplo ? [nova({ de: "copiloto", tipo: "exemplo", topico: t })] : []),
     ],
   }));
+}
+
+// abre o chat já num assunto (ex.: botão "Como fazer a entrega" depois de registrar a venda)
+export function abrirCopilotoNoAssunto(t: Topico) {
+  mudar((e) => ({ ...e, aberto: true, tour: null }));
+  responder(t, t.titulo);
 }
 
 function iniciarTour(t: Topico) {
