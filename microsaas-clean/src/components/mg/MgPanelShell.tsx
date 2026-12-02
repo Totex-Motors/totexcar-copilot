@@ -43,7 +43,7 @@ export function MgPanelShell({ title, subtitle, children, right, home = true }: 
 }
 
 // Redefine as variáveis do tema (formato HSL "H S% L%", como o shadcn espera) para a paleta MG.
-const PANEL_CSS = `
+export const PANEL_CSS = `
 .mgpanel{
   --background:150 14% 94%; --foreground:168 26% 10%;
   --card:0 0% 100%; --card-foreground:168 26% 10%;
