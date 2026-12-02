@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { PANEL_CSS } from "@/components/mg/MgPanelShell";
 import { marcaPorNome } from "@/components/mg/marcaDaLoja";
 import { MenuEquipe } from "./MenuEquipe";
+import { nomeDeTratamento } from "@/lib/nomeDeTratamento";
 
 // MOLDURA DOS LINKS DA EQUIPE (vendedor, oficina, gerência): o mesmo visual do Painel do Lojista
 // (paleta e letra da direção, cartões e botões lapidados), sem a faixa azul antiga. No topo, a marca
@@ -42,7 +43,7 @@ function useAtalhoDoLink(titulo: string) {
 export function EquipeShell({ loja, titulo, nome, linha, rotulo, children }: { loja?: string | null; titulo: string; nome?: string | null; linha?: ReactNode; rotulo?: string; children: ReactNode }) {
   useAtalhoDoLink(titulo);
   const marca = marcaPorNome(loja);
-  const primeiro = String(nome || "").trim().split(/\s+/)[0];
+  const primeiro = nomeDeTratamento(nome);
   return (
     <div className="mgpanel lap-equipe" data-theme="light">
       <style>{PANEL_CSS}</style>

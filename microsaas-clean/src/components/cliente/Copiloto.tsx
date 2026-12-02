@@ -9,6 +9,7 @@ import { TOPICOS_OFICINA, TOPICOS_OFICINA_GERENTE, acharTopicoEm } from "./copil
 import { TOPICOS_PARCEIRO, acharTopicoParceiro } from "./copiloto-parceiro";
 import { TOPICOS_GERENCIA } from "./copiloto-gerencia";
 import { TOPICOS_DIRETORIA } from "./copiloto-diretoria";
+import { nomeDeTratamento } from "@/lib/nomeDeTratamento";
 import "./copiloto.css";
 
 // COPILOTO: miniatura do personagem e o chat de ajuda do app do cliente.
@@ -195,7 +196,7 @@ export function CopilotoGerencia({ nome }: { nome?: string | null }) {
 // link da DIRETORIA (dona da loja, pouca intimidade com celular): poucos assuntos, em linguagem simples, e
 // qualquer pergunta escrita é respondida na hora pela IA, com os dados da loja (dealer-api: gerencia_pergunta)
 export function CopilotoDiretoria({ nome, token }: { nome?: string | null; token: string }) {
-  const primeiro = String(nome || "").trim().split(/\s+/)[0];
+  const primeiro = nomeDeTratamento(nome);
   return (
     <div className="mg cop-raiz cop-raiz--vendedor cop-raiz--grande" data-theme="light">
       <CopilotoBase cfg={{
