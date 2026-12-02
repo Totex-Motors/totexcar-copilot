@@ -124,3 +124,11 @@
 /* altura do chat: só a área visível (dvh desconta as barras do navegador) menos a folga para a cabeça
    do personagem, que sai cerca de 44 px por cima do cartão */
 .mg .cop-chat { height: min(calc(100vh - 72px), 680px); height: min(calc(100dvh - 72px - env(safe-area-inset-top, 0px)), 680px); }
+
+/* com a conversa em andamento, os assuntos recolhem num botão (a resposta fica com a tela); abertos de novo,
+   têm altura máxima e rolagem própria, para nunca esconderem a resposta */
+.mg .cop-assuntos-barra { padding: 8px 16px 0; border-top: 1px solid var(--line); }
+.mg .cop-ver-assuntos, .mg .cop-fechar-assuntos { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--brand); font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; }
+.mg .cop-ver-assuntos { width: 100%; justify-content: center; }
+.mg .cop-fechar-assuntos { width: 100%; justify-content: center; flex: none; }
+.mg .cop-atalhos--todos.cop-atalhos--aberto { max-height: 38%; overflow-y: auto; flex: none; }
