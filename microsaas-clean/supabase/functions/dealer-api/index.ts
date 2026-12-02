@@ -11,7 +11,7 @@ import { estadoOleo, registrarTrocaOleo } from "../_shared/oleo.ts";
 import { controleKm } from "../_shared/km.ts";
 import { listarChecklists, ITENS_ENTREGA } from "../_shared/entrega.ts";
 import { SERVICOS, avisarOficina, novoToken, linkDaOficina, salvarFoto, comFotos, validarServico, prepararDaOS, ligarNaVenda, vendaDoCarro, avisarNovaOS, avisarChegada, avisarConclusao, avisarExtra, avisarDecisaoExtra, PRAZO_HORAS } from "../_shared/oficina.ts";
-import { avisarGrupo, avisarIndividual, listarGrupos, encerrarPeloPainel, variantesTel, PAPEL, MOTIVO, textoHorario, TIPO_OPORTUNIDADE } from "../_shared/posvenda.ts";
+import { avisarGrupo, listarGrupos, encerrarPeloPainel, variantesTel, PAPEL, MOTIVO, textoHorario, TIPO_OPORTUNIDADE } from "../_shared/posvenda.ts";
 import { garantirWebhook } from "../_shared/grupo-nina.ts";
 import { registrarLaudo } from "../_shared/scanner-pdf.ts";
 import { novoUpload, ultimoLaudo, comScanner, listarLaudos, laudoParaTela, compararLaudos, textoComparacao, textoFalhas } from "../_shared/scanner.ts";
@@ -690,17 +690,6 @@ const fichaSol = (x: any) => [
   x.fornecedor ? `📍 ${x.fornecedor}` : "",
 ].filter(Boolean).join("\n");
 
-// aviso individual (WhatsApp oficial, só chega se a pessoa falou com o Co-pilot nas últimas 24h; o grupo é o canal garantido)
-async function avisarMembros(loja: string, filtro: { papeis?: string[]; ids?: string[] }, texto: string) {
-  try {
-    let q = admin.from("posvenda_equipe").select("id, nome, phone, papel").eq("dealership", loja).eq("ativo", true);
-    if (filtro.papeis) q = q.in("papel", filtro.papeis);
-    if (filtro.ids) q = q.in("id", filtro.ids.filter(Boolean));
-    const { data } = await q;
-    if (data?.length) await avisarIndividual(admin, data, texto);
-  } catch (e) { console.error("solicitacao aviso individual:", e); }
-}
-
 // cria a solicitação. Pedido do VENDEDOR entra "aguardando_aprovacao" (aprova o gerente de manutenção ou o
 // gerente geral); o da equipe de manutenção e da gerência já vai para a agenda.
 async function criarSolicitacao(loja: string, autor: { id: string | null; nome: string | null; papel: string | null }, p: any): Promise<{ error?: string; sol?: any }> {
@@ -733,10 +722,8 @@ async function criarSolicitacao(loja: string, autor: { id: string | null; nome: 
   if (vendedor) {
     const txt = `🟡 ${cab}\nPedido do vendedor *${sol.solicitado_por || "vendedor"}*: *aguardando aprovação* do gerente de manutenção ou do gerente geral.\n${fichaSol(sol)}\n\nAprovar ou recusar: no link da oficina ou da gerência, em Solicitações internas.`;
     await avisarGrupo(admin, loja, txt).catch(() => false);
-    await avisarMembros(loja, { papeis: GERENTES_SOL }, txt);
   } else {
     await avisarGrupo(admin, loja, `🧰 ${cab}\n${fichaSol(sol)}\nPedido por ${sol.solicitado_por || "gerência"} · ${sol.responsavel_nome ? `responsável: *${sol.responsavel_nome}*` : "quem pegar primeiro (toque em Eu pego no link)"}`).catch(() => false);
-    if (sol.responsavel_id) await avisarMembros(loja, { ids: [sol.responsavel_id] }, `🧰 ${cab} ficou com você.\n${fichaSol(sol)}`);
   }
   return { sol };
 }
@@ -926,22 +913,16 @@ Deno.serve(async (req) => {
         }
         const { data: nova, error } = await admin.from("solicitacoes_internas").update({ ...upd, updated_at: agora }).eq("id", sol.id).select("*").single();
         if (error) return json({ error: error.message }, 400);
-        // avisos: grupo (garantido) + individual a quem pediu e a quem vai fazer
-        const pediu = nova.solicitado_por_id ? [nova.solicitado_por_id] : [];
+        // avisos: só no grupo da loja (nunca no WhatsApp individual de ninguém)
         if (action === "sol_aprovar") {
           const txt = `✅ ${cab} *aprovada* por ${quem}.\nPedido de ${nova.solicitado_por || "vendedor"}.\n${fichaSol(nova)}\n${nova.responsavel_nome ? `Responsável: *${nova.responsavel_nome}*` : "Quem pegar primeiro: toque em Eu pego no link."}`;
           await avisarGrupo(admin, writeStore, txt).catch(() => false);
-          await avisarMembros(writeStore, { ids: [...pediu, nova.responsavel_id].filter(Boolean) }, txt);
         } else if (action === "sol_recusar") {
           const txt = `❌ ${cab} *recusada* por ${quem}.\nPedido de ${nova.solicitado_por || "vendedor"}: ${carroSol(nova)}\nMotivo: ${nova.motivo_recusa}`;
           await avisarGrupo(admin, writeStore, txt).catch(() => false);
-          await avisarMembros(writeStore, { ids: pediu }, txt);
         } else if (action === "sol_concluir") {
           const txt = `✅ ${cab} concluída por ${quem}: ${carroSol(nova)}${nova.obs_conclusao ? `\n📝 ${nova.obs_conclusao}` : ""}`;
           await avisarGrupo(admin, writeStore, txt).catch(() => false);
-          if (nova.origem === "vendedor") await avisarMembros(writeStore, { ids: pediu }, txt);
-        } else if (action === "sol_assumir" && nova.origem === "vendedor") {
-          await avisarMembros(writeStore, { ids: pediu }, `🧰 ${cab} (${carroSol(nova)}) está com *${nova.responsavel_nome}*.`);
         } else if (action === "sol_cancelar") {
           await avisarGrupo(admin, writeStore, `🚫 ${cab} cancelada por ${quem}: ${carroSol(nova)}`).catch(() => false);
         }

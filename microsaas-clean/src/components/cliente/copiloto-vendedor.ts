@@ -32,7 +32,7 @@ export const TOPICOS_VENDEDOR: Topico[] = [
     passos: [
       "Em \"Pedir serviço ou laudo\", toque em \"Novo pedido\".",
       "Escolha o que precisa, o carro e descreva. Marque o dia e a hora em que tem que estar pronto.",
-      "O pedido vai para a aprovação do Lucas ou do Fuji, que são avisados na hora.",
+      "O pedido vai para a aprovação do Lucas ou do Fuji. O grupo da loja é avisado na hora.",
       "Aprovado, entra na agenda do Leo e do Jorginho. Você vê aqui: aprovado, com quem está e quando ficou pronto.",
       "Recusado, aparece o motivo. Ainda não aprovado? Você pode cancelar.",
     ],
