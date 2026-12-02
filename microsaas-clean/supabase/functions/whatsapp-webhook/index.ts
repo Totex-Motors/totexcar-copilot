@@ -33,6 +33,7 @@ import { salvarFotoCarro } from "../_shared/car-photo.ts";
 import { aplicarPreparacaoDaJornada, textoPreparacao } from "../_shared/preparacao.ts";
 import { registrarLeitura, registrarTrocaOleo, estadoOleo, resumoOleo, RE_GASTO_TROCA_OLEO, ajustarPlanoOleo, ehEletrico } from "../_shared/oleo.ts";
 import { auditarResposta } from "../_shared/auditoria.ts";
+import { convitePrimeirosPassos, abrirPrimeirosPassos, responderPrimeirosPassos, passoAtual, BTN_PP_ULTIMO } from "../_shared/primeiros-passos.ts";
 import { iniciarChecklist, checklistAberto, registrarPainel, responderChecklist, textoPedidoFoto, textoItens, scannerDaEntrega, BTN_ENTREGA_OK, BTN_ENTREGA_PROBLEMA } from "../_shared/entrega.ts";
 import { pontePosvenda, abrirCaso, atendimentoAtivo, respostasDaLojaPrompt, clienteFalouDepois, cancelarOportunidade, comprouHaMenosDeUmAno, variantesTel, MOTIVO as MOTIVO_POSVENDA } from "../_shared/posvenda.ts";
 import { normalizarCnh, fichaCnh, aplicarCnhNoCadastro } from "../_shared/cnh.ts";
@@ -4053,8 +4054,25 @@ async function handleChecklistReply(phone: string, text: string): Promise<boolea
     // carro conferido e cliente satisfeito → agora sim, a avaliação no Google
     const primeiro = String(c.customer_name || "").split(" ")[0] || "";
     await pedirAvaliacaoNaEntrega(phone, { dealership: c.dealership, journey_id: c.journey_id }, primeiro);
+    // PRIMEIROS PASSOS: em 1 minuto, com o vendedor ao lado, o cliente vê o que o Co-pilot faz pelo carro
+    try {
+      if (await abrirPrimeirosPassos(supabase, { ...c, km: c.km })) {
+        const cv = convitePrimeirosPassos(primeiro, c.dealership);
+        await waSendButtons(await getSettings(), phone, cv.texto, cv.botoes);
+      }
+    } catch (e) { console.error("primeiros passos (convite):", e); }
   }
   return true;
+}
+
+// botões dos PRIMEIROS PASSOS (Mostrar / Próximo / Último passo): só valem para quem recebeu o convite
+async function handlePrimeirosPassos(phone: string, text: string): Promise<boolean> {
+  try {
+    const r = await responderPrimeirosPassos(supabase, phone, text);
+    if (!r) return false;
+    if (r.botoes.length) await waSendButtons(await getSettings(), phone, r.texto, r.botoes); else await sendText(phone, r.texto);
+    return true;
+  } catch (e) { console.error("primeiros passos:", e); return false; }
 }
 
 // resposta à pergunta da etiqueta (sim/não) — hoje só a de TRANSFERÊNCIA ("esse carro agora é seu?");
@@ -4863,6 +4881,10 @@ async function processInbound(msg: any, eventId: any, eventAt: string) {
         if (eventId) await supabase.from("whatsapp_events").update({ status: "processed", parsed: { action: "checklist_entrega", input: psText } }).eq("id", eventId);
         return new Response(JSON.stringify({ ok: true, checklist_entrega: true }), { headers: { ...cors, "Content-Type": "application/json" } });
       }
+      if (await handlePrimeirosPassos(msg.phone, psText)) {
+        if (eventId) await supabase.from("whatsapp_events").update({ status: "processed", parsed: { action: "primeiros_passos", input: psText } }).eq("id", eventId);
+        return new Response(JSON.stringify({ ok: true, primeiros_passos: true }), { headers: { ...cors, "Content-Type": "application/json" } });
+      }
       if (await handleEtiquetaReply(msg.phone, psText)) {
         if (eventId) await supabase.from("whatsapp_events").update({ status: "processed", parsed: { action: "etiqueta_reply", input: psText } }).eq("id", eventId);
         return new Response(JSON.stringify({ ok: true, etiqueta_reply: true }), { headers: { ...cors, "Content-Type": "application/json" } });
@@ -5133,6 +5155,12 @@ async function processInbound(msg: any, eventId: any, eventAt: string) {
       }
     } catch { /* sem selo no prompt em caso de erro */ }
 
+    // PRIMEIROS PASSOS: no passo 2 o cliente foi convidado a testar mandando um abastecimento
+    let primeirosPassosPrompt = "";
+    try {
+      if ((await passoAtual(supabase, msg.phone)) === 2) primeirosPassosPrompt = `\nPRIMEIROS PASSOS (cliente novo, acabou de receber o carro): ele foi convidado a testar mandando o valor de um abastecimento (texto ou áudio). Registre normalmente, confirme em 1 ou 2 linhas simples e termine pedindo pra ele tocar no botão "${BTN_PP_ULTIMO}" da mensagem anterior. Não ofereça outras funções agora.\n`;
+    } catch { /* sem dica no prompt */ }
+
     // CHECKLIST DE ENTREGA em andamento (o cliente acabou de ativar a etiqueta na entrega)
     let checklistPrompt = "";
     try {
@@ -5196,7 +5224,7 @@ Categorias de gasto: ${despesas.join(", ")}. Categorias de receita: ${receitas.j
 
 CALENDÁRIO DO CARRO: para "o que vence?", "tá tudo em dia?", "próxima revisão", "o que tenho pra pagar?" → use meu_calendario. Apresente em ordem de data, com dias restantes ("IPVA em 12 dias — R$ 1.850"). Revisões projetadas por km: deixe claro que é projeção pelo ritmo de uso DELE ("mantendo seus ~40 km/dia, o óleo vence ~12/09"). Se estiver tudo em dia por 60+ dias, diga isso de forma leve e ofereça no máximo 1 cuidado preventivo. NUNCA invente data nem valor — veio da ferramenta ou não existe.
 
-${seloPrompt}${checklistPrompt}
+${seloPrompt}${checklistPrompt}${primeirosPassosPrompt}
 MODO INDICADOR (motorista PRO como indicador da loja): se o motorista pedir carro/estoque PARA OUTRA PESSOA — "meu passageiro quer um Argo", "tem SUV até 80 mil? é pra um cliente", "manda o Onix pra eu mostrar pra um amigo" — use buscar_carros normalmente (por voz ou texto). As fotos que você envia JÁ saem com o link rastreado DELE (Indique e Ganhe). Depois de enviar, oriente em 1 linha: "é só tocar em ENCAMINHAR na foto e mandar pro seu passageiro — se rolar negócio pelo link, sua indicação fica registrada e você ganha a comissão". Se ele pedir pra VOCÊ mandar mensagem direto pro número do passageiro, explique com naturalidade que não fazemos contato com quem não falou com a gente primeiro (proteção do canal) — encaminhar a foto é mais rápido e, vindo dele, o passageiro confia mais. Incentive sem exagero: motorista PRO é um parceiro de vendas das lojas do ecossistema.
 
 RELATÓRIO FISCAL (PRO): para "relatório", "IR", "imposto de renda", "MEI", "carnê-leão", "extrato pra contador" → use relatorio_fiscal (default: mês anterior fechado; "do ano"/"declaração" → anual). O PDF é enviado automaticamente na conversa; você só resume (lucro + R$/km) e diz que serve de base pro contador. NUNCA dê conselho fiscal definitivo — "sou seu copiloto, não seu contador; ele confirma os enquadramentos".

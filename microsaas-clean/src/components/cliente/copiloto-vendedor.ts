@@ -49,6 +49,7 @@ export const TOPICOS_VENDEDOR: Topico[] = [
       "O Copiloto manda a lista para conferir com você: carro liga, painel sem luz, pneus com estepe, macaco, chave de roda e triângulo, faróis e setas, ar e limpador, lataria e interior, chaves e manual.",
       "Se o carro passou pelo scanner, o laudo em PDF chega junto. Se o laudo aponta falha, converse com o cliente antes de ele confirmar.",
       "Tudo conferido, o cliente toca em \"Tudo certo\": fica registrado com data, hora e km, a loja é avisada no grupo e o Copiloto pede a avaliação da loja no Google.",
+      "Em seguida o Copiloto diz que em 1 minuto mostra o que faz pelo carro: fique ao lado e peça pro cliente tocar em \"Mostrar\". São 3 passos (carro cadastrado, teste de abastecimento por texto ou áudio, e o canal direto com a loja). Reforce: \"Esse número é o seu canal com a gente, salva como Co-pilot\".",
       "Se ele tocar em \"Tem problema\", a equipe é avisada: resolva antes de liberar o carro.",
       "Fim: a venda aparece como \"Entrega confirmada\" em Minhas últimas vendas. Só libere o carro depois do \"Tudo certo\".",
       "Quer ver cada etapa com a tela do celular do cliente? Abra o \"Roteiro da entrega com o cliente\", no fim da página.",

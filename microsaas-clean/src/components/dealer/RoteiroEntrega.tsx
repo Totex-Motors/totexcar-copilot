@@ -62,6 +62,16 @@ function etapas(carro: string, vendedor: string): Etapa[] {
       loja: <>O grupo da loja recebe "Entrega conferida pelo cliente", com data, hora, km e o seu nome.</>,
     },
     {
+      titulo: "Primeiros passos: 1 minuto com o cliente",
+      voce: <>Logo depois do "Tudo certo", o Co-pilot diz que em 1 minuto mostra o que faz pelo carro. <b>Fique ao lado</b> e peça para o cliente tocar em <b>Mostrar</b>. São 3 passos: o carro já cadastrado, um teste de abastecimento (pode ser por <b>áudio</b>) e o canal direto com a loja. Reforce: <b>"Esse número é o seu canal com a gente. Salva como Co-pilot."</b></>,
+      celular: [
+        { de: "copiloto", texto: <>O <b>Co-pilot</b> é um presente da loja pra você: o copiloto do seu carro, aqui no WhatsApp. Em 1 minuto eu te mostro o que eu faço por ele.</> },
+        { de: "cliente", texto: <b>Mostrar</b> },
+        { de: "copiloto", texto: <><b>1 de 3 · Seu carro já está comigo</b><br />{carro}<br />Km na entrega: 20.950 km<br />Próxima troca de óleo: aos 30.950 km</> },
+      ],
+      loja: <>É o que faz o cliente usar o Co-pilot depois. Sem lembrete: se ele não fizer agora, com você, não faz mais.</>,
+    },
+    {
       titulo: "Tem problema: resolver antes de sair",
       alerta: true,
       voce: <><b>Não libere o carro.</b> Veja o que o cliente encontrou e resolva com o gerente. Resolvido, o cliente toca em <b>Tudo certo</b> na mesma mensagem do checklist.</>,
