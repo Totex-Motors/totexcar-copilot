@@ -68,7 +68,7 @@ function Painel({ token }: { token: string }) {
           { rotulo: "Nota dos clientes", valor: stats?.nota_media != null ? stats.nota_media.toFixed(1) : "—" },
         ]} />
 
-      <Card className="border-0 shadow-md">
+      <Card className="border-0 shadow-md" data-guia="placar">
         <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><Trophy className="w-4 h-4 text-primary" /> Placar do processo por vendedor</CardTitle></CardHeader>
         <CardContent className="space-y-2.5">
           <p className="text-xs text-muted-foreground">Média das 6 etapas de cada venda: vendedor marcado, carro revisado, etiqueta, cliente ativou, checklist de entrega e pedido de avaliação no Google.</p>
@@ -81,7 +81,7 @@ function Painel({ token }: { token: string }) {
         </CardContent>
       </Card>
 
-      <Card className="border-0 shadow-md">
+      <Card className="border-0 shadow-md" data-guia="vendas-gerencia">
         <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><ShoppingBag className="w-4 h-4 text-primary" /> Vendas e o que cada uma cumpriu</CardTitle></CardHeader>
         <CardContent className="space-y-2">
           {!vendas.length ? <p className="text-sm text-muted-foreground">Nenhuma venda no período.</p> : (
@@ -108,7 +108,7 @@ function Painel({ token }: { token: string }) {
         </CardContent>
       </Card>
 
-      <Card className="border-0 shadow-md">
+      <Card className="border-0 shadow-md" data-guia="atendimentos">
         <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><Headset className="w-4 h-4 text-primary" /> Atendimentos em andamento ({casos.length})</CardTitle></CardHeader>
         <CardContent>
           {!casos.length ? <p className="text-sm text-muted-foreground">Nenhum cliente esperando agora.</p> : (
@@ -128,9 +128,9 @@ function Painel({ token }: { token: string }) {
         </CardContent>
       </Card>
 
-      <EntregasChecklist />
+      <div data-guia="entregas-checklist"><EntregasChecklist /></div>
 
-      <Card className="border-0 shadow-md">
+      <Card className="border-0 shadow-md" data-guia="oportunidades">
         <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><Lightbulb className="w-4 h-4 text-primary" /> Oportunidades abertas ({(ops?.oportunidades || []).length})</CardTitle></CardHeader>
         <CardContent>
           {!(ops?.oportunidades || []).length ? <p className="text-sm text-muted-foreground">Nenhuma oportunidade aberta.</p> : (

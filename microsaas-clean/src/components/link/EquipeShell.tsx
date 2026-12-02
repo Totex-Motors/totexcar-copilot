@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { PANEL_CSS } from "@/components/mg/MgPanelShell";
 import { marcaPorNome } from "@/components/mg/marcaDaLoja";
+import { MenuEquipe } from "./MenuEquipe";
 
 // MOLDURA DOS LINKS DA EQUIPE (vendedor, oficina, gerência): o mesmo visual do Painel do Lojista
 // (paleta e letra da direção, cartões e botões lapidados), sem a faixa azul antiga. No topo, a marca
@@ -24,6 +25,7 @@ export function EquipeShell({ loja, titulo, nome, linha, rotulo, children }: { l
             <img className="eq-logo" src="/totexmotors-logo.png" alt="TotexMotors" />
             {marca && <><span className="eq-sep" aria-hidden="true" /><span className="eq-by" aria-hidden="true">by</span><img className="eq-loja" src={marca.logo} alt={marca.nome} /></>}
           </div>
+          <MenuEquipe />
         </div>
       </header>
       <div className="eq-cabeca">

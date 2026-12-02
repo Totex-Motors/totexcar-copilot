@@ -70,6 +70,11 @@ function responder(t: Topico, perguntou: string) {
   }));
 }
 
+// abre o chat do Copiloto (ex.: pelo menu do topo dos links da equipe)
+export function abrirCopiloto() {
+  mudar((e) => ({ ...e, aberto: true, tour: null }));
+}
+
 // abre o chat já num assunto (ex.: botão "Como fazer a entrega" depois de registrar a venda)
 export function abrirCopilotoNoAssunto(t: Topico) {
   mudar((e) => ({ ...e, aberto: true, tour: null }));
