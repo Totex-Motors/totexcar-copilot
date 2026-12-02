@@ -5,12 +5,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, CheckCircle2, Search, Car, Tag, ChevronLeft, Lock, Check, X, AlertTriangle, Wrench } from "lucide-react";
+import { Loader2, CheckCircle2, Search, Car, Tag, ChevronLeft, Lock, Check, X, AlertTriangle, Wrench, Landmark } from "lucide-react";
 import { maskCpf, cpfValido } from "@/lib/cpf";
 import { textoOsCarro } from "@/components/oficina/comum";
 import { CopilotoVendedor, abrirCopilotoNoAssunto } from "@/components/cliente/Copiloto";
 import { TOPICOS_VENDEDOR } from "@/components/cliente/copiloto-vendedor";
 import { SolicitacoesVendedor } from "@/components/oficina/Solicitacoes";
+import { AlertaFinanciamento, CamposFotosFin, DialogFotosFin, FOTOS_FIN, NOME_FOTO_FIN, fotosFinVazias, fotosFinProntas, type FotosFin } from "@/components/dealer/FotosFinanciamento";
 import { RoteiroEntrega } from "@/components/dealer/RoteiroEntrega";
 import { EquipeShell } from "@/components/link/EquipeShell";
 
@@ -19,7 +20,7 @@ import { EquipeShell } from "@/components/link/EquipeShell";
 // o vendedor e a loja: a venda sai no nome dele, o cliente recebe as boas-vindas e a etiqueta é vinculada.
 
 type Carro = { id: string; desc: string; versao: string | null; cor: string | null; placa?: string | null; preco: number | null; km: number | null; capa: string | null; preparacao?: { data: string; km: number } | null; os?: { numero: number; status: string; oficina: string } | null };
-type Venda = { id: string; cliente: string; carro: string | null; data: string; etiqueta: string | null; ativou: boolean; entrega?: string | null };
+type Venda = { id: string; cliente: string; carro: string | null; data: string; etiqueta: string | null; ativou: boolean; entrega?: string | null; financiado?: boolean; fin_faltam?: string[] };
 type Info = { loja: string; vendedor: { nome: string }; carros: Carro[]; aviso: string | null; vendas: Venda[] };
 
 // situação da entrega de cada venda (checklist feito com o cliente)
@@ -66,6 +67,10 @@ export default function VendaRapida() {
   const [enviando, setEnviando] = useState(false);
   const [falha, setFalha] = useState<string | null>(null);
   const [ok, setOk] = useState<any>(null);
+  // FINANCIAMENTO: a venda financiada leva as 4 fotos do banco (o carro não sai da loja sem elas)
+  const [financiado, setFinanciado] = useState<null | boolean>(null);
+  const [fotosFin, setFotosFin] = useState<FotosFin>(fotosFinVazias());
+  const [finDlg, setFinDlg] = useState<{ id: string; titulo: string; faltam: string[] } | null>(null);
 
   const carregar = async () => {
     try { setInfo(await chamar({ action: "venda_info", t: token })); }
@@ -81,7 +86,7 @@ export default function VendaRapida() {
   }, [info, busca]);
 
   const set = (k: keyof typeof f, v: string) => setF((p) => ({ ...p, [k]: v }));
-  const novo = () => { setOk(null); setCarro(null); setFora(false); setBusca(""); setF({ nome: "", whats: "", cpf: "", carro: "", placa: "", etiqueta: "", km: "" }); carregar(); window.scrollTo(0, 0); };
+  const novo = () => { setOk(null); setCarro(null); setFora(false); setBusca(""); setF({ nome: "", whats: "", cpf: "", carro: "", placa: "", etiqueta: "", km: "" }); setFinanciado(null); setFotosFin(fotosFinVazias()); carregar(); window.scrollTo(0, 0); };
 
   const registrar = async () => {
     setFalha(null);
@@ -89,6 +94,7 @@ export default function VendaRapida() {
     if (!f.nome.trim()) { setFalha("Informe o nome do cliente."); return; }
     if (f.whats.replace(/\D/g, "").length < 10) { setFalha(ERROS.telefone_invalido); return; }
     if (!cpfValido(f.cpf)) { setFalha(ERROS.cpf_invalido); return; }
+    if (financiado === null) { setFalha("Responda se a venda tem financiamento (item 4)."); return; }
     setEnviando(true);
     try {
       const r = await chamar({
@@ -99,8 +105,18 @@ export default function VendaRapida() {
         placa: f.placa.trim() || undefined,
         tag_label: f.etiqueta.trim() || undefined,
         km_entrega: Number(f.km) > 0 ? Number(f.km) : undefined,
+        financiado: financiado === true, fin_fotos_prontas: financiado ? fotosFinProntas(fotosFin) : 0,
       });
-      setOk({ ...r, cliente: f.nome.trim().split(" ")[0], carro: fora ? f.carro.trim() : carro!.desc, semPrep: !fora && !carro?.preparacao, etiquetaDigitada: f.etiqueta.trim() });
+      // fotos do banco: uma por vez, para não pesar o envio; o que falhar fica pendente na lista de vendas
+      let finFaltam: string[] = [];
+      if (financiado) {
+        finFaltam = FOTOS_FIN.map(([k]) => k);
+        for (const [k] of FOTOS_FIN) {
+          if (!fotosFin[k]) continue;
+          try { finFaltam = (await chamar({ action: "venda_fin_foto", t: token, id: r.id, tipo: k, foto: fotosFin[k] })).faltam || finFaltam; } catch { /* fica pendente */ }
+        }
+      }
+      setOk({ ...r, finFaltam, cliente: f.nome.trim().split(" ")[0], carro: fora ? f.carro.trim() : carro!.desc, semPrep: !fora && !carro?.preparacao, etiquetaDigitada: f.etiqueta.trim() });
       window.scrollTo(0, 0);
     } catch (e: any) {
       setFalha(ERROS[e?.message] || `Não foi possível registrar: ${e?.message || "erro"}. Tente de novo.`);
@@ -127,6 +143,9 @@ export default function VendaRapida() {
                 {ok.tag ? <li><Check className="inline w-3.5 h-3.5 mr-1 align-text-bottom text-green-600" />Etiqueta <b>{ok.tag.label}</b> vinculada a este cliente.</li>
                   : ok.tag_error ? <li className="text-red-700"><X className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Etiqueta {ok.etiquetaDigitada} não vinculada: {ERRO_ETIQUETA[ok.tag_error] || ok.tag_error}. Confira o número.</li>
                   : <li className="text-amber-700"><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Sem etiqueta informada. Vincule no painel antes da entrega.</li>}
+                {ok.financiado && (ok.finFaltam?.length
+                  ? <li className="text-red-700 font-medium"><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Financiamento: faltam {ok.finFaltam.length} fotos do banco ({ok.finFaltam.map((k: string) => NOME_FOTO_FIN[k]?.toLowerCase()).join(", ")}). O carro NÃO pode sair da loja. <button type="button" className="underline" onClick={() => setFinDlg({ id: ok.id, titulo: ok.carro, faltam: ok.finFaltam })}>Tirar agora</button></li>
+                  : <li><Check className="inline w-3.5 h-3.5 mr-1 align-text-bottom text-green-600" />Financiamento: as 4 fotos do banco foram enviadas. O carro pode sair da loja.</li>)}
                 {ok.revisado ? <li><Wrench className="inline w-3.5 h-3.5 mr-1 align-text-bottom text-green-600" />Troca de óleo da preparação ligada ao Co-pilot do cliente.</li>
                   : ok.semPrep ? <li className="text-amber-700"><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Este carro está sem troca de óleo registrada. Avise o gerente de manutenção antes da entrega.</li> : null}
               </ul>
@@ -142,6 +161,7 @@ export default function VendaRapida() {
           </Card>
         ) : (
           <>
+            <AlertaFinanciamento />
             {/* 1. CARRO */}
             <Card className="border-0 shadow-md" data-guia="carro">
               <CardContent className="p-4 space-y-3">
@@ -211,6 +231,24 @@ export default function VendaRapida() {
               </CardContent>
             </Card>
 
+            {/* 4. FINANCIAMENTO */}
+            <Card className="border-0 shadow-md" data-guia="financiamento-venda">
+              <CardContent className="p-4 space-y-3">
+                <div className="flex items-center gap-2 font-semibold"><Landmark className="w-4 h-4 text-primary" /> 4. Financiamento</div>
+                <div className="text-sm">Esta venda tem financiamento?</div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => setFinanciado(true)} className={`h-11 rounded-md border text-sm font-medium ${financiado === true ? "border-teal-700 bg-teal-50 text-teal-900" : "bg-white"}`}>Sim, é financiado</button>
+                  <button type="button" onClick={() => setFinanciado(false)} className={`h-11 rounded-md border text-sm font-medium ${financiado === false ? "border-teal-700 bg-teal-50 text-teal-900" : "bg-white"}`}>Não</button>
+                </div>
+                {financiado && (
+                  <>
+                    <p className="text-[13px] leading-5 text-amber-900 bg-amber-50 rounded-md px-3 py-2"><b>Tire as 4 fotos agora, antes de o carro sair da loja.</b> Sem elas o banco não paga a proposta. Se não der para tirar todas agora, registre a venda e complete depois em "Minhas últimas vendas": o carro fica marcado como "não pode sair".</p>
+                    <CamposFotosFin fotos={fotosFin} setFotos={setFotosFin} />
+                  </>
+                )}
+              </CardContent>
+            </Card>
+
             {falha && <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-800">{falha}</div>}
             <Button className="w-full h-12 text-base" data-guia="registrar" disabled={enviando} onClick={registrar}>{enviando ? <Loader2 className="w-5 h-5 animate-spin" /> : "Registrar venda"}</Button>
             <p className="text-xs text-center text-muted-foreground">O cliente recebe a mensagem de boas-vindas do Co-pilot na hora.</p>
@@ -223,9 +261,18 @@ export default function VendaRapida() {
               <div className="font-semibold mb-2">Minhas últimas vendas</div>
               <div className="divide-y">
                 {info.vendas.map((v) => (
-                  <div key={v.id} className="py-2 flex items-center gap-2 text-sm">
-                    <div className="flex-1 min-w-0"><div className="truncate"><b>{v.cliente}</b>{v.carro ? ` · ${v.carro}` : ""}</div><div className="text-xs text-muted-foreground">{dataBR(v.data)}{v.etiqueta ? ` · ${v.etiqueta}` : ""}</div></div>
-                    <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${SITUACAO[situacao(v)].cls}`}>{SITUACAO[situacao(v)].txt}</span>
+                  <div key={v.id} data-busca-item className="py-2 text-sm">
+                    <div className="flex flex-nowrap items-center gap-2">
+                      <div className="flex-1 min-w-0"><div className="truncate"><b>{v.cliente}</b>{v.carro ? ` · ${v.carro}` : ""}</div><div className="text-xs text-muted-foreground">{dataBR(v.data)}{v.etiqueta ? ` · ${v.etiqueta}` : ""}</div></div>
+                      <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${SITUACAO[situacao(v)].cls}`}>{SITUACAO[situacao(v)].txt}</span>
+                    </div>
+                    {v.financiado && !!v.fin_faltam?.length && (
+                      <button type="button" onClick={() => setFinDlg({ id: v.id, titulo: v.carro || v.cliente, faltam: v.fin_faltam || [] })} className="mt-1.5 w-full text-left rounded-md border border-amber-300 bg-amber-50 px-2.5 py-2 text-[12.5px] leading-4 text-amber-900">
+                        <b>Financiado: faltam {v.fin_faltam.length} fotos do banco.</b> O carro não pode sair da loja. Toque para tirar as fotos.
+                      </button>
+                    )}
+                    {v.financiado && !v.fin_faltam?.length && <div className="mt-1 text-[11.5px] text-green-800">Financiado · fotos do banco completas</div>}
+                    {!v.financiado && <button type="button" className="mt-1 text-[11.5px] text-primary underline" onClick={async () => { if (!confirm("Marcar esta venda como financiada? Ela vai pedir as 4 fotos do banco.")) return; try { const r = await chamar({ action: "venda_fin_marcar", t: token, id: v.id }); setFinDlg({ id: v.id, titulo: v.carro || v.cliente, faltam: r.faltam || [] }); } catch { /* */ } }}>Esta venda é financiada</button>}
                   </div>
                 ))}
               </div>
@@ -246,6 +293,9 @@ export default function VendaRapida() {
           </details>
         )}
       </div>
+      <DialogFotosFin aberto={!!finDlg} titulo={finDlg?.titulo || "carro"} faltam={finDlg?.faltam || []}
+        enviar={async (tipo, foto) => { const r = await chamar({ action: "venda_fin_foto", t: token, id: finDlg!.id, tipo, foto }); if (ok?.id === finDlg!.id) setOk((o: any) => ({ ...o, finFaltam: r.faltam || [] })); return (r.faltam || []) as string[]; }}
+        onClose={(mudou) => { setFinDlg(null); if (mudou) carregar(); }} />
       <CopilotoVendedor vendedor={info.vendedor.nome} />
     </EquipeShell>
   );

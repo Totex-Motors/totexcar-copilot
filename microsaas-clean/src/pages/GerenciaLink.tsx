@@ -17,6 +17,7 @@ import { RoteiroGerencia } from "@/components/dealer/RoteiroGerencia";
 import { SolicitacoesInternas } from "@/components/oficina/Solicitacoes";
 import { CopilotoGerencia, CopilotoDiretoria } from "@/components/cliente/Copiloto";
 import { ConversasEquipe } from "@/components/dealer/ConversasEquipe";
+import { FinanciamentoEquipe } from "@/components/dealer/FotosFinanciamento";
 import { LojaHoje, NumerosDoPeriodo, RoteiroDiretoria } from "@/components/dealer/GerenciaDiretoria";
 
 // LINK DO GERENTE GERAL: /gerencia/{token}. Sem login, o acompanhamento da loja no celular: placar do
@@ -160,6 +161,7 @@ function Painel({ token, diretoria }: { token: string; diretoria?: boolean }) {
         </summary>
         <div className="px-3 pb-4 space-y-4" data-menu-fora>
           <p className="text-[14px] leading-5 text-muted-foreground px-1">A mesma visão do gerente geral: pedidos internos, placar dos vendedores, vendas, atendimentos, entregas, oficinas e trocas de óleo. Só para acompanhar.</p>
+          <FinanciamentoEquipe token={token} />
           <ConversasEquipe token={token} />
           <SolicitacoesInternas somenteLeitura />
           <PlacarEVendas />
@@ -190,6 +192,8 @@ function Painel({ token, diretoria }: { token: string; diretoria?: boolean }) {
       <OperacaoAgora dados={equipe} />
 
       <SolicitacoesInternas />
+
+      <FinanciamentoEquipe token={token} />
 
       <ConversasEquipe token={token} />
 

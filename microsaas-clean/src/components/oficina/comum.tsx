@@ -15,6 +15,7 @@ export const STATUS_OS: Record<StatusOS, { label: string; cls: string }> = {
 
 const ERROS: Record<string, string> = {
   informe_o_km: "Informe o km do painel.",
+  financiado_sem_fotos: "Este carro é de venda FINANCIADA e está sem as fotos do banco. Tire as fotos em \"Financiamento: fotos do banco\" (no topo da página) antes de o carro sair da loja.",
   km_menor_que_na_saida: "O km está menor que o da saída da loja. Confira o painel.",
   km_menor_que_na_chegada: "O km está menor que o da chegada. Confira o painel.",
   foto_do_painel_obrigatoria: "A foto do painel é obrigatória (com o km aparecendo).",

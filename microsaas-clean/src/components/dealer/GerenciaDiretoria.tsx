@@ -9,7 +9,7 @@ import { Roteiro, RoteiroRecolhido, type EtapaRoteiro } from "./Roteiro";
 type Resumo = {
   estoque: number; sem_revisao: number; na_oficina: number; os_atrasadas: number; prontos_buscar: number; extras_pendentes: number;
   atendimentos_abertos: number; sem_ninguem: number; oportunidades: number;
-  solicitacoes_abertas?: number; solicitacoes_atrasadas?: number; solicitacoes_para_aprovar?: number;
+  solicitacoes_abertas?: number; solicitacoes_atrasadas?: number; solicitacoes_para_aprovar?: number; financiados_sem_fotos?: number;
 };
 type Pessoa = { nome: string; papel: string };
 
@@ -22,6 +22,7 @@ export function LojaHoje({ resumo, pessoas }: { resumo?: Resumo; pessoas?: Pesso
   const r = resumo;
   const itens: { texto: ReactNode; quem: string; atrasado?: boolean }[] = [];
   if (r) {
+    if (r.financiados_sem_fotos) itens.push({ texto: <>{pl(r.financiados_sem_fotos, "venda financiada está", "vendas financiadas estão")} <b>sem as fotos que o banco exige</b>. Sem elas o banco não paga, e o carro não pode sair da loja.</>, quem: `Quem tira as fotos: o vendedor da venda. Quem cobra: ${gg}.`, atrasado: true });
     if (r.sem_ninguem) itens.push({ texto: <>{pl(r.sem_ninguem, "cliente pediu", "clientes pediram")} atendimento e <b>ninguém respondeu ainda</b>.</>, quem: `Cuidam disso: o vendedor da venda, depois ${gm} e ${gg}.`, atrasado: true });
     if (r.solicitacoes_para_aprovar) itens.push({ texto: <>{pl(r.solicitacoes_para_aprovar, "pedido de vendedor está", "pedidos de vendedores estão")} <b>esperando aprovação</b>.</>, quem: `Quem aprova: ${gm} ou ${gg}.` });
     if (r.solicitacoes_atrasadas) itens.push({ texto: <>{pl(r.solicitacoes_atrasadas, "serviço interno passou", "serviços internos passaram")} <b>do prazo</b> (lavagem, funilaria, laudo...).</>, quem: `Quem cuida: ${gm} e o apoio de manutenção.`, atrasado: true });

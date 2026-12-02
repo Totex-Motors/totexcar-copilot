@@ -30,6 +30,19 @@ export const TOPICOS_OFICINA: Topico[] = [
     ],
   },
   {
+    id: "financiamento", titulo: "Carro financiado: fotos do banco",
+    palavras: ["financiamento", "financiado", "banco", "fotos do banco", "nao pode sair", "proposta", "trava", "bloqueado"],
+    resumo: "Carro de venda financiada não sai da loja sem as 4 fotos que o banco exige (placa, dianteira, traseira e painel).",
+    passos: [
+      "Quando há carro financiado sem fotos, aparece no topo o quadro \"Financiamento: fotos do banco\".",
+      "O sistema não deixa mandar esse carro para a oficina parceira enquanto faltar foto.",
+      "Você mesmo pode resolver: toque em \"Tirar as fotos que faltam\" e fotografe antes de sair com o carro.",
+      "Completou as 4, o grupo é avisado e o carro está liberado.",
+      "Vale para qualquer saída: oficina, lavagem, funilaria, laudo.",
+    ],
+    tour: [{ rota: ".", seletor: '[data-guia="financiamento"]', dica: "Os carros financiados sem as fotos do banco. Eles não podem sair da loja." }],
+  },
+  {
     id: "solicitacoes", titulo: "Solicitações internas",
     palavras: ["solicitacao", "solicitacoes", "pedido", "lavagem", "polimento", "estetica", "martelinho", "funilaria", "mecanica", "eletrica", "injecao", "peca", "pecas", "acessorio", "insulfilm", "agenda", "eu pego", "correria", "comprar", "laudo", "cautelar", "ecv", "vistoria", "aprovar", "aprovacao", "recusar"],
     resumo: "Serviços nos carros da loja, compras e laudos (lavagem, funilaria, peças, cautelar, ECV...) com o prazo de quando tem que estar pronto.",

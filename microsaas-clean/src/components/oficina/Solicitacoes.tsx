@@ -97,7 +97,10 @@ export function SolicitacoesInternas({ somenteLeitura }: { somenteLeitura?: bool
   }, [lista, aba]);
 
   const rodar = async (p: { action: string } & Record<string, unknown>, ok: string) => {
-    try { await acao.mutateAsync(p); toast({ title: ok }); qc.invalidateQueries({ queryKey: ["solicitacoes"] }); qc.invalidateQueries({ queryKey: ["gerencia-equipe"] }); return true; }
+    try {
+      const r: any = await acao.mutateAsync(p);
+      const fin = r?.solicitacao?.alerta_fin;
+      toast(fin ? { title: "Atenção: carro financiado sem as fotos do banco", description: `Falta: ${fin}. Tire as fotos antes de o carro sair da loja.`, variant: "destructive" } : { title: ok }); qc.invalidateQueries({ queryKey: ["solicitacoes"] }); qc.invalidateQueries({ queryKey: ["gerencia-equipe"] }); return true; }
     catch (e) { toast({ title: erro(e), variant: "destructive" }); return false; }
   };
 
