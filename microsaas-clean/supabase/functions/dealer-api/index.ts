@@ -418,16 +418,15 @@ async function criarVenda(loja: string, me: { id: string | null }, p: any): Prom
   const primeiro = name ? name.split(" ")[0] : "tudo bem";
   const wa = await loadWaSettings(admin);
   let welcome = false;
-  let kitEnviado = false;
+  let tplUsado = "convite_copilot_loja";
+  const kitEnviado = false; // o guia em PDF não vai mais anexado à boas-vindas
   try {
     if (cortesia) {
-      // 1º tenta a boas-vindas com o KIT em PDF anexado (header DOCUMENT); se o template
-      // ainda não estiver aprovado (ou falhar), cai na versão texto — nada quebra.
-      const kitUrl = await kitUrlFor(appUrl, loja); // personalizado da loja, ou o genérico
-      welcome = await waSendTemplate(wa, phone, "boas_vindas_cortesia_pdf", [primeiro, car || "carro", loja],
-        { documentUrl: kitUrl, documentFilename: KIT_FILENAME });
-      kitEnviado = welcome;
-      if (!welcome) welcome = await waSendTemplate(wa, phone, "boas_vindas_cortesia", [primeiro, car || "carro", loja]);
+      // boas-vindas nova (sem "1 ano de cortesia"); a antiga só entra de reserva enquanto a nova não estiver
+      // aprovada na Meta. O guia em PDF vai depois, na 1ª resposta do cliente (webhook).
+      welcome = await waSendTemplate(wa, phone, "boas_vindas_copilot", [primeiro, car || "carro", loja]);
+      if (welcome) tplUsado = "boas_vindas_copilot";
+      else { welcome = await waSendTemplate(wa, phone, "boas_vindas_cortesia", [primeiro, car || "carro", loja]); tplUsado = "boas_vindas_cortesia"; }
     } else {
       welcome = await waSendTemplate(wa, phone, "convite_copilot_loja", [primeiro, car ? `seu ${car}` : "seu carro", loja, link]);
     }
@@ -437,7 +436,7 @@ async function criarVenda(loja: string, me: { id: string | null }, p: any): Prom
     from_phone: phone, user_id: provisionedUserId, kind: "boas_vindas",
     status: welcome ? "sent" : "error",
     raw: { postsale_journey: created.id, loja },
-    parsed: { cortesia, template: cortesia ? (kitEnviado ? "boas_vindas_cortesia_pdf" : "boas_vindas_cortesia") : "convite_copilot_loja", carro: car },
+    parsed: { cortesia, template: tplUsado, carro: car },
   });
   // se o kit PDF já foi junto, registra pro webhook não reenviar na 1ª resposta
   if (kitEnviado) {
