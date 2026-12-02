@@ -120,3 +120,7 @@
 .mg .cop-atalhos--duas { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: max-content; }
 .mg .cop-atalhos--todos { gap: 6px; }
 .mg .cop-atalhos--todos .cop-atalho { min-height: 34px; padding: 6px 12px; font-size: 13px; }
+
+/* altura do chat: só a área visível (dvh desconta as barras do navegador) menos a folga para a cabeça
+   do personagem, que sai cerca de 44 px por cima do cartão */
+.mg .cop-chat { height: min(calc(100vh - 72px), 680px); height: min(calc(100dvh - 72px - env(safe-area-inset-top, 0px)), 680px); }
