@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { PANEL_CSS } from "@/components/mg/MgPanelShell";
 import { marcaPorNome } from "@/components/mg/marcaDaLoja";
 import { MenuEquipe } from "./MenuEquipe";
@@ -13,7 +13,33 @@ export const FUNCAO: Record<string, string> = {
   gerente_geral: "Gerência",
 };
 
+// ATALHO NA TELA INICIAL: o manifesto do site abre sempre a página inicial (o app do cliente). Nos links da
+// equipe, trocamos por um manifesto próprio que abre ESTE link, com o nome da função, para o atalho salvo
+// na tela inicial do celular voltar direto para a tela da pessoa.
+function useAtalhoDoLink(titulo: string) {
+  useEffect(() => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    if (!link) return;
+    const antes = link.href;
+    const o = window.location.origin;
+    const aqui = o + window.location.pathname;
+    const manifesto = {
+      id: aqui, name: `Co-pilot · ${titulo}`, short_name: titulo.length > 12 ? "Co-pilot" : titulo,
+      start_url: aqui, scope: o + "/", display: "standalone", orientation: "portrait",
+      background_color: "#F4F7F6", theme_color: "#0F6E66",
+      icons: [
+        { src: `${o}/icon-192.png`, sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: `${o}/icon-512.png`, sizes: "512x512", type: "image/png", purpose: "any" },
+        { src: `${o}/icon-512.png`, sizes: "512x512", type: "image/png", purpose: "maskable" },
+      ],
+    };
+    link.href = `data:application/manifest+json;charset=utf-8,${encodeURIComponent(JSON.stringify(manifesto))}`;
+    return () => { link.href = antes; };
+  }, [titulo]);
+}
+
 export function EquipeShell({ loja, titulo, nome, linha, rotulo, children }: { loja?: string | null; titulo: string; nome?: string | null; linha?: ReactNode; rotulo?: string; children: ReactNode }) {
+  useAtalhoDoLink(titulo);
   const marca = marcaPorNome(loja);
   const primeiro = String(nome || "").trim().split(/\s+/)[0];
   return (
