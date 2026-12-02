@@ -14,7 +14,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 import { secretOk, unauthorized } from "../_shared/secret.ts";
 import { calcTendencia, tendenciaDaConta, textoAlerta } from "../_shared/fipe-tendencia.ts";
-import { registrarOportunidade, comprouHaMenosDeUmAno, variantesTel } from "../_shared/posvenda.ts";
+import { registrarOportunidade, diasDesdeCompra, DIAS_PARA_ALERTA_DE_VALOR, variantesTel } from "../_shared/posvenda.ts";
 import { kmTick, insightKm, abrirPedidoKm, IMAGEM_REGISTRO_KM, type AcaoKm } from "../_shared/km.ts";
 import { aplicarPreparacaoDaJornada } from "../_shared/preparacao.ts";
 import { oleoTick, insightOleo, RE_OLEO } from "../_shared/oleo.ts";
@@ -854,6 +854,9 @@ async function runValorVivo(): Promise<number> {
 
   for (const s of subs) {
     if (!s.codigo_fipe) continue;
+    // comprou na loja há menos de 2 meses completos: o aviso mensal de valor só começa no 3º mês
+    const diasCompra = await diasDesdeCompra(supabase, String(s.phone || ""));
+    if (diasCompra != null && diasCompra < DIAS_PARA_ALERTA_DE_VALOR) continue;
     // valor novo direto da fipe_tabela (grátis)
     let q = supabase.from("fipe_tabela").select("valor_centavos, nome_modelo, ano_modelo").eq("codigo_fipe", s.codigo_fipe);
     if (s.ano) q = q.eq("ano_modelo", s.ano);
@@ -875,7 +878,7 @@ async function runValorVivo(): Promise<number> {
       const { data: hist } = await hq.order("ref", { ascending: false }).limit(7);
       const t = calcTendencia((hist || []).map((h: any) => ({ ref: Number(h.ref), valor: Math.round(Number(h.valor_centavos) / 100) })));
       // quem comprou há menos de 1 ano recebe só o valor e a variação, sem sugestão de troca
-      if (t.nivel !== "sem_dados") tend = (await comprouHaMenosDeUmAno(supabase, String(s.phone || ""))) ? t.resumo : textoAlerta(t);
+      if (t.nivel !== "sem_dados") tend = (diasCompra != null && diasCompra < 365) ? t.resumo : textoAlerta(t);
     } catch { /* mantém o texto simples */ }
 
     const carro = s.carro || row.nome_modelo || "seu carro";
@@ -937,6 +940,10 @@ async function runFipeTendencia(teste?: string | null): Promise<{ enviados: numb
     out.detalhes.push(det);
     if (!r || !t || (t.nivel !== "queda" && t.nivel !== "queda_seguida")) continue;
     if (t.meses.at(-1)?.ref !== refAtual) continue; // histórico ainda sem o mês atual
+    // regra da compra recente: alerta de valor só a partir do 3º mês; sugestão de troca só depois de 1 ano
+    const diasCompra = await diasDesdeCompra(supabase, phone);
+    if (!teste && diasCompra != null && diasCompra < DIAS_PARA_ALERTA_DE_VALOR) { det.pulado = "compra_recente"; continue; }
+    const recente = diasCompra != null && diasCompra < 365;
 
     if (!teste) {
       const { error: dup } = await supabase.from("notification_log").insert({ user_id: u.id, kind: `fipe_tendencia:${refAtual}`, due_date: dueMes, channel: "whatsapp" });
@@ -944,7 +951,6 @@ async function runFipeTendencia(teste?: string | null): Promise<{ enviados: numb
     }
     const carro = [acc.marca, acc.modelo].filter(Boolean).join(" ") || r.modelo || "seu carro";
     // comprou há menos de 1 ano: só o valor e a variação, sem sugerir troca (e sem oportunidade pro vendedor)
-    const recente = await comprouHaMenosDeUmAno(supabase, phone);
     const ok = await waSendTemplate(wa, phone, "valor_vivo_mensal", [carro, brl(r.valor_atual || t.atual || 0), recente ? t.resumo : textoAlerta(t)]);
     det.enviado = ok;
     if (!ok) { console.error("fipe_tendencia: envio falhou (template?) — segura a rodada"); break; }
