@@ -373,7 +373,8 @@ async function criarVenda(loja: string, me: { id: string | null }, p: any): Prom
     dealership: loja, customer_name: name, customer_phone: phone, customer_cpf: cpf, car_desc: car,
     purchase_date: purchase, coupon_code: coupon, created_by: me.id,
     vendedor_id: p.vendedor_id ? String(p.vendedor_id) : null,
-    sponsored: cortesia, sponsored_value: cortesia ? 109.90 : 0,
+    // venda pelo link do vendedor: conta ativa e boas-vindas nova, mas sem lançar valor no saldo da loja
+    sponsored: cortesia, sponsored_value: cortesia && !p.sem_cobranca ? 109.90 : 0,
     sponsored_at: cortesia ? new Date().toISOString() : null,
     user_id: provisionedUserId,
   };
@@ -512,7 +513,7 @@ async function estoqueDaLoja(loja: string): Promise<{ carros: any[]; aviso?: str
 
 // LINK DO VENDEDOR (/venda/<token>): cada vendedor da equipe tem um link pessoal que abre SÓ o cadastro da
 // venda, sem login. O token identifica o vendedor (a venda já sai no nome dele) e a loja; trocar o link
-// (ou tirar a pessoa da equipe) invalida o anterior. Cortesia não aparece aqui: é decisão da gerência.
+// (ou tirar a pessoa da equipe) invalida o anterior. Toda venda daqui já ativa a conta do cliente no Co-pilot.
 async function vendaRapida(p: any): Promise<Response> {
   const t = String(p.t || "");
   if (t.length < 20) return json({ error: "link_invalido" }, 403);
@@ -539,7 +540,8 @@ async function vendaRapida(p: any): Promise<Response> {
   if (p.action === "venda_registrar") {
     // created_by = um usuário lojista da loja (a jornada exige um criador); o vendedor fica em vendedor_id
     const { data: dono } = await admin.from("users").select("id").eq("dealership", loja).in("role", ["dealer", "admin"]).limit(1);
-    const payload = { ...p, vendedor_id: membro.id, cortesia: false, valor_compra: undefined, origem: undefined };
+    // conta do cliente já ativa + boas-vindas nova (boas_vindas_copilot); sem valor de cortesia no saldo da loja
+    const payload = { ...p, vendedor_id: membro.id, cortesia: true, sem_cobranca: true, valor_compra: undefined, origem: undefined };
     return await criarVenda(loja, { id: dono?.[0]?.id || null }, payload);
   }
   // SOLICITAÇÕES do vendedor (lavagem, laudo cautelar/ECV, acessórios...): entram aguardando aprovação do
