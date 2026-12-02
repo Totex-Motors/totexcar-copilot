@@ -10,7 +10,7 @@ import { preparacaoDoCarro, aplicarPreparacaoDaJornada, textoPreparacao } from "
 import { estadoOleo, registrarTrocaOleo } from "../_shared/oleo.ts";
 import { controleKm } from "../_shared/km.ts";
 import { listarChecklists, ITENS_ENTREGA } from "../_shared/entrega.ts";
-import { SERVICOS, avisarOficina, novoToken, linkDaOficina, salvarFoto, comFotos, validarServico, prepararDaOS, ligarNaVenda, vendaDoCarro, avisarNovaOS, avisarChegada, avisarConclusao, avisarExtra, avisarDecisaoExtra } from "../_shared/oficina.ts";
+import { SERVICOS, avisarOficina, novoToken, linkDaOficina, salvarFoto, comFotos, validarServico, prepararDaOS, ligarNaVenda, vendaDoCarro, avisarNovaOS, avisarChegada, avisarConclusao, avisarExtra, avisarDecisaoExtra, PRAZO_HORAS } from "../_shared/oficina.ts";
 import { avisarGrupo, listarGrupos, encerrarPeloPainel, variantesTel, PAPEL, MOTIVO, textoHorario, TIPO_OPORTUNIDADE } from "../_shared/posvenda.ts";
 import { garantirWebhook } from "../_shared/grupo-nina.ts";
 import { registrarLaudo } from "../_shared/scanner-pdf.ts";
@@ -651,7 +651,7 @@ const ACOES_DO_LINK: Record<string, string[]> = {
   // apoio de manutenção (leva os carros pras oficinas): o mesmo link do gerente de manutenção; fica fora da
   // escada de atendimento do pós-venda (escalarPara só olha gerente_manutencao / gerente_geral)
   apoio_manutencao: [],
-  gerente_geral: ["link_me", "gerencia_vendas", "entregas_lista", "posvenda_casos", "posvenda_caso", "posvenda_stats", "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista",
+  gerente_geral: ["link_me", "gerencia_vendas", "gerencia_equipe", "entregas_lista", "posvenda_casos", "posvenda_caso", "posvenda_stats", "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista",
     "oficinas_lista", "os_lista", "scanner_lista"],
 };
 
@@ -749,6 +749,68 @@ Deno.serve(async (req) => {
         }
         const placar = Object.values(porVend).map((x) => ({ nome: x.nome, vendas: x.vendas, pct: Math.round(x.soma / x.vendas) })).sort((a, b) => b.pct - a.pct);
         return json({ ok: true, dias, vendas, placar });
+      }
+
+      // GERÊNCIA: a equipe inteira (vendedores, manutenção, oficinas parceiras) com o que cada um fez no
+      // período e o que está pendente agora, mais o resumo da operação (estoque, oficina, atendimento).
+      case "gerencia_equipe": {
+        if (!writeStore) return json({ error: "sem_loja" }, 400);
+        const dias = Math.min(90, Math.max(7, Number(p.dias) || 30));
+        const desde = new Date(Date.now() - dias * 86400000).toISOString();
+        const [{ data: eq }, { data: js }, { data: casos }, { data: ops }, { data: preps }, { data: oss }, { data: ofs }, { data: scs }, est] = await Promise.all([
+          admin.from("posvenda_equipe").select("id, nome, papel, ativo, link_token").eq("dealership", writeStore).eq("ativo", true),
+          admin.from("postsale_journeys").select("id, vendedor_id, purchase_date, created_at").eq("dealership", writeStore).gte("created_at", desde).limit(500),
+          admin.from("posvenda_casos").select("id, status, agente_id, vendedor_id, assumido_at, encerrado_at, created_at, nota").eq("dealership", writeStore).or(`status.neq.encerrado,created_at.gte.${desde}`).limit(500),
+          admin.from("posvenda_oportunidades").select("id, status, vendedor_id").eq("dealership", writeStore).limit(500),
+          admin.from("preparacao_veiculos").select("id, feito_por, created_at").eq("dealership", writeStore).gte("created_at", desde).limit(500),
+          admin.from("ordens_servico").select("id, status, oficina_id, enviada_em, enviada_por, devolvida_por, devolvida_em, concluida_em, extra_status").eq("dealership", writeStore).or(`status.in.(enviada,recebida,concluida),enviada_em.gte.${desde}`).limit(500),
+          admin.from("oficinas_parceiras").select("id, nome, responsavel, ativo").eq("dealership", writeStore),
+          admin.from("scanner_laudos").select("id, enviado_por, created_at").eq("dealership", writeStore).gte("created_at", desde).limit(500),
+          estoqueDaLoja(writeStore).catch(() => ({ carros: [] as any[] })),
+        ]).catch(() => [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { carros: [] }] as any);
+        const n = (s: any) => String(s || "").trim().toLowerCase();
+        const atrasada = (o: any) => ["enviada", "recebida"].includes(o.status) && Date.now() - new Date(o.enviada_em).getTime() > PRAZO_HORAS * 3_600_000;
+        const abertos = (casos || []).filter((c: any) => c.status !== "encerrado");
+        const pessoas = (eq || []).map((m: any) => {
+          const meu = (x: any) => !!n(x) && (n(x) === n(m.nome) || n(x).split(" ")[0] === n(m.nome).split(" ")[0]);
+          const base = { id: m.id, nome: m.nome, papel: m.papel, tem_link: !!m.link_token };
+          if (m.papel === "vendedor") {
+            const vs = (js || []).filter((j: any) => j.vendedor_id === m.id);
+            const ultima = vs.map((j: any) => j.purchase_date || String(j.created_at).slice(0, 10)).sort().pop() || null;
+            return { ...base, vendas: vs.length, ultima_venda: ultima,
+              casos_abertos: abertos.filter((c: any) => c.vendedor_id === m.id || c.agente_id === m.id).length,
+              oportunidades: (ops || []).filter((o: any) => o.vendedor_id === m.id && ["nova", "em_contato"].includes(o.status)).length };
+          }
+          const casosDele = (casos || []).filter((c: any) => c.agente_id === m.id);
+          return { ...base,
+            preparacoes: (preps || []).filter((x: any) => meu(x.feito_por)).length,
+            os_enviadas: (oss || []).filter((o: any) => meu(o.enviada_por) && o.enviada_em >= desde).length,
+            carros_buscados: (oss || []).filter((o: any) => meu(o.devolvida_por) && (o.devolvida_em || "") >= desde).length,
+            scanners: (scs || []).filter((x: any) => meu(x.enviado_por)).length,
+            atendimentos: casosDele.length, atendimentos_abertos: casosDele.filter((c: any) => c.status !== "encerrado").length };
+        });
+        const oficinas = (ofs || []).filter((o: any) => o.ativo !== false).map((o: any) => {
+          const d = (oss || []).filter((x: any) => x.oficina_id === o.id);
+          return { id: o.id, nome: o.nome, responsavel: o.responsavel,
+            abertas: d.filter((x: any) => ["enviada", "recebida"].includes(x.status)).length,
+            atrasadas: d.filter(atrasada).length,
+            prontas: d.filter((x: any) => x.status === "concluida").length,
+            feitas: d.filter((x: any) => ["concluida", "devolvida"].includes(x.status) && (x.concluida_em || "") >= desde).length,
+            extras: d.filter((x: any) => x.extra_status === "pendente").length };
+        });
+        const carros = (est as any).carros || [];
+        const resumo = {
+          estoque: carros.length,
+          sem_revisao: carros.filter((c: any) => !c.preparacao).length,
+          na_oficina: (oss || []).filter((o: any) => ["enviada", "recebida"].includes(o.status)).length,
+          os_atrasadas: (oss || []).filter(atrasada).length,
+          prontos_buscar: (oss || []).filter((o: any) => o.status === "concluida").length,
+          extras_pendentes: (oss || []).filter((o: any) => o.extra_status === "pendente").length,
+          atendimentos_abertos: abertos.length,
+          sem_ninguem: abertos.filter((c: any) => !c.agente_id).length,
+          oportunidades: (ops || []).filter((o: any) => ["nova", "em_contato"].includes(o.status)).length,
+        };
+        return json({ ok: true, dias, resumo, pessoas, oficinas });
       }
 
       case "me":
