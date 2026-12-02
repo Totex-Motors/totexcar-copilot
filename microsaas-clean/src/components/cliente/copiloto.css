@@ -102,3 +102,7 @@
 
 /* espaço no fim de cada tela para o último item rolar acima da miniatura do Copiloto */
 .mg .phone { padding-bottom: calc(196px + env(safe-area-inset-bottom, 0px)); }
+
+/* Copiloto fora da moldura do app (link do vendedor): as cores do app só para ele */
+.cop-raiz { --ground: #EEF2F0; --card: #FFFFFF; --card-2: #F5F8F6; --ink: #13211E; --muted: #5D6E69; --faint: #5C6C66; --line: #E1E8E5; --brand: #0C6E6A; --brand-deep: #0A5350; --brand-soft: #DCEDEB; --gain: #C9781E; --gain-soft: #F6E7D3; --shadow: 0 1px 2px rgba(19,33,30,.06), 0 8px 24px rgba(19,33,30,.06); color: var(--ink); font-family: "Geist", system-ui, sans-serif; }
+.mg.cop-raiz--vendedor .cop-flutua { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: max(8px, calc((100vw - 512px) / 2 + 8px)); }
