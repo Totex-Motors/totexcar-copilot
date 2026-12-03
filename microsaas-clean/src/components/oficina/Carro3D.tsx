@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Box, Pencil, Trash2, Check } from "lucide-react";
-import { GRAVIDADE, MODELOS_3D, TIPOS_AVARIA, precoDe, reais, servicosDaPeca, totais, totalDaMarca, type Marcacao, type Marcacoes } from "./carro3d";
+import { GRAVIDADE, MODELOS_3D, TIPOS_AVARIA, precoDe, reais, servicosDaPeca, totais, totalDaMarca, TABELA, CATEGORIAS_TABELA, type Marcacao, type Marcacoes, type TabelaParceiro } from "./carro3d";
 
 // CARRO 3D: o visor (/carro3d/) num quadro e, embaixo, as marcações. Tocar numa peça abre a ficha dela:
 // tipo de avaria, gravidade, serviços com valor de referência (ajustável) e observação.
@@ -34,10 +34,10 @@ function Visor({ modelo, itens, sel, onPeca, onMarca }: { modelo: string; itens:
 
 const novoId = () => Math.random().toString(36).slice(2, 10);
 
-function Ficha({ m, onSalvar, onCancelar, onExcluir }: { m: Marcacao; onSalvar: (m: Marcacao) => void; onCancelar: () => void; onExcluir?: () => void }) {
+function Ficha({ m, tabela, onSalvar, onCancelar, onExcluir }: { m: Marcacao; tabela?: TabelaParceiro | null; onSalvar: (m: Marcacao) => void; onCancelar: () => void; onExcluir?: () => void }) {
   const [f, setF] = useState<Marcacao>(m);
   useEffect(() => setF(m), [m]);
-  const opcoes = servicosDaPeca(f.grupo);
+  const opcoes = servicosDaPeca(f.grupo, tabela);
   const mudarSev = (sev: 1 | 2 | 3) => setF({ ...f, sev, servicos: f.servicos.map((s) => { const it = opcoes.find((o) => o.id === s.id); return it ? { ...s, ...precoDe(it, sev) } : s; }) });
   const alternar = (id: string, liga: boolean) => {
     const it = opcoes.find((o) => o.id === id)!;
@@ -104,8 +104,8 @@ export function ListaMarcacoes({ itens, onEditar }: { itens: Marcacao[]; onEdita
 }
 
 // janela de marcação (quem envia o carro) ou de consulta (parceiro e histórico)
-export function DialogCarro3D({ aberto, onClose, valor, onChange, carro, somenteLeitura }: {
-  aberto: boolean; onClose: () => void; valor: Marcacoes; onChange?: (v: Marcacoes) => void; carro?: string | null; somenteLeitura?: boolean;
+export function DialogCarro3D({ aberto, onClose, valor, onChange, carro, somenteLeitura, tabela }: {
+  aberto: boolean; onClose: () => void; valor: Marcacoes; onChange?: (v: Marcacoes) => void; carro?: string | null; somenteLeitura?: boolean; tabela?: TabelaParceiro | null;
 }) {
   const [edit, setEdit] = useState<Marcacao | null>(null);
   const [nova, setNova] = useState(false);
@@ -130,7 +130,7 @@ export function DialogCarro3D({ aberto, onClose, valor, onChange, carro, somente
           <Visor modelo={valor.modelo} itens={mostrados} sel={edit?.part || 0} onPeca={abrirPeca} onMarca={abrirMarca} />
           <p className="text-[11.5px] text-muted-foreground">{carro ? `${carro} · ` : ""}desenho: {info?.nome || "carro"}{carro && info && !carro.toLowerCase().includes(info.nome.split(" ").pop()!.toLowerCase()) ? " (modelo parecido; as peças valem do mesmo jeito)" : ""}. Arraste para girar{somenteLeitura ? "." : " e toque na peça para marcar."}</p>
           {edit && !somenteLeitura ? (
-            <Ficha m={edit} onSalvar={salvar} onCancelar={() => setEdit(null)} onExcluir={nova ? undefined : () => { onChange?.({ ...valor, itens: itens.filter((x) => x.id !== edit.id) }); setEdit(null); }} />
+            <Ficha m={edit} tabela={tabela} onSalvar={salvar} onCancelar={() => setEdit(null)} onExcluir={nova ? undefined : () => { onChange?.({ ...valor, itens: itens.filter((x) => x.id !== edit.id) }); setEdit(null); }} />
           ) : (
             <>
               {!itens.length && <p className="text-sm text-muted-foreground">Nenhuma peça marcada ainda.</p>}
@@ -138,6 +138,55 @@ export function DialogCarro3D({ aberto, onClose, valor, onChange, carro, somente
               <Button className="w-full" onClick={onClose}>{somenteLeitura ? "Fechar" : itens.length ? `Concluir (${itens.length} ${itens.length === 1 ? "peça marcada" : "peças marcadas"})` : "Fechar"}</Button>
             </>
           )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// TABELA DE PREÇOS do parceiro: mão de obra e peças/material de cada serviço. Quem preenche é a loja ou o
+// próprio parceiro; linha em branco usa o valor de referência (mostrado em cinza).
+export function DialogTabelaPrecos({ aberto, onClose, tabela, titulo, salvando, onSalvar }: {
+  aberto: boolean; onClose: () => void; tabela?: TabelaParceiro | null; titulo: string; salvando?: boolean; onSalvar: (t: TabelaParceiro) => void;
+}) {
+  const [f, setF] = useState<Record<string, { mao: string; mat: string }>>({});
+  useEffect(() => { if (aberto) setF(Object.fromEntries(Object.entries(tabela || {}).map(([k, v]) => [k, { mao: String(v.mao).replace(".", ","), mat: String(v.mat).replace(".", ",") }]))); }, [aberto, tabela]);
+  const num = (v: string) => { const n = Number(String(v).replace(/\./g, "").replace(",", ".")); return Number.isFinite(n) && n >= 0 ? n : NaN; };
+  const salvar = () => {
+    const out: TabelaParceiro = {};
+    for (const it of TABELA) {
+      const x = f[it.id]; if (!x || (x.mao.trim() === "" && x.mat.trim() === "")) continue;
+      const mao = x.mao.trim() === "" ? it.mao : num(x.mao), mat = x.mat.trim() === "" ? it.mat : num(x.mat);
+      if (Number.isNaN(mao) || Number.isNaN(mat)) continue;
+      out[it.id] = { mao, mat };
+    }
+    onSalvar(out);
+  };
+  const proprios = Object.values(f).filter((x) => x.mao.trim() !== "" || x.mat.trim() !== "").length;
+  return (
+    <Dialog open={aberto} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="max-w-lg max-h-[94dvh] overflow-y-auto p-3 sm:p-5" onInteractOutside={(e) => e.preventDefault()}>
+        <DialogHeader><DialogTitle className="text-base">Tabela de preços · {titulo}</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <p className="text-xs text-muted-foreground">Preencha a mão de obra e o valor de peças e material de cada serviço. O que ficar em branco usa o valor de referência, que aparece em cinza. Os valores valem para um dano leve; em dano moderado ou grave o sistema aumenta a mão de obra dos reparos.</p>
+          {CATEGORIAS_TABELA.map((cat) => (
+            <div key={cat} className="space-y-1.5">
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{cat}</div>
+              {TABELA.filter((i) => i.cat === cat).map((it) => (
+                <div key={it.id} className="rounded-lg border p-2">
+                  <div className="text-sm font-medium">{it.nome}</div>
+                  <div className="grid grid-cols-2 gap-2 mt-1.5">
+                    <div className="space-y-0.5"><Label className="text-[11px]">Mão de obra (R$)</Label><Input className="h-9" inputMode="decimal" placeholder={String(it.mao)} value={f[it.id]?.mao ?? ""} onChange={(e) => setF({ ...f, [it.id]: { mao: e.target.value, mat: f[it.id]?.mat ?? "" } })} /></div>
+                    <div className="space-y-0.5"><Label className="text-[11px]">Peças e material (R$)</Label><Input className="h-9" inputMode="decimal" placeholder={String(it.mat)} value={f[it.id]?.mat ?? ""} onChange={(e) => setF({ ...f, [it.id]: { mao: f[it.id]?.mao ?? "", mat: e.target.value } })} /></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+          <div className="sticky bottom-0 bg-background pt-2 pb-1 space-y-1.5">
+            <div className="text-xs text-muted-foreground">{proprios} serviço{proprios === 1 ? "" : "s"} com valor próprio.</div>
+            <Button className="w-full" disabled={salvando} onClick={salvar}><Check /> Salvar tabela</Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

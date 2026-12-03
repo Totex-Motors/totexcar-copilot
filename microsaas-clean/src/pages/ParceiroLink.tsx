@@ -14,16 +14,17 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, Lock, FileText, Clock, Hourglass, Check, X, Car, AlertTriangle, Droplet, Filter } from "lucide-react";
+import { Loader2, Lock, FileText, Clock, Hourglass, Check, X, Car, AlertTriangle, Droplet, Filter, Banknote } from "lucide-react";
 import { subirPdfAssinado, type OrdemServico } from "@/hooks/useDealer";
 import { CATEGORIAS, categoriaDe } from "@/components/oficina/categorias";
 import { MarcacoesDaOS } from "@/components/oficina/OrdensServico";
+import { DialogTabelaPrecos } from "@/components/oficina/Carro3D";
 import { STATUS_OS, msgErro, kmBR, quando, carroOS, servicosOS, oleoOS, filtrosOS, FotoInput, FotosOS, LinhaDoTempo, ScannerResumo, ComparacaoScanner, PdfScannerInput } from "@/components/oficina/comum";
 
 // LINK DA OFICINA PARCEIRA: /parceiro/{token}. Sem login, no celular do mecânico: os carros que a loja
 // mandou, "recebi o carro" (km + foto do painel), o registro do serviço (campos obrigatórios) e o pedido de
 // aprovação quando encontrar algo além do pedido.
-type Info = { oficina: { nome: string; responsavel: string | null; loja: string; categoria?: string }; servicos: Record<string, string>; ordens: OrdemServico[] };
+type Info = { oficina: { nome: string; responsavel: string | null; loja: string; categoria?: string; tabela?: Record<string, { mao: number; mat: number }>; tabela_em?: string | null }; servicos: Record<string, string>; ordens: OrdemServico[] };
 // valores de referência marcados no carro 3D já vêm preenchidos; o parceiro ajusta se for diferente
 const ref = (o: OrdemServico, campo: "mao" | "mat") => { const t = (o.marcacoes?.itens || []).reduce((s: number, m: any) => s + (m.servicos || []).reduce((a: number, x: any) => a + (Number(x[campo]) || 0), 0), 0); return t > 0 ? t.toFixed(2).replace(".", ",") : ""; };
 const dinheiro = (v: string) => { const n = Number(String(v || "").replace(/\./g, "").replace(",", ".")); return Number.isFinite(n) && n > 0 ? n : 0; };
@@ -46,6 +47,7 @@ export default function ParceiroLink() {
   const [servico, setServico] = useState<{ o: OrdemServico; f: Servico; scanner?: string | null } | null>(null);
   const [extra, setExtra] = useState<{ o: OrdemServico; desc: string; valor: string; foto: string | null } | null>(null);
   const [ver, setVer] = useState<OrdemServico | null>(null);
+  const [tabelaAberta, setTabelaAberta] = useState(false);
 
   const rodar = (p: { action: string } & Record<string, unknown>, ok: string, depois: () => void) =>
     acao.mutate(p, {
@@ -137,6 +139,14 @@ export default function ParceiroLink() {
             </div>
           )}
         </Bloco>
+        {cat === "estetica" && (
+          <Card className="border-0 shadow-md" data-guia="tabela-precos"><CardContent className="p-3 space-y-2">
+            <div className="font-semibold flex items-center gap-2"><Banknote className="w-4 h-4 text-primary" /> Minha tabela de preços</div>
+            <p className="text-sm text-muted-foreground">Informe quanto você cobra por serviço. A loja usa esses valores ao marcar no carro o que fazer, e eles já vêm preenchidos quando você registra o serviço.</p>
+            <div className="text-xs text-muted-foreground">{Object.keys(data.oficina.tabela || {}).length ? `${Object.keys(data.oficina.tabela || {}).length} serviços com o seu valor.` : "Você ainda não informou valores: a loja está usando os de referência."}</div>
+            <Button variant="outline" className="w-full" onClick={() => setTabelaAberta(true)}>Abrir a tabela de preços</Button>
+          </CardContent></Card>
+        )}
         <RoteiroParceiro loja={data.oficina.loja} oficina={data.oficina.nome} categoria={cat} />
       </div>
 
@@ -248,6 +258,8 @@ export default function ParceiroLink() {
           )}
         </DialogContent>
       </Dialog>
+      <DialogTabelaPrecos aberto={tabelaAberta} onClose={() => setTabelaAberta(false)} titulo={data.oficina.nome} tabela={data.oficina.tabela} salvando={acao.isPending}
+        onSalvar={(t) => rodar({ action: "parceiro_tabela_salvar", tabela: t }, "Tabela salva. A loja foi avisada.", () => setTabelaAberta(false))} />
       <CopilotoParceiro responsavel={data.oficina.responsavel} categoria={cat} />
     </EquipeShell>
   );

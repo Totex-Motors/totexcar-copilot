@@ -10,7 +10,7 @@ import { preparacaoDoCarro, aplicarPreparacaoDaJornada, textoPreparacao } from "
 import { estadoOleo, registrarTrocaOleo } from "../_shared/oleo.ts";
 import { controleKm } from "../_shared/km.ts";
 import { listarChecklists, ITENS_ENTREGA } from "../_shared/entrega.ts";
-import { SERVICOS, limparMarcacoes, totalMarcacoes, CATEGORIAS, categoriaDe, servicosDaCategoria, avisarOficina, novoToken, linkDaOficina, salvarFoto, comFotos, validarServico, prepararDaOS, ligarNaVenda, vendaDoCarro, avisarNovaOS, avisarChegada, avisarConclusao, avisarExtra, avisarDecisaoExtra, PRAZO_HORAS } from "../_shared/oficina.ts";
+import { SERVICOS, limparTabela, limparMarcacoes, totalMarcacoes, CATEGORIAS, categoriaDe, servicosDaCategoria, avisarOficina, novoToken, linkDaOficina, salvarFoto, comFotos, validarServico, prepararDaOS, ligarNaVenda, vendaDoCarro, avisarNovaOS, avisarChegada, avisarConclusao, avisarExtra, avisarDecisaoExtra, PRAZO_HORAS } from "../_shared/oficina.ts";
 import { avisarGrupo, listarGrupos, encerrarPeloPainel, variantesTel, PAPEL, MOTIVO, textoHorario, TIPO_OPORTUNIDADE } from "../_shared/posvenda.ts";
 import { garantirWebhook } from "../_shared/grupo-nina.ts";
 import { registrarLaudo } from "../_shared/scanner-pdf.ts";
@@ -722,9 +722,16 @@ async function oficinaParceira(p: any): Promise<Response> {
   if (p.action === "parceiro_info") {
     const { data: rows } = await admin.from("ordens_servico").select("*").eq("oficina_id", of.id).neq("status", "cancelada")
       .order("enviada_em", { ascending: false }).limit(60);
-    return json({ ok: true, oficina: { nome: of.nome, responsavel: of.responsavel, loja: of.dealership, categoria: categoriaDe(of) }, servicos: SERVICOS, ordens: await comScanner(admin, await comFotos(admin, rows || [])) });
+    return json({ ok: true, oficina: { nome: of.nome, responsavel: of.responsavel, loja: of.dealership, categoria: categoriaDe(of), tabela: of.tabela || {}, tabela_em: of.tabela_em || null, tabela_por: of.tabela_por || null }, servicos: SERVICOS, ordens: await comScanner(admin, await comFotos(admin, rows || [])) });
   }
   // a oficina manda o PDF do scanner depois do reparo: upload direto pro Storage (URL assinada)
+  // o parceiro informa a própria tabela de preços (mão de obra e peças por serviço)
+  if (p.action === "parceiro_tabela_salvar") {
+    const tabela = limparTabela(p.tabela);
+    await admin.from("oficinas_parceiras").update({ tabela, tabela_em: new Date().toISOString(), tabela_por: of.responsavel || of.nome }).eq("id", of.id);
+    await avisarGrupo(admin, of.dealership, `💲 *${of.nome}* atualizou a tabela de preços (${Object.keys(tabela).length} serviços com valor próprio). Os valores passam a valer nas próximas marcações no carro 3D.`).catch(() => false);
+    return json({ ok: true, tabela });
+  }
   if (p.action === "parceiro_scanner_upload") {
     const up = await novoUpload(admin, of.dealership);
     return up ? json({ ok: true, ...up }) : json({ error: "falha_no_upload" }, 400);
@@ -1043,7 +1050,7 @@ async function resumoGerencial(loja: string, diasPedidos: unknown): Promise<{ di
 // O que cada função alcança pelo link pessoal (o vendedor usa só venda_*, tratado em vendaRapida)
 const ACOES_DO_LINK: Record<string, string[]> = {
   gerente_manutencao: ["link_me", "fin_lista", "fin_foto", "sol_lista", "sol_criar", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "sol_aprovar", "sol_recusar", "estoque_lista", "preparacao_lista", "preparacao_save", "preparacao_del", "oficina_trocas", "oficina_troca_registrar",
-    "oficinas_lista", "os_lista", "os_criar", "os_devolver", "os_concluir_loja", "os_extra_decidir", "os_cancelar", "scanner_upload", "scanner_registrar", "scanner_lista"],
+    "oficinas_lista", "oficina_tabela_salvar", "os_lista", "os_criar", "os_devolver", "os_concluir_loja", "os_extra_decidir", "os_cancelar", "scanner_upload", "scanner_registrar", "scanner_lista"],
   // apoio de manutenção (leva os carros pras oficinas): o mesmo link do gerente de manutenção; fica fora da
   // escada de atendimento do pós-venda (escalarPara só olha gerente_manutencao / gerente_geral)
   apoio_manutencao: [],
@@ -2216,9 +2223,19 @@ Deno.serve(async (req) => {
             await admin.from("oficinas_parceiras").update({ link_token: tk }).eq("id", o.id);
           }
           lista.push({ id: o.id, nome: o.nome, razao_social: o.razao_social, cnpj: o.cnpj, endereco: o.endereco, cidade: o.cidade, telefone: o.telefone,
-            responsavel: o.responsavel, whatsapp: o.whatsapp, ativo: o.ativo, categoria: categoriaDe(o), link: verLink && tk ? await linkDaOficina(admin, tk) : null });
+            responsavel: o.responsavel, whatsapp: o.whatsapp, ativo: o.ativo, categoria: categoriaDe(o), tabela: o.tabela || {}, tabela_em: o.tabela_em || null, tabela_por: o.tabela_por || null, link: verLink && tk ? await linkDaOficina(admin, tk) : null });
         }
         return json({ ok: true, oficinas: lista });
+      }
+
+      // tabela de preços do parceiro, informada pela loja (dono ou gerente de manutenção)
+      case "oficina_tabela_salvar": {
+        if (!writeStore) return json({ error: "sem_loja" }, 400);
+        const { data: alvo } = await admin.from("oficinas_parceiras").select("id").eq("id", String(p.id || "")).eq("dealership", writeStore).maybeSingle();
+        if (!alvo) return json({ error: "escolha_a_oficina" }, 400);
+        const tabela = limparTabela(p.tabela);
+        await admin.from("oficinas_parceiras").update({ tabela, tabela_em: new Date().toISOString(), tabela_por: me?.name || "loja" }).eq("id", alvo.id);
+        return json({ ok: true, tabela });
       }
 
       // cadastro/edição da oficina parceira (só o dono, pelo painel); trocar = novo link (o antigo deixa de valer)
