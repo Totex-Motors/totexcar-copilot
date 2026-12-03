@@ -28,6 +28,7 @@ export const TOPICOS_VENDEDOR: Topico[] = [
     resumo: "São 3 blocos e um botão. Leva menos de 2 minutos, e a venda já sai no seu nome.",
     passos: [
       "Carro vendido: busque pelo modelo ou pela placa e toque no carro.",
+      "O carro já saiu do sistema (a venda foi lançada na Autoconf)? Em \"1. Carro vendido\", toque na aba \"Vendidos\": lá ficam os carros que saíram do estoque e ainda não têm a venda registrada aqui.",
       "Confira a revisão do carro: verde é revisado; amarelo, avise o gerente de manutenção antes de entregar.",
       "Cliente: nome completo, WhatsApp com DDD e CPF (obrigatório).",
       "Entrega: número da etiqueta, placa e km do carro na entrega.",
