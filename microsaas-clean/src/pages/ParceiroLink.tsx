@@ -16,12 +16,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { toast } from "@/hooks/use-toast";
 import { Loader2, Lock, FileText, Clock, Hourglass, Check, X, Car, AlertTriangle, Droplet, Filter } from "lucide-react";
 import { subirPdfAssinado, type OrdemServico } from "@/hooks/useDealer";
+import { CATEGORIAS, categoriaDe } from "@/components/oficina/categorias";
 import { STATUS_OS, msgErro, kmBR, quando, carroOS, servicosOS, oleoOS, filtrosOS, FotoInput, FotosOS, LinhaDoTempo, ScannerResumo, ComparacaoScanner, PdfScannerInput } from "@/components/oficina/comum";
 
 // LINK DA OFICINA PARCEIRA: /parceiro/{token}. Sem login, no celular do mecânico: os carros que a loja
 // mandou, "recebi o carro" (km + foto do painel), o registro do serviço (campos obrigatórios) e o pedido de
 // aprovação quando encontrar algo além do pedido.
-type Info = { oficina: { nome: string; responsavel: string | null; loja: string }; servicos: Record<string, string>; ordens: OrdemServico[] };
+type Info = { oficina: { nome: string; responsavel: string | null; loja: string; categoria?: string }; servicos: Record<string, string>; ordens: OrdemServico[] };
 const chamar = async (token: string, action: string, payload: Record<string, unknown> = {}) => {
   const { data, error } = await supabase.functions.invoke("dealer-api", { body: { action, t: token, ...payload } });
   if (data?.error) throw new Error(data.error);
@@ -55,6 +56,7 @@ export default function ParceiroLink() {
     </div>
   );
   const nomes = data.servicos;
+  const cat = categoriaDe(data.oficina.categoria), tipo = CATEGORIAS[cat], mec = cat === "mecanica";
   const chegando = data.ordens.filter((o) => o.status === "enviada");
   const naOficina = data.ordens.filter((o) => o.status === "recebida");
   const feitas = data.ordens.filter((o) => o.status === "concluida" || o.status === "devolvida");
@@ -102,17 +104,17 @@ export default function ParceiroLink() {
 
   return (
     <EquipeShell loja={data.oficina.loja} titulo={data.oficina.nome} nome={data.oficina.responsavel}
-      rotulo={`${data.oficina.loja} · oficina parceira`}
-      linha={<a href="/guias/guia-oficina-parceira.pdf" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-2"><FileText className="w-3.5 h-3.5" /> Guia em PDF</a>}>
+      rotulo={`${data.oficina.loja} · ${tipo.rotulo}`}
+      linha={!mec ? undefined : <a href="/guias/guia-oficina-parceira.pdf" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-2"><FileText className="w-3.5 h-3.5" /> Guia em PDF</a>}>
       <div className="space-y-5 pb-32">
         {/* bloco principal: os carros da loja com a oficina agora */}
         <HeroiCompacto id="heroi-parceiro" rotulo="Carros da loja com você" textura="grade" numero={chegando.length + naOficina.length}
           linha={`Prazo: 24 horas para receber e registrar cada carro.`}
-          numeros={[{ rotulo: "Chegando", valor: chegando.length }, { rotulo: "Na oficina", valor: naOficina.length }, { rotulo: "Serviços feitos", valor: feitas.length }]} />
+          numeros={[{ rotulo: "Chegando", valor: chegando.length }, { rotulo: tipo.local, valor: naOficina.length }, { rotulo: "Serviços feitos", valor: feitas.length }]} />
         <Bloco titulo="Chegando" guia="chegando" itens={chegando} vazio="Nenhum carro a caminho.">
           {(o) => <Button className="w-full" onClick={() => setReceber({ o, km: "", foto: null })}><Car /> Recebi o carro</Button>}
         </Bloco>
-        <Bloco titulo="Na oficina" guia="na-oficina" itens={naOficina} vazio="Nenhum carro na oficina agora.">
+        <Bloco titulo={tipo.local} guia="na-oficina" itens={naOficina} vazio={mec ? "Nenhum carro na oficina agora." : "Nenhum carro com você agora."}>
           {(o) => (
             <div className="grid grid-cols-1 gap-2">
               <Button className="w-full bg-green-600 hover:bg-green-700" onClick={() => setServico({ o, f: servicoVazio(o) })}><Check /> Registrar o serviço feito</Button>
@@ -129,7 +131,7 @@ export default function ParceiroLink() {
             </div>
           )}
         </Bloco>
-        <RoteiroParceiro loja={data.oficina.loja} oficina={data.oficina.nome} />
+        <RoteiroParceiro loja={data.oficina.loja} oficina={data.oficina.nome} categoria={cat} />
       </div>
 
       <Dialog open={!!receber} onOpenChange={(v) => { if (!v) setReceber(null); }}>
@@ -178,14 +180,14 @@ export default function ParceiroLink() {
                   </div>
                 </>
               )}
-              <div className="space-y-1"><Label className="text-xs">O que foi feito {outros(servico.o) ? <span className="text-red-600">*</span> : "(opcional)"}</Label><Textarea rows={3} value={servico.f.servico_obs} onChange={(e) => setF("servico_obs", e.target.value)} placeholder="Ex.: revisão dos freios, pastilhas ok, fluido completado" /></div>
+              <div className="space-y-1"><Label className="text-xs">O que foi feito {outros(servico.o) ? <span className="text-red-600">*</span> : "(opcional)"}</Label><Textarea rows={3} value={servico.f.servico_obs} onChange={(e) => setF("servico_obs", e.target.value)} placeholder={`Ex.: ${tipo.exFeito}`} /></div>
               <FotoInput label="Foto do painel (km aparecendo)" obrigatoria valor={servico.f.foto_painel} onChange={(v) => setF("foto_painel", v)} />
               {oleo(servico.o) && <FotoInput label="Foto da etiqueta de troca de óleo (no para-brisa)" obrigatoria valor={servico.f.foto_etiqueta} onChange={(v) => setF("foto_etiqueta", v)} />}
               <div className="space-y-1"><Label className="text-xs">Valor (opcional)</Label><Input inputMode="decimal" value={servico.f.valor} onChange={(e) => setF("valor", e.target.value)} placeholder="R$" /></div>
               <FotoInput label="Foto da nota (opcional)" valor={servico.f.foto_nota} onChange={(v) => setF("foto_nota", v)} />
               {!!servico.o.scanner_entrada?.n_falhas && <p className="text-xs text-red-700">A loja mandou esse carro com {servico.o.scanner_entrada.n_falhas} falha(s) no scanner. Se você tem scanner, passe depois do reparo e envie o PDF: é a prova de que ficou resolvido. Sem ele, a loja confere na volta.</p>}
-              <PdfScannerInput label="Scanner depois do reparo (PDF, opcional)" valor={servico.scanner || null} destaque={!!servico.o.scanner_entrada?.n_falhas}
-                onChange={(v) => setServico((s) => (s ? { ...s, scanner: v } : s))} subir={(f) => subirPdfAssinado(f, () => chamar(token, "parceiro_scanner_upload"))} />
+              {cat !== "estetica" && <PdfScannerInput label="Scanner depois do reparo (PDF, opcional)" valor={servico.scanner || null} destaque={!!servico.o.scanner_entrada?.n_falhas}
+                onChange={(v) => setServico((s) => (s ? { ...s, scanner: v } : s))} subir={(f) => subirPdfAssinado(f, () => chamar(token, "parceiro_scanner_upload"))} />}
               <Button className="w-full" disabled={acao.isPending} onClick={registrar}>{acao.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Registrar serviço"}</Button>
             </div>
           )}
@@ -198,7 +200,7 @@ export default function ParceiroLink() {
           {extra && (
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground">Nada além do pedido é feito sem a aprovação da loja. Descreva e mande a foto: o gerente aprova ou recusa pelo link dele e você é avisado.</p>
-              <div className="space-y-1"><Label className="text-xs">O que encontrou <span className="text-red-600">*</span></Label><Textarea rows={3} value={extra.desc} onChange={(e) => setExtra({ ...extra, desc: e.target.value })} placeholder="Ex.: pastilhas dianteiras no fim, precisam trocar" /></div>
+              <div className="space-y-1"><Label className="text-xs">O que encontrou <span className="text-red-600">*</span></Label><Textarea rows={3} value={extra.desc} onChange={(e) => setExtra({ ...extra, desc: e.target.value })} placeholder={`Ex.: ${tipo.exExtra}`} /></div>
               <FotoInput label="Foto" obrigatoria valor={extra.foto} onChange={(v) => setExtra({ ...extra, foto: v })} />
               <div className="space-y-1"><Label className="text-xs">Valor (opcional)</Label><Input inputMode="decimal" value={extra.valor} onChange={(e) => setExtra({ ...extra, valor: e.target.value })} placeholder="R$" /></div>
               <Button className="w-full" disabled={acao.isPending} onClick={() => {
@@ -228,7 +230,7 @@ export default function ParceiroLink() {
           )}
         </DialogContent>
       </Dialog>
-      <CopilotoParceiro responsavel={data.oficina.responsavel} />
+      <CopilotoParceiro responsavel={data.oficina.responsavel} categoria={cat} />
     </EquipeShell>
   );
 }

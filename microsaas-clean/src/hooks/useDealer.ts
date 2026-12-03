@@ -421,6 +421,7 @@ export const useOficinaTrocas = (enabled: boolean, dealership?: string) =>
 export interface OficinaParceira {
   id: string; nome: string; razao_social: string | null; cnpj: string | null; endereco: string | null; cidade: string | null; telefone: string | null;
   responsavel: string | null; whatsapp: string | null; ativo: boolean; link: string | null;
+  categoria?: string | null; // mecanica | estetica | eletrica
 }
 // LAUDO DO SCANNER (Doutor-IE): relatório em PDF lido pelo sistema
 export interface ScannerLaudo {

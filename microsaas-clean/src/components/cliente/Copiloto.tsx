@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TOPICOS, WHATS_COPILOTO, acharTopico, type Topico, type PassoTela } from "./copiloto-topicos";
 import { TOPICOS_VENDEDOR, acharTopicoVendedor } from "./copiloto-vendedor";
 import { TOPICOS_OFICINA, TOPICOS_OFICINA_GERENTE, acharTopicoEm } from "./copiloto-oficina";
-import { TOPICOS_PARCEIRO, acharTopicoParceiro } from "./copiloto-parceiro";
+import { topicosParceiro, acharTopicoParceiro } from "./copiloto-parceiro";
 import { TOPICOS_GERENCIA } from "./copiloto-gerencia";
 import { TOPICOS_DIRETORIA } from "./copiloto-diretoria";
 import { nomeDeTratamento } from "@/lib/nomeDeTratamento";
@@ -164,13 +164,14 @@ export function CopilotoOficina({ nome, papel }: { nome?: string | null; papel?:
 }
 
 // link da oficina parceira (/parceiro/<token>): receber o carro, registrar o serviço, pedir extra
-export function CopilotoParceiro({ responsavel }: { responsavel?: string | null }) {
+export function CopilotoParceiro({ responsavel, categoria }: { responsavel?: string | null; categoria?: string | null }) {
   const primeiro = String(responsavel || "").trim().split(/\s+/)[0];
+  const topicos = topicosParceiro(categoria);
   return (
     <div className="mg cop-raiz cop-raiz--vendedor" data-theme="light">
       <CopilotoBase cfg={{
-        chave: "parceiro", topicos: TOPICOS_PARCEIRO, achar: acharTopicoParceiro, livre: false, todosAtalhos: true,
-        rotulo: "Ajuda da oficina parceira",
+        chave: "parceiro", topicos, achar: (t: string) => acharTopicoParceiro(t, topicos), livre: false, todosAtalhos: true,
+        rotulo: categoria && categoria !== "mecanica" ? "Ajuda do parceiro" : "Ajuda da oficina parceira",
         saudacao: `Oi${primeiro ? `, ${primeiro}` : ""}! Sou o Copiloto. Te mostro como receber o carro da loja, registrar o serviço e pedir aprovação de um extra. Comece por "Como funciona".`,
         semResposta: "Não achei esse assunto. Escolha um dos atalhos abaixo ou fale com a loja pelo WhatsApp.",
       }} />

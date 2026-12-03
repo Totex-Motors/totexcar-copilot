@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { HeroiCompacto } from "@/components/dealer/HeroiCompacto";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -18,6 +19,7 @@ import { STATUS_OS, msgErro, kmBR, quando, carroOS, servicosOS, nomeServico, tex
 // extraordinário só com aprovação; o gerente confirma a volta. modo "leitura" = gerente geral (só acompanha).
 type Modo = "dono" | "gerente" | "leitura";
 // guia em PDF da parte da oficina (public/guias): vai junto com o link
+import { CATEGORIAS, ORDEM_CATEGORIAS, categoriaDe } from "./categorias";
 const guiaOficina = (link: string) => { try { return `${new URL(link).origin}/guias/guia-oficina-parceira.pdf`; } catch { return "/guias/guia-oficina-parceira.pdf"; } };
 type Envio = { carro: EstoqueCarro | null; car_desc: string; placa: string; oficina_id: string; servicos: string[]; pedido_obs: string; km_saida: string; foto_saida: string | null };
 const envioVazio = (): Envio => ({ carro: null, car_desc: "", placa: "", oficina_id: "", servicos: ["troca_oleo"], pedido_obs: "", km_saida: "", foto_saida: null });
@@ -103,7 +105,8 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
     extra: ordens.filter((o) => o.extra_status === "pendente").length,
     atrasadas: ordens.filter((o) => o.atrasada).length,
   };
-  const ativas = (oficinas || []).filter((o) => o.ativo);
+  const porTipo = (a: OficinaParceira, b: OficinaParceira) => ORDEM_CATEGORIAS.indexOf(categoriaDe(a.categoria)) - ORDEM_CATEGORIAS.indexOf(categoriaDe(b.categoria)) || a.nome.localeCompare(b.nome);
+  const ativas = (oficinas || []).filter((o) => o.ativo).sort(porTipo);
   const refresh = () => { qc.invalidateQueries({ queryKey: ["ordens-servico"] }); qc.invalidateQueries({ queryKey: ["estoque-lista"] }); qc.invalidateQueries({ queryKey: ["preparacoes"] }); };
   const extra = dealership ? { dealership } : {};
   const rodar = (payload: Record<string, unknown>, ok: string, depois?: () => void) =>
@@ -198,20 +201,22 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
           <DialogHeader><DialogTitle>Mandar carro pra oficina</DialogTitle></DialogHeader>
           {envio && (
             <div className="space-y-3">
-              <div className="space-y-1.5"><Label className="text-xs font-semibold">1. Para qual oficina? <span className="text-red-600">*</span></Label>
+              <div className="space-y-1.5"><Label className="text-xs font-semibold">1. Para qual parceiro? <span className="text-red-600">*</span></Label>
                 {!ativas.length ? (
                   <div className="rounded-lg bg-amber-50 text-amber-900 text-sm p-2">Nenhuma oficina parceira cadastrada. {modo === "dono" ? "Cadastre em “Oficinas parceiras”, no fim desta seção." : "Peça ao gerente para cadastrar."}</div>
                 ) : (
                   <div className="grid gap-2">
-                    {ativas.map((o) => {
+                    {ativas.map((o, i) => {
                       const sel = envio.oficina_id === o.id;
-                      return (
-                        <button key={o.id} type="button" onClick={() => setEnvio({ ...envio, oficina_id: o.id })}
+                      const novoTipo = !i || categoriaDe(ativas[i - 1].categoria) !== categoriaDe(o.categoria);
+                      return (<Fragment key={o.id}>
+                        {novoTipo && <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground pt-1">{CATEGORIAS[categoriaDe(o.categoria)].nome}</div>}
+                        <button type="button" onClick={() => { const doTipo = CATEGORIAS[categoriaDe(o.categoria)].servicos; const mantidos = envio.servicos.filter((x) => doTipo.includes(x)); setEnvio({ ...envio, oficina_id: o.id, servicos: mantidos.length ? mantidos : doTipo[0] === "troca_oleo" ? ["troca_oleo"] : [] }); }}
                           className={`w-full text-left rounded-lg border-2 p-2.5 flex items-center gap-3 ${sel ? "border-primary bg-primary/5" : "border-muted hover:border-primary/40"}`}>
                           <span className={`w-5 h-5 rounded-full border-2 shrink-0 flex items-center justify-center ${sel ? "border-primary" : "border-muted-foreground/40"}`}>{sel && <span className="w-2.5 h-2.5 rounded-full bg-primary" />}</span>
                           <span className="min-w-0"><span className="block text-sm font-semibold">{o.nome}</span><span className="block text-xs text-muted-foreground">{[o.responsavel, o.cidade].filter(Boolean).join(" · ")}</span></span>
                         </button>
-                      );
+                      </Fragment>);
                     })}
                   </div>
                 )}
@@ -219,13 +224,14 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
               <div className="text-xs font-semibold">2. Qual carro?</div>
               <EscolherCarro dealership={dealership} envio={envio} setEnvio={setEnvio} />
               <div className="space-y-1.5"><Label className="text-xs font-semibold">3. Serviço <span className="text-red-600">*</span></Label>
-                {Object.keys(nomes).map((s) => (
+                {!envio.oficina_id && <p className="text-xs text-muted-foreground">Escolha o parceiro primeiro: os serviços mudam conforme o tipo (mecânica, estética e funilaria, autoelétrica).</p>}
+                {(envio.oficina_id ? CATEGORIAS[categoriaDe(ativas.find((o) => o.id === envio.oficina_id)?.categoria)].servicos.filter((s) => nomes[s]) : []).map((s) => (
                   <label key={s} className="flex items-center gap-2 text-sm cursor-pointer">
                     <Checkbox checked={envio.servicos.includes(s)} onCheckedChange={(v) => setEnvio({ ...envio, servicos: v === true ? [...envio.servicos, s] : envio.servicos.filter((x) => x !== s) })} /> {nomeServico(s, nomes)}
                   </label>
                 ))}
               </div>
-              <div className="space-y-1"><Label className="text-xs">Observação pra oficina</Label><Input value={envio.pedido_obs} onChange={(e) => setEnvio({ ...envio, pedido_obs: e.target.value })} placeholder="Ex.: conferir barulho na suspensão" /></div>
+              <div className="space-y-1"><Label className="text-xs">Observação pra oficina</Label><Input value={envio.pedido_obs} onChange={(e) => setEnvio({ ...envio, pedido_obs: e.target.value })} placeholder={`Ex.: ${CATEGORIAS[categoriaDe(ativas.find((o) => o.id === envio.oficina_id)?.categoria)].exObs}`} /></div>
               <div className="space-y-1"><Label className="text-xs">Km do painel na saída <span className="text-red-600">*</span></Label><Input type="number" inputMode="numeric" value={envio.km_saida} onChange={(e) => setEnvio({ ...envio, km_saida: e.target.value })} placeholder="48200" /></div>
               <FotoInput label="Foto do painel na saída (km aparecendo)" obrigatoria valor={envio.foto_saida} onChange={(v) => setEnvio({ ...envio, foto_saida: v })} />
               {PLACA_OK.test(envio.placa) && (() => {
@@ -313,12 +319,20 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
       {/* cadastro de oficina (dono) */}
       <Dialog open={!!ofForm} onOpenChange={(o) => { if (!o) setOfForm(null); }}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>{ofForm?.id ? "Editar oficina" : "Nova oficina parceira"}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{ofForm?.id ? "Editar parceiro" : "Novo parceiro de serviço"}</DialogTitle></DialogHeader>
           {ofForm && (
             <div className="space-y-2">
               {([["nome", "Nome fantasia *"], ["responsavel", "Responsável"], ["whatsapp", "WhatsApp do responsável (avisos)"], ["telefone", "Telefone"], ["razao_social", "Razão social"], ["cnpj", "CNPJ"], ["endereco", "Endereço"], ["cidade", "Cidade"]] as [keyof OficinaParceira, string][]).map(([c, l]) => (
                 <div key={c} className="space-y-1"><Label className="text-xs">{l}</Label><Input value={String(ofForm[c] ?? "")} onChange={(e) => setOfForm({ ...ofForm, [c]: e.target.value })} /></div>
               ))}
+              <div className="space-y-1"><Label className="text-xs">Tipo de serviço *</Label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {ORDEM_CATEGORIAS.map((c) => (
+                    <button key={c} type="button" onClick={() => setOfForm({ ...ofForm, categoria: c })}
+                      className={`rounded-lg border-2 px-2 py-2 text-xs font-medium ${categoriaDe(ofForm.categoria) === c ? "border-primary bg-primary/5" : "border-muted"}`}>{CATEGORIAS[c].nome}</button>
+                  ))}
+                </div>
+              </div>
               <label className="flex items-center gap-2 text-sm"><Checkbox checked={ofForm.ativo !== false} onCheckedChange={(v) => setOfForm({ ...ofForm, ativo: v === true })} /> Ativa</label>
               {ofForm.id && <label className="flex items-center gap-2 text-sm"><Checkbox checked={!!(ofForm as any).trocar_link} onCheckedChange={(v) => setOfForm({ ...ofForm, trocar_link: v === true } as any)} /> Gerar link novo (o antigo deixa de valer)</label>}
               <Button className="w-full" disabled={acao.isPending} onClick={() => rodar({ action: "oficina_parceira_save", ...ofForm, link: undefined }, "Oficina salva", () => { setOfForm(null); qc.invalidateQueries({ queryKey: ["oficinas-parceiras"] }); })}>
@@ -424,18 +438,22 @@ export function DetalheOS({ o, nomes }: { o: OrdemServico; nomes: Record<string,
 // Lista das oficinas com o link de cada uma (copiar / mandar no WhatsApp)
 function Oficinas({ oficinas, modo, onEditar }: { oficinas: OficinaParceira[]; modo: Modo; onEditar: (o: Partial<OficinaParceira>) => void }) {
   const copiar = async (t: string) => { try { await navigator.clipboard.writeText(t); toast({ title: "Link copiado" }); } catch { prompt("Copie o link:", t); } };
-  const zap = (o: OficinaParceira) => `https://wa.me/${String(o.whatsapp || "").replace(/\D/g, "")}?text=${encodeURIComponent(`Olá${o.responsavel ? `, ${o.responsavel}` : ""}! Este é o link da ${o.nome} no Co-pilot da loja. Por ele você recebe os carros que mandarmos, confirma a chegada e registra o serviço:\n${o.link}\n\n📄 Como funciona (guia em PDF):\n${guiaOficina(o.link!)}`)}`;
+  const zap = (o: OficinaParceira) => {
+    const mec = categoriaDe(o.categoria) === "mecanica";
+    const texto = `Olá${o.responsavel ? `, ${o.responsavel}` : ""}! Este é o seu link no Co-pilot da loja${mec ? ` (${o.nome})` : ""}. Por ele você recebe os carros que mandarmos, confirma a chegada e registra o serviço:\n${o.link}${mec ? `\n\n📄 Como funciona (guia em PDF):\n${guiaOficina(o.link!)}` : ""}`;
+    return `https://wa.me/${String(o.whatsapp || "").replace(/\D/g, "")}?text=${encodeURIComponent(texto)}`;
+  };
   return (
     <div className="pt-2 border-t space-y-2">
       <div className="flex items-center justify-between">
-        <div className="text-sm font-medium">Oficinas parceiras ({oficinas.filter((o) => o.ativo).length})</div>
+        <div className="text-sm font-medium">Parceiros de serviço ({oficinas.filter((o) => o.ativo).length})</div>
         {modo === "dono" && <Button size="sm" variant="outline" className="h-8 gap-1" onClick={() => onEditar({ ativo: true })}><Plus className="w-3.5 h-3.5" /> Nova</Button>}
       </div>
-      {!oficinas.length ? <p className="text-xs text-muted-foreground">Nenhuma oficina cadastrada (rode o SQL das oficinas parceiras).</p> : oficinas.map((o) => (
+      {!oficinas.length ? <p className="text-xs text-muted-foreground">Nenhuma oficina cadastrada (rode o SQL das oficinas parceiras).</p> : [...oficinas].sort((a, b) => ORDEM_CATEGORIAS.indexOf(categoriaDe(a.categoria)) - ORDEM_CATEGORIAS.indexOf(categoriaDe(b.categoria)) || a.nome.localeCompare(b.nome)).map((o) => (
         <div key={o.id} className={`rounded-lg border p-2 text-sm ${o.ativo ? "" : "opacity-50"}`}>
           <div className="flex items-start gap-2">
             <div className="flex-1 min-w-0">
-              <div className="font-medium">{o.nome}{!o.ativo && " (inativa)"}</div>
+              <div className="font-medium">{o.nome}{!o.ativo && " (inativa)"} <span className="ml-1 text-[10.5px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 align-middle">{CATEGORIAS[categoriaDe(o.categoria)].nome}</span></div>
               <div className="text-xs text-muted-foreground">{[o.responsavel, o.whatsapp ? `WhatsApp ${String(o.whatsapp).replace(/^55/, "").replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3")}` : null, o.cidade].filter(Boolean).join(" · ")}</div>
             </div>
             {modo === "dono" && <Button size="sm" variant="ghost" className="h-8 w-8 p-0" onClick={() => onEditar(o)}><Pencil className="w-4 h-4" /></Button>}

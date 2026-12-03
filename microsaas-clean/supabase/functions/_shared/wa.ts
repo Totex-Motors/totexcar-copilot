@@ -497,6 +497,21 @@ ${p[4]}
 
 Obrigado pela parceria!`,
   },
+  // parceiros que não são oficina mecânica (martelinho, funilaria, estética, autoelétrica): texto sem "oficina"
+  copilot_os_parceiro: {
+    category: "UTILITY",
+    body: "Ordem de serviço {{1}} da {{2}}: o {{3}} foi enviado para você. Serviço pedido: {{4}}. Pelo seu link você confirma a chegada e registra o serviço: {{5}} Obrigado pela parceria!",
+    example: ["#12", "Cardoso Veículos", "Onix 2022 prata", "martelinho de ouro", "https://copilot.totexmotors.com/parceiro/abc123"],
+    render: (p) => `*Ordem de serviço ${p[0]}* · ${p[1]}
+
+O *${p[2]}* foi enviado para você.
+Serviço pedido: ${p[3]}
+
+Pelo seu link você confirma a chegada e registra o serviço:
+${p[4]}
+
+Obrigado pela parceria!`,
+  },
   // ===================== MARKETING (opt-in) =====================
   // "Valor Vivo": aviso mensal, SÓ pra quem pediu, quando o valor FIPE do carro mudou.
   // {{1}} saudação/nome · {{2}} carro · {{3}} valor novo · {{4}} tendência (subiu/caiu/estável)
