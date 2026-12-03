@@ -481,14 +481,20 @@ async function transcribeAudio(base64Audio: string, mimetype: string): Promise<s
 
 async function findUserByPhone(phone: string) {
   if (!phone) return null;
-  // tenta sufixos (10/11 dígitos) para casar com formatos +55DDD...
-  const candidates = [phone, phone.slice(-11), phone.slice(-10), phone.slice(-8)];
+  // Busca pelos 8 últimos dígitos e confere o DDD: o mesmo número pode estar gravado com ou sem o 55 e com
+  // ou sem o 9 (cadastro feito pela loja x número que chega do WhatsApp). Todas as contas do número entram
+  // no desempate abaixo; antes, a primeira forma que casava ganhava e a conta COM o carro ficava de fora.
+  const ddd = (v: unknown) => { let d = String(v || "").replace(/\D/g, ""); if (d.length >= 12 && d.startsWith("55")) d = d.slice(2); return d.length >= 10 ? d.slice(0, 2) : ""; };
+  const meuDDD = ddd(phone);
+  const candidates = [String(phone).replace(/\D/g, "").slice(-8)];
   for (const c of candidates) {
-    const { data } = await supabase
+    if (c.length < 8) return null;
+    const { data: achados } = await supabase
       .from("users")
       .select("*")
       .ilike("phone", `%${c}`)
       .limit(20);
+    const data = (achados || []).filter((u: any) => { const o = ddd(u.phone); return !o || !meuDDD || o === meuDDD; });
     if (!data || !data.length) continue;
     if (data.length === 1) return data[0];
 
@@ -1847,6 +1853,12 @@ async function dispatchToolImpl(name: string, args: any, ctx: ToolCtx): Promise<
     if (name === "atualizar_hodometro") {
       const km = Number(args?.km);
       if (!(km > 0)) return { error: "km_invalido" };
+      // entrega em andamento esperando o painel: o km informado É o do checklist (segue para os itens)
+      const ckFoto = await checklistAberto(supabase, String(user?.phone || ""));
+      if (ckFoto?.status === "aguardando_foto") {
+        const r = await dispatchToolImpl("registrar_painel_entrega", { km, luz_alerta_acesa: false }, ctx);
+        return r?.ok ? { ...r, message: `Confirme em 1 linha curta: km ${Math.round(km).toLocaleString("pt-BR")} registrado na entrega ✅. NÃO liste itens nem pergunte mais nada: eu mando o checklist com os botões logo em seguida.` } : r;
+      }
       if (!vehicle) return { ok: false, error: "sem_veiculo" };
       // sanidade: km menor que o registrado = leitura truncada OU registro antigo errado — não grava
       const atual = Number(vehicle.hodometro || 0);
@@ -4048,16 +4060,18 @@ async function handleEtiqueta(phone: string, text: string, contactName?: string)
       const prep = jPrep ? await aplicarPreparacaoDaJornada(supabase, jPrep, r.userId, r.accountId) : null;
       if (prep) prepTxt = `\n\n${textoPreparacao(prep, loja)}`;
     } catch (e) { console.error("preparação na ativação:", e); }
-    await sendMenu(phone,
-      `Oi${primeiro ? `, ${primeiro}` : ""}! 👋 Essa etiqueta é do seu *${carro}*${tag.km_entrega ? `, ${kmTxt(tag.km_entrega)} na entrega` : ""}, da ${loja}.\n\n✅ Pronto: a partir de agora eu cuido dele por aqui. Aviso de troca de óleo, revisão, IPVA, licenciamento e multa, e guardo todo o histórico do carro.${prepTxt}\n\nPode mandar foto da nota da oficina ou do painel com o km, ou escolher aqui embaixo 👇`,
+    const ativada = `Oi${primeiro ? `, ${primeiro}` : ""}! 👋 Etiqueta do seu *${carro}* ativada ✅ A partir de agora eu cuido dele por aqui.${prepTxt}`;
+    const boasVindasComMenu = async () => sendMenu(phone,
+      `${ativada}\n\nAviso de troca de óleo, revisão, IPVA, licenciamento e multa, e guardo todo o histórico do carro. Pode mandar foto da nota da oficina ou do painel com o km, ou escolher aqui embaixo 👇`,
       (await atendimentoAtivo(supabase, tag.dealership)) ? [FALAR_LOJA_LABEL, ...QUICK_ACTIONS] : QUICK_ACTIONS);
     // CHECKLIST DE ENTREGA: o 1º scan acontece com o vendedor do lado — o Co-pilot conduz a conferência
     // (foto do painel + itens com 1 toque). A avaliação no Google vem DEPOIS do "Tudo certo" do cliente.
     // Sem a tabela do checklist (migração não aplicada), pede a avaliação como antes.
+    // Na entrega vai UMA mensagem só (ativação + pedido da foto), sem menu: o cliente tem um único passo a fazer.
     if (await travaFinanciamento(phone, tag, carro, primeiro)) return true;
     const ck = await iniciarChecklist(supabase, { phone, tag, userId: r.userId, accountId: r.accountId, nome: tag.customer_name || contactName || null });
-    if (ck) await sendText(phone, textoPedidoFoto(carro));
-    else await pedirAvaliacaoNaEntrega(phone, tag, primeiro);
+    if (ck) await sendText(phone, `${ativada}\n\n${textoPedidoFoto(carro)}`);
+    else { await boasVindasComMenu(); await pedirAvaliacaoNaEntrega(phone, tag, primeiro); }
     return true;
   }
 
@@ -5193,8 +5207,10 @@ async function processInbound(msg: any, eventId: any, eventAt: string) {
 
     // CHECKLIST DE ENTREGA em andamento (o cliente acabou de ativar a etiqueta na entrega)
     let checklistPrompt = "";
+    let entregaEsperaFoto = false;
     try {
       const ck = await checklistAberto(supabase, msg.phone);
+      entregaEsperaFoto = ck?.status === "aguardando_foto";
       if (ck?.status === "aguardando_foto") checklistPrompt = `\nCHECKLIST DE ENTREGA EM ANDAMENTO (${ck.car_desc || "carro"}): o cliente está recebendo o carro agora, com o vendedor. Se ele mandar FOTO DO PAINEL (ou digitar o km), chame registrar_painel_entrega (km + se há luz de alerta) — NÃO use atualizar_hodometro neste caso. Se perguntar outra coisa, responda e lembre em 1 linha de mandar a foto do painel com o carro ligado.\n`;
       else if (ck?.status === "aguardando_confirmacao") checklistPrompt = `\nCHECKLIST DE ENTREGA (${ck.car_desc || "carro"}): os itens já foram enviados com os botões "${BTN_ENTREGA_OK}" / "${BTN_ENTREGA_PROBLEMA}". Se ele disser que está tudo ok, peça pra tocar em "${BTN_ENTREGA_OK}" (é o registro oficial). Se relatar problema, trate como no caso de problema abaixo.\n`;
       else if (ck?.status === "problema") checklistPrompt = `\nCHECKLIST DE ENTREGA COM PROBLEMA (${ck.car_desc || "carro"}): o cliente apontou problema na entrega${ck.painel_obs ? ` (painel: ${ck.painel_obs})` : ""}. Assim que ele descrever o problema, chame abrir_atendimento_loja (motivo garantia_defeito, prioridade alta, resumo começando com "Problema na entrega:"). O vendedor está com ele; quando resolverem, ele toca em "${BTN_ENTREGA_OK}".\n`;
@@ -5379,6 +5395,8 @@ ${JSON.stringify(snapshot)}`;
         if (eventId) await supabase.from("whatsapp_events").update({ status: "need_info", error: "download_falhou" }).eq("id", eventId);
         return new Response(JSON.stringify({ ok: true }), { headers: { ...cors, "Content-Type": "application/json" } });
       }
+      // entrega em andamento: a foto que chega agora é a do painel que o checklist acabou de pedir
+      if (!inputText && entregaEsperaFoto) inputText = "CHECKLIST DE ENTREGA: esta é a foto do PAINEL que eu pedi agora, na entrega do carro. Leia o km (todos os dígitos), veja se há luz de alerta acesa e chame registrar_painel_entrega. NÃO chame atualizar_hodometro, NÃO pergunte o que fazer com a foto e NÃO ofereça outras opções. Só se a foto claramente não for de um painel de carro, peça em 1 linha a foto do painel com o carro ligado.";
       if (!inputText) inputText = "Analise esta foto: pode ser um cupom/nota de gasto, uma multa (auto de infração), o hodômetro do painel, um print da tela de ganhos de aplicativo (Uber/99) ou um DOCUMENTO pra guardar (CRLV/documento do carro, CNH, boleto, IPVA, nota fiscal, apólice de seguro, manual). Aja conforme o tipo — e se for um documento que vale guardar, chame arquivar_documento. Se for a FOTO DE UM CARRO (por fora ou por dentro, sem documento), NUNCA responda com saudação genérica nem 'como posso ajudar': diga em 1 linha o que você viu (ex.: 'Recebi a foto do seu BYD branco 📸') e, olhando o CONTEXTO da conversa, siga o que estava em andamento (venda do carro, foto do carro no app, registro de um dano); sem contexto, pergunte em 1 linha o que ele quer fazer com a foto, dando 2 opções concretas (colocar como foto do carro no app, ou avaliar o carro pra vender).";
     }
     if (msg.kind === "audio" && !inputText) {
