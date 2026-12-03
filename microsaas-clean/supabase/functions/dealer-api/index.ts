@@ -18,6 +18,7 @@ import { iaTexto } from "../_shared/ia-texto.ts";
 import { novoUpload, ultimoLaudo, comScanner, listarLaudos, laudoParaTela, compararLaudos, textoComparacao, textoFalhas } from "../_shared/scanner.ts";
 import { placasDoErp } from "../_shared/erp.ts";
 import { ehTeste, limparTestes } from "../_shared/teste.ts";
+import { fichaAutoconf } from "../_shared/autoconf.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -1050,18 +1051,18 @@ async function resumoGerencial(loja: string, diasPedidos: unknown): Promise<{ di
 // O que cada função alcança pelo link pessoal (o vendedor usa só venda_*, tratado em vendaRapida)
 const ACOES_DO_LINK: Record<string, string[]> = {
   gerente_manutencao: ["link_me", "fin_lista", "fin_foto", "sol_lista", "sol_criar", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "sol_aprovar", "sol_recusar", "estoque_lista", "preparacao_lista", "preparacao_save", "preparacao_del", "oficina_trocas", "oficina_troca_registrar",
-    "oficinas_lista", "oficina_tabela_salvar", "os_lista", "os_criar", "os_devolver", "os_concluir_loja", "os_extra_decidir", "os_cancelar", "scanner_upload", "scanner_registrar", "scanner_lista"],
+    "oficinas_lista", "oficina_tabela_salvar", "autoconf_fila", "autoconf_marcar", "os_lista", "os_criar", "os_devolver", "os_concluir_loja", "os_extra_decidir", "os_cancelar", "scanner_upload", "scanner_registrar", "scanner_lista"],
   // apoio de manutenção (leva os carros pras oficinas): o mesmo link do gerente de manutenção; fica fora da
   // escada de atendimento do pós-venda (escalarPara só olha gerente_manutencao / gerente_geral)
   apoio_manutencao: [],
   gerente_geral: ["link_me", "fin_lista", "fin_foto", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "crm_resumo", "crm_grupo", "sol_lista", "sol_criar", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "sol_aprovar", "sol_recusar", "entregas_lista", "posvenda_casos", "posvenda_caso", "posvenda_stats", "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista",
-    "oficinas_lista", "os_lista", "scanner_lista"],
+    "oficinas_lista", "os_lista", "autoconf_fila", "scanner_lista"],
 };
 
 ACOES_DO_LINK.apoio_manutencao = ACOES_DO_LINK.gerente_manutencao;
 // diretoria (dona/sócia): vê tudo o que o gerente geral vê, mas só leitura — não aprova, não pede, não assume
 ACOES_DO_LINK.diretoria = ["link_me", "fin_lista", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "crm_resumo", "crm_grupo", "posvenda_caso", "sol_lista", "entregas_lista", "posvenda_casos", "posvenda_stats",
-  "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista", "oficinas_lista", "os_lista", "scanner_lista"];
+  "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista", "oficinas_lista", "os_lista", "autoconf_fila", "scanner_lista"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
@@ -2223,7 +2224,7 @@ Deno.serve(async (req) => {
             await admin.from("oficinas_parceiras").update({ link_token: tk }).eq("id", o.id);
           }
           lista.push({ id: o.id, nome: o.nome, razao_social: o.razao_social, cnpj: o.cnpj, endereco: o.endereco, cidade: o.cidade, telefone: o.telefone,
-            responsavel: o.responsavel, whatsapp: o.whatsapp, ativo: o.ativo, categoria: categoriaDe(o), tabela: o.tabela || {}, tabela_em: o.tabela_em || null, tabela_por: o.tabela_por || null, link: verLink && tk ? await linkDaOficina(admin, tk) : null });
+            responsavel: o.responsavel, whatsapp: o.whatsapp, ativo: o.ativo, categoria: categoriaDe(o), tabela: o.tabela || {}, tabela_em: o.tabela_em || null, tabela_por: o.tabela_por || null, autoconf_fornecedor_nome: o.autoconf_fornecedor_nome || null, autoconf_fornecedor_id: o.autoconf_fornecedor_id || null, link: verLink && tk ? await linkDaOficina(admin, tk) : null });
         }
         return json({ ok: true, oficinas: lista });
       }
@@ -2251,6 +2252,12 @@ Deno.serve(async (req) => {
           responsavel: String(p.responsavel || "").trim().slice(0, 60) || null, whatsapp: zap || null, ativo: p.ativo !== false, updated_at: new Date().toISOString(),
           categoria: CATEGORIAS[String(p.categoria || "")] ? String(p.categoria) : "mecanica",
         };
+        // nome do fornecedor no Autoconf: trocar o nome apaga o id antigo (o id é de outro fornecedor)
+        if (p.autoconf_fornecedor_nome !== undefined) {
+          const nf = String(p.autoconf_fornecedor_nome || "").trim().slice(0, 120) || null;
+          row.autoconf_fornecedor_nome = nf;
+          if (p.id) { const { data: ant } = await admin.from("oficinas_parceiras").select("autoconf_fornecedor_nome").eq("id", String(p.id)).maybeSingle(); if (ant?.autoconf_fornecedor_nome !== nf) row.autoconf_fornecedor_id = null; }
+        }
         if (p.trocar_link) row.link_token = novoToken();
         const { error } = p.id
           ? await admin.from("oficinas_parceiras").update(row).eq("id", String(p.id)).eq("dealership", writeStore)
@@ -2428,6 +2435,44 @@ Deno.serve(async (req) => {
           .eq("id", os.id).eq("extra_status", "pendente").select("*").single();
         const { data: of } = await admin.from("oficinas_parceiras").select("*").eq("id", os.oficina_id).maybeSingle();
         if (upd && of) await avisarDecisaoExtra(admin, upd, of, aprovado);
+        return json({ ok: true });
+      }
+
+      // AUTOCONF: fila do que falta lançar no ERP (serviços registrados com valor, ainda sem o nº da OS de lá)
+      case "autoconf_fila": {
+        if (!writeStore) return json({ error: "sem_loja" }, 400);
+        const desde = new Date(Date.now() - 120 * 86400000).toISOString();
+        const { data: rows } = await admin.from("ordens_servico").select("*").eq("dealership", writeStore).in("status", ["concluida", "devolvida"])
+          .gte("concluida_em", desde).order("concluida_em", { ascending: false }).limit(200);
+        const { data: ofs } = await admin.from("oficinas_parceiras").select("*").eq("dealership", writeStore);
+        const ofDe: Record<string, any> = Object.fromEntries((ofs || []).map((o: any) => [o.id, o]));
+        const lista = [];
+        for (const r of rows || []) {
+          if (r.sem_custo) continue; // garantia ou cortesia: nada a lançar
+          const of = ofDe[r.oficina_id];
+          const vendido = r.autoconf_os ? false : !!(await vendaDoCarro(admin, r).catch(() => null));
+          const f = fichaAutoconf(r, of, SERVICOS, vendido);
+          lista.push({ id: r.id, numero: r.numero, carro: r.car_desc, placa: r.placa, parceiro: of?.nome || "Parceiro", concluida_em: r.concluida_em,
+            total: f.campos.total, sem_valor: !(Number(r.valor) > 0), sem_fornecedor: !f.campos.fornecedor, texto: f.texto, campos: f.campos,
+            autoconf_os: r.autoconf_os || null, autoconf_em: r.autoconf_em || null, autoconf_por: r.autoconf_por || null });
+        }
+        return json({ ok: true, pendentes: lista.filter((x) => !x.autoconf_os), lancadas: lista.filter((x) => x.autoconf_os).slice(0, 30),
+          sem_fornecedor: (ofs || []).filter((o: any) => o.ativo !== false && !o.autoconf_fornecedor_nome).map((o: any) => o.nome) });
+      }
+      // devolve o número da OS criada no Autoconf (ou desfaz, com numero vazio)
+      case "autoconf_marcar": {
+        if (!writeStore) return json({ error: "sem_loja" }, 400);
+        const num = String(p.autoconf_os || "").replace(/[^0-9A-Za-z-]/g, "").slice(0, 20);
+        const { data: alvo } = await admin.from("ordens_servico").select("id").eq("id", String(p.id || "")).eq("dealership", writeStore).maybeSingle();
+        if (!alvo) return json({ error: "os_nao_encontrada" }, 404);
+        await admin.from("ordens_servico").update(num ? { autoconf_os: num, autoconf_em: new Date().toISOString(), autoconf_por: me?.name || "loja" } : { autoconf_os: null, autoconf_em: null, autoconf_por: null }).eq("id", alvo.id);
+        return json({ ok: true });
+      }
+      // fornecedor do Autoconf de um parceiro (nome exato da lista da OS e id interno)
+      case "autoconf_fornecedor": {
+        if (!writeStore) return json({ error: "sem_loja" }, 400);
+        const nomeF = String(p.nome || "").trim().slice(0, 120);
+        await admin.from("oficinas_parceiras").update({ autoconf_fornecedor_nome: nomeF || null, autoconf_fornecedor_id: Number(p.fornecedor_id) > 0 ? Math.round(Number(p.fornecedor_id)) : null }).eq("id", String(p.id || "")).eq("dealership", writeStore);
         return json({ ok: true });
       }
 

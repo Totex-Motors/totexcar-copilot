@@ -21,6 +21,7 @@ type Modo = "dono" | "gerente" | "leitura";
 // guia em PDF da parte da oficina (public/guias): vai junto com o link
 import { CATEGORIAS, ORDEM_CATEGORIAS, categoriaDe } from "./categorias";
 import { DialogCarro3D, DialogTabelaPrecos, ListaMarcacoes } from "./Carro3D";
+import { AutoconfFila } from "./AutoconfFila";
 import { modeloPara, type Marcacoes } from "./carro3d";
 const guiaOficina = (link: string) => { try { return `${new URL(link).origin}/guias/guia-oficina-parceira.pdf`; } catch { return "/guias/guia-oficina-parceira.pdf"; } };
 type Envio = { carro: EstoqueCarro | null; car_desc: string; placa: string; oficina_id: string; servicos: string[]; pedido_obs: string; km_saida: string; foto_saida: string | null; marcacoes: Marcacoes | null };
@@ -197,6 +198,7 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
           </div>
         )}
 
+        <AutoconfFila dealership={dealership} somenteLeitura={modo === "leitura"} />
         <Oficinas oficinas={oficinas || []} modo={modo} onEditar={(o) => setOfForm(o)} onTabela={setOfTabela} />
         <DialogTabelaPrecos aberto={!!ofTabela} onClose={() => setOfTabela(null)} titulo={ofTabela?.nome || ""} tabela={ofTabela?.tabela} salvando={acao.isPending}
           onSalvar={(t) => rodar({ action: "oficina_tabela_salvar", id: ofTabela!.id, tabela: t }, "Tabela de preços salva", () => { setOfTabela(null); qc.invalidateQueries({ queryKey: ["oficinas-parceiras"] }); })} />
@@ -349,6 +351,7 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
                   ))}
                 </div>
               </div>
+              <div className="space-y-1"><Label className="text-xs">Nome do fornecedor no Autoconf (igual à lista da OS)</Label><Input value={String(ofForm.autoconf_fornecedor_nome ?? "")} onChange={(e) => setOfForm({ ...ofForm, autoconf_fornecedor_nome: e.target.value })} placeholder="Ex.: LTL AUTO CENTER" /></div>
               <label className="flex items-center gap-2 text-sm"><Checkbox checked={ofForm.ativo !== false} onCheckedChange={(v) => setOfForm({ ...ofForm, ativo: v === true })} /> Ativa</label>
               {ofForm.id && <label className="flex items-center gap-2 text-sm"><Checkbox checked={!!(ofForm as any).trocar_link} onCheckedChange={(v) => setOfForm({ ...ofForm, trocar_link: v === true } as any)} /> Gerar link novo (o antigo deixa de valer)</label>}
               <Button className="w-full" disabled={acao.isPending} onClick={() => rodar({ action: "oficina_parceira_save", ...ofForm, link: undefined }, "Oficina salva", () => { setOfForm(null); qc.invalidateQueries({ queryKey: ["oficinas-parceiras"] }); })}>
