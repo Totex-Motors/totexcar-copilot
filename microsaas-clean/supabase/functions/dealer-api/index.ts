@@ -486,6 +486,71 @@ async function criarVenda(loja: string, me: { id: string | null }, p: any): Prom
 const AVISO_VENDA_SEM_REVISAO = false;
 
 // Estoque da loja (marketplace) com o status da preparação de cada carro.
+// MEMÓRIA DO ESTOQUE: a Autoconf e o marketplace só mostram o que está no estoque agora. Guardamos cada carro
+// visto e marcamos quando ele some (venda lançada na Autoconf), para a aba "Vendidos" do vendedor.
+const ultimaMemoria: Record<string, number> = {};
+async function lembrarEstoque(loja: string, stock: any[], carros: any[]): Promise<void> {
+  try {
+    if (Date.now() - (ultimaMemoria[loja] || 0) < 5 * 60_000) return; // no máximo uma vez a cada 5 minutos
+    ultimaMemoria[loja] = Date.now();
+    const agora = new Date().toISOString();
+    const { data: mem } = await admin.from("estoque_memoria").select("chave, ultima_vez, saiu_em, origem").eq("dealership", loja).limit(5000);
+    const noEstoque = (mem || []).filter((m: any) => !m.saiu_em && m.origem === "estoque");
+    // proteção: marketplace fora do ar ou devolvendo pouco → não marca ninguém como vendido
+    if (!stock.length || (noEstoque.length >= 10 && stock.length < noEstoque.length * 0.5)) return;
+    const linhas = stock.map((v: any, i: number) => ({
+      dealership: loja, chave: v.erpExternalId ? `erp:${v.erpExternalId}` : `mkt:${v.id}`, vehicle_id: String(v.id), erp_id: v.erpExternalId ? String(v.erpExternalId) : null,
+      placa: carros[i]?.placa || null, descricao: carros[i]?.desc || null, versao: carros[i]?.versao || null, cor: carros[i]?.cor || null,
+      km: Number(v.mileage) || null, preco: Number(v.price) || null, capa: carros[i]?.capa || null, origem: "estoque", ultima_vez: agora, saiu_em: null,
+    }));
+    for (let i = 0; i < linhas.length; i += 100) await admin.from("estoque_memoria").upsert(linhas.slice(i, i + 100), { onConflict: "dealership,chave" });
+    // sumiu do estoque: marca a saída (só quem já tinha sido visto há mais de 20 min, para não pegar oscilação do feed)
+    const vivos = new Set(linhas.map((l: any) => l.chave));
+    const limite = Date.now() - 20 * 60_000;
+    const sairam = noEstoque.filter((m: any) => !vivos.has(m.chave) && new Date(m.ultima_vez).getTime() < limite).map((m: any) => m.chave);
+    if (sairam.length) await admin.from("estoque_memoria").update({ saiu_em: agora }).eq("dealership", loja).in("chave", sairam).is("saiu_em", null);
+    // primeira carga: carros que só conhecemos por ordem de serviço ou preparação e já não estão no estoque
+    if (!(mem || []).length) {
+      const desde = new Date(Date.now() - 120 * 86400000).toISOString();
+      const ids = new Set(stock.map((v: any) => String(v.id)));
+      const [{ data: oss }, { data: preps }] = await Promise.all([
+        admin.from("ordens_servico").select("vehicle_id, car_desc, placa, enviada_em").eq("dealership", loja).gte("enviada_em", desde).not("placa", "is", null).limit(500),
+        admin.from("preparacao_veiculos").select("vehicle_id, car_desc, placa, created_at").eq("dealership", loja).gte("created_at", desde).not("placa", "is", null).limit(500),
+      ]);
+      const placasVivas = new Set(carros.map((c: any) => c.placa).filter(Boolean));
+      const antigos: Record<string, any> = {};
+      for (const x of [...(oss || []), ...(preps || [])] as any[]) {
+        const pl = String(x.placa || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (pl.length < 7 || placasVivas.has(pl) || (x.vehicle_id && ids.has(String(x.vehicle_id))) || antigos[pl]) continue;
+        antigos[pl] = { dealership: loja, chave: `placa:${pl}`, vehicle_id: x.vehicle_id ? String(x.vehicle_id) : null, placa: pl, descricao: x.car_desc || null, origem: "historico", ultima_vez: x.enviada_em || x.created_at || agora, saiu_em: agora };
+      }
+      const hs = Object.values(antigos);
+      if (hs.length) await admin.from("estoque_memoria").upsert(hs, { onConflict: "dealership,chave" });
+    }
+  } catch (e) { console.error("memória do estoque:", e); }
+}
+
+// carros que saíram do estoque nos últimos 90 dias e ainda não têm venda registrada (aba "Vendidos")
+async function carrosQueSairam(loja: string): Promise<any[]> {
+  try {
+    const desde = new Date(Date.now() - 90 * 86400000).toISOString();
+    const [{ data: mem }, { data: js }, { data: preps }] = await Promise.all([
+      admin.from("estoque_memoria").select("*").eq("dealership", loja).not("saiu_em", "is", null).gte("saiu_em", desde).order("saiu_em", { ascending: false }).limit(150),
+      admin.from("postsale_journeys").select("vehicle_id, placa").eq("dealership", loja).gte("created_at", desde).limit(1000),
+      admin.from("preparacao_veiculos").select("id, vehicle_id, placa, data, km, intervalo_km, feito_por").eq("dealership", loja).order("data", { ascending: false }).limit(2000),
+    ]);
+    const jaVendido = new Set((js || []).flatMap((j: any) => [j.vehicle_id ? `v:${j.vehicle_id}` : "", j.placa ? `p:${j.placa}` : ""]).filter(Boolean));
+    return (mem || []).filter((m: any) => !(m.vehicle_id && jaVendido.has(`v:${m.vehicle_id}`)) && !(m.placa && jaVendido.has(`p:${m.placa}`))).map((m: any) => {
+      const pr = (preps || []).find((x: any) => (m.vehicle_id && String(x.vehicle_id || "") === String(m.vehicle_id)) || (m.placa && x.placa === m.placa));
+      return {
+        id: m.vehicle_id || m.chave, desc: m.descricao || "Carro", versao: m.versao, cor: m.cor, placa: m.placa, preco: m.preco, km: m.km, capa: m.capa,
+        preparacao: pr ? { id: pr.id, data: pr.data, km: pr.km, intervalo_km: pr.intervalo_km, feito_por: pr.feito_por } : null, os: null,
+        vendido: true, saiu_em: m.saiu_em,
+      };
+    });
+  } catch { return []; }
+}
+
 async function estoqueDaLoja(loja: string): Promise<{ carros: any[]; aviso?: string }> {
   const did = await mktDealerIdByName(loja);
   if (!did) return { carros: [], aviso: "loja_sem_estoque_no_marketplace" };
@@ -522,6 +587,7 @@ async function estoqueDaLoja(loja: string): Promise<{ carros: any[]; aviso?: str
     preparacao: prepDe[v.id] ? { id: prepDe[v.id].id, data: prepDe[v.id].data, km: prepDe[v.id].km, intervalo_km: prepDe[v.id].intervalo_km, feito_por: prepDe[v.id].feito_por } : null,
     os: osDe[v.id] || null,
   }));
+  await lembrarEstoque(loja, stock, carros);
   return { carros };
 }
 
@@ -536,6 +602,7 @@ async function vendaRapida(p: any): Promise<Response> {
   const loja = membro.dealership;
   if (p.action === "venda_info") {
     const est = await estoqueDaLoja(loja).catch(() => ({ carros: [] as any[] }));
+    const vendidos = await carrosQueSairam(loja);
     const { data: js } = await admin.from("postsale_journeys").select("id, customer_name, car_desc, purchase_date, created_at, financiado, fin_fotos, fin_fotos_ok_em")
       .eq("dealership", loja).eq("vendedor_id", membro.id).order("created_at", { ascending: false }).limit(60);
     const ids = (js || []).map((j: any) => j.id);
@@ -564,7 +631,7 @@ async function vendaRapida(p: any): Promise<Response> {
     ]);
     const fin_prontos = [...new Set([...(fj || []), ...(fs || []).filter((x: any) => Object.keys(FOTOS_FIN).every((k) => x.fin_fotos?.[k]))]
       .flatMap((x: any) => [x.vehicle_id ? `v:${x.vehicle_id}` : "", x.placa ? `p:${x.placa}` : ""]).filter(Boolean))];
-    return json({ ok: true, loja, vendedor: { nome: membro.nome }, carros: est.carros, aviso: (est as any).aviso || null, vendas: vendas.slice(0, 15), mes, fin_prontos });
+    return json({ ok: true, loja, vendedor: { nome: membro.nome }, carros: est.carros, vendidos, aviso: (est as any).aviso || null, vendas: vendas.slice(0, 15), mes, fin_prontos });
   }
   if (p.action === "venda_registrar") {
     // created_by = um usuário lojista da loja (a jornada exige um criador); o vendedor fica em vendedor_id

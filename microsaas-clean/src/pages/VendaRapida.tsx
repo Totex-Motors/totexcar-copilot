@@ -21,7 +21,7 @@ import { EquipeShell } from "@/components/link/EquipeShell";
 
 type Carro = { id: string; desc: string; versao: string | null; cor: string | null; placa?: string | null; preco: number | null; km: number | null; capa: string | null; preparacao?: { data: string; km: number } | null; os?: { numero: number; status: string; oficina: string } | null };
 type Venda = { id: string; cliente: string; carro: string | null; data: string; etiqueta: string | null; ativou: boolean; entrega?: string | null; financiado?: boolean; fin_faltam?: string[]; falta?: string[] };
-type Info = { loja: string; vendedor: { nome: string }; carros: Carro[]; aviso: string | null; vendas: Venda[]; mes?: { registradas: number; completas: number }; fin_prontos?: string[] };
+type Info = { loja: string; vendedor: { nome: string }; carros: Carro[]; vendidos?: (Carro & { vendido?: boolean; saiu_em?: string })[]; aviso: string | null; vendas: Venda[]; mes?: { registradas: number; completas: number }; fin_prontos?: string[] };
 
 // situação da entrega de cada venda (checklist feito com o cliente)
 type Situacao = "ok" | "problema" | "andamento" | "falta";
@@ -63,6 +63,8 @@ export default function VendaRapida() {
   const [carro, setCarro] = useState<Carro | null>(null);
   const [fora, setFora] = useState(false);
   const [busca, setBusca] = useState("");
+  // aba do carro: "estoque" = o que está no sistema agora; "vendidos" = já saiu do estoque (venda lançada na Autoconf)
+  const [abaCarro, setAbaCarro] = useState<"estoque" | "vendidos">("estoque");
   const [f, setF] = useState({ nome: "", whats: "", cpf: "", carro: "", placa: "", etiqueta: "", km: "" });
   const [enviando, setEnviando] = useState(false);
   const [falha, setFalha] = useState<string | null>(null);
@@ -81,12 +83,12 @@ export default function VendaRapida() {
   const lista = useMemo(() => {
     const q = busca.trim().toLowerCase();
     const qPlaca = q.replace(/[^a-z0-9]/g, "");
-    return (info?.carros || []).filter((c) => !q || `${c.desc} ${c.versao || ""} ${c.cor || ""}`.toLowerCase().includes(q)
+    return ((abaCarro === "vendidos" ? info?.vendidos : info?.carros) || []).filter((c) => !q || `${c.desc} ${c.versao || ""} ${c.cor || ""}`.toLowerCase().includes(q)
       || (!!qPlaca && (c.placa || "").toLowerCase().includes(qPlaca))).slice(0, 40);
-  }, [info, busca]);
+  }, [info, busca, abaCarro]);
 
   const set = (k: keyof typeof f, v: string) => setF((p) => ({ ...p, [k]: v }));
-  const novo = () => { setOk(null); setCarro(null); setFora(false); setBusca(""); setF({ nome: "", whats: "", cpf: "", carro: "", placa: "", etiqueta: "", km: "" }); setFinanciado(null); setFotosFin(fotosFinVazias()); carregar(); window.scrollTo(0, 0); };
+  const novo = () => { setAbaCarro("estoque"); setOk(null); setCarro(null); setFora(false); setBusca(""); setF({ nome: "", whats: "", cpf: "", carro: "", placa: "", etiqueta: "", km: "" }); setFinanciado(null); setFotosFin(fotosFinVazias()); carregar(); window.scrollTo(0, 0); };
 
   const registrar = async () => {
     setFalha(null);
@@ -193,6 +195,11 @@ export default function VendaRapida() {
                   <div className="space-y-1"><Label className="text-xs">Modelo e ano</Label><Input value={f.carro} onChange={(e) => set("carro", e.target.value)} placeholder="Ex.: Onix 2020 prata" /></div>
                 ) : (
                   <>
+                    <div className="grid grid-cols-2 gap-1.5" data-guia="abas-carro">
+                      <button type="button" onClick={() => setAbaCarro("estoque")} className={`h-10 rounded-md border text-sm font-medium ${abaCarro === "estoque" ? "border-teal-700 bg-teal-50 text-teal-900" : "bg-white"}`}>No estoque ({info.carros.length})</button>
+                      <button type="button" onClick={() => setAbaCarro("vendidos")} className={`h-10 rounded-md border text-sm font-medium ${abaCarro === "vendidos" ? "border-teal-700 bg-teal-50 text-teal-900" : "bg-white"}`}>Vendidos ({(info.vendidos || []).length})</button>
+                    </div>
+                    {abaCarro === "vendidos" && <p className="text-[12.5px] leading-4 text-muted-foreground">Carros que já saíram do estoque (venda lançada na Autoconf) e ainda não têm a venda registrada aqui. O mais recente aparece primeiro.</p>}
                     <div className="relative" data-guia="busca"><Search className="w-4 h-4 absolute left-2.5 top-3 text-muted-foreground" /><Input className="pl-8 h-10" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Busque: modelo, ano, cor ou placa" /></div>
                     <div className="max-h-72 overflow-y-auto divide-y rounded-md border bg-white">
                       {lista.map((c) => (
@@ -201,11 +208,14 @@ export default function VendaRapida() {
                           <span className="min-w-0">
                             <span className="block text-sm truncate">{c.desc}</span>
                             <span className="block text-[11.5px] text-muted-foreground truncate">{[c.versao, c.cor].filter(Boolean).join(" · ")}{c.placa && <b className="ml-1.5 tracking-wider text-foreground">{c.placa}</b>}</span>
+                            {(c as any).vendido && <span className="block text-[11px] font-medium text-teal-800">Saiu do estoque{(c as any).saiu_em ? ` em ${dataBR((c as any).saiu_em)}` : ""}</span>}
                             <span className={`block text-[11px] font-medium ${c.preparacao ? "text-green-700" : c.os ? "text-sky-700" : "text-amber-700"}`}>{c.preparacao ? <><Wrench className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Revisado</> : c.os ? textoOsCarro(c.os) : <><AlertTriangle className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Sem revisão registrada</>}</span>
                           </span>
                         </button>
                       ))}
-                      {!lista.length && <div className="p-3 text-sm text-muted-foreground">{info.carros.length ? "Nenhum carro com essa busca." : "Estoque indisponível agora."}</div>}
+                      {!lista.length && <div className="p-3 text-sm text-muted-foreground">{abaCarro === "vendidos"
+                        ? (busca ? "Nenhum carro vendido com essa busca." : "Nenhum carro saiu do estoque ainda. Se o carro que você vendeu não aparece, marque \"O carro não está no estoque\" e escreva o modelo e a placa.")
+                        : info.carros.length ? "Nenhum carro com essa busca. Se já foi vendido, veja a aba Vendidos." : "Estoque indisponível agora."}</div>}
                     </div>
                   </>
                 )}
@@ -295,7 +305,7 @@ export default function VendaRapida() {
           </Card>
         )}
         {!ok && (
-          <SolicitacoesVendedor token={String(token)} carros={info.carros as any} finProntos={info.fin_prontos} />
+          <SolicitacoesVendedor token={String(token)} carros={[...info.carros, ...(info.vendidos || []).map((c) => ({ ...c, desc: `${c.desc} (vendido)` }))] as any} finProntos={info.fin_prontos} />
         )}
         {!ok && (
           <details className="group rounded-xl bg-white shadow-md" data-guia="roteiro">
