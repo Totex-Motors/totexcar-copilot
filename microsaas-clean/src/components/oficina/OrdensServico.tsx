@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, Send, Search, Wrench, Copy, MessageCircle, Pencil, Plus, FileText, Clock, AlertTriangle, Droplet, Filter, Banknote, Check } from "lucide-react";
+import { Loader2, Send, Search, Wrench, Copy, MessageCircle, Pencil, Plus, FileText, Clock, AlertTriangle, Droplet, Filter, Banknote, Check, Box } from "lucide-react";
 import { useEstoqueLista, useOficinasParceiras, useOrdensServico, usePosvendaAcao, useScannerLaudos, subirScannerDaLoja, type EstoqueCarro, type OficinaParceira, type OrdemServico } from "@/hooks/useDealer";
 import { STATUS_OS, msgErro, kmBR, quando, carroOS, servicosOS, nomeServico, textoOsCarro, oleoOS, filtrosOS, FotoInput, FotosOS, LinhaDoTempo, ScannerResumo, ComparacaoScanner, PdfScannerInput } from "./comum";
 
@@ -20,9 +20,11 @@ import { STATUS_OS, msgErro, kmBR, quando, carroOS, servicosOS, nomeServico, tex
 type Modo = "dono" | "gerente" | "leitura";
 // guia em PDF da parte da oficina (public/guias): vai junto com o link
 import { CATEGORIAS, ORDEM_CATEGORIAS, categoriaDe } from "./categorias";
+import { DialogCarro3D, ListaMarcacoes } from "./Carro3D";
+import { modeloPara, type Marcacoes } from "./carro3d";
 const guiaOficina = (link: string) => { try { return `${new URL(link).origin}/guias/guia-oficina-parceira.pdf`; } catch { return "/guias/guia-oficina-parceira.pdf"; } };
-type Envio = { carro: EstoqueCarro | null; car_desc: string; placa: string; oficina_id: string; servicos: string[]; pedido_obs: string; km_saida: string; foto_saida: string | null };
-const envioVazio = (): Envio => ({ carro: null, car_desc: "", placa: "", oficina_id: "", servicos: ["troca_oleo"], pedido_obs: "", km_saida: "", foto_saida: null });
+type Envio = { carro: EstoqueCarro | null; car_desc: string; placa: string; oficina_id: string; servicos: string[]; pedido_obs: string; km_saida: string; foto_saida: string | null; marcacoes: Marcacoes | null };
+const envioVazio = (): Envio => ({ carro: null, car_desc: "", placa: "", oficina_id: "", servicos: ["troca_oleo"], pedido_obs: "", km_saida: "", foto_saida: null, marcacoes: null });
 
 // Rascunho do envio na sessão: se o celular recarregar a página ao abrir a câmera (falta de memória),
 // o "Mandar carro pra oficina" volta aberto com o que já tinha sido preenchido (inclusive a foto).
@@ -107,6 +109,8 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
   };
   const porTipo = (a: OficinaParceira, b: OficinaParceira) => ORDEM_CATEGORIAS.indexOf(categoriaDe(a.categoria)) - ORDEM_CATEGORIAS.indexOf(categoriaDe(b.categoria)) || a.nome.localeCompare(b.nome);
   const ativas = (oficinas || []).filter((o) => o.ativo).sort(porTipo);
+  const [ver3d, setVer3d] = useState(false);
+  const estetica = categoriaDe(ativas.find((o) => o.id === envio?.oficina_id)?.categoria) === "estetica";
   const refresh = () => { qc.invalidateQueries({ queryKey: ["ordens-servico"] }); qc.invalidateQueries({ queryKey: ["estoque-lista"] }); qc.invalidateQueries({ queryKey: ["preparacoes"] }); };
   const extra = dealership ? { dealership } : {};
   const rodar = (payload: Record<string, unknown>, ok: string, depois?: () => void) =>
@@ -125,7 +129,7 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
     if (!(Number(envio.km_saida) > 0)) return toast({ title: "Informe o km do painel na saída", variant: "destructive" });
     if (!envio.foto_saida) return toast({ title: "Tire a foto do painel na saída", variant: "destructive" });
     rodar({
-      action: "os_criar", oficina_id: envio.oficina_id, servicos: envio.servicos, pedido_obs: envio.pedido_obs, km_saida: Number(envio.km_saida), foto_saida: envio.foto_saida,
+      action: "os_criar", oficina_id: envio.oficina_id, servicos: envio.servicos, marcacoes: estetica && envio.marcacoes?.itens.length ? envio.marcacoes : undefined, pedido_obs: envio.pedido_obs, km_saida: Number(envio.km_saida), foto_saida: envio.foto_saida,
       placa: envio.placa,
       ...(envio.carro ? { vehicle_id: envio.carro.id, car_desc: [envio.carro.desc, envio.carro.cor].filter(Boolean).join(" ") } : { car_desc: envio.car_desc }),
     }, "Carro enviado. A oficina foi avisada no WhatsApp.", () => setEnvio(null));
@@ -231,6 +235,14 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
                   </label>
                 ))}
               </div>
+              {estetica && (
+                <div className="rounded-lg border-2 border-primary/30 p-2.5 space-y-2">
+                  <div className="text-xs font-semibold">4. Marque no carro o que fazer</div>
+                  <ListaMarcacoes itens={envio.marcacoes?.itens || []} />
+                  {!(envio.carro?.desc || envio.car_desc) && <p className="text-xs text-muted-foreground">Escolha o carro primeiro, para abrir o desenho certo.</p>}
+                  <Button type="button" variant="outline" className="w-full" disabled={!(envio.carro?.desc || envio.car_desc)} onClick={() => { const d = envio.carro?.desc || envio.car_desc; if (!envio.marcacoes?.itens.length) setEnvio({ ...envio, marcacoes: { modelo: modeloPara(d).id, itens: [] } }); setVer3d(true); }}><Box /> {envio.marcacoes?.itens.length ? "Abrir o carro 3D e ajustar" : "Abrir o carro 3D e marcar as peças"}</Button>
+                </div>
+              )}
               <div className="space-y-1"><Label className="text-xs">Observação pra oficina</Label><Input value={envio.pedido_obs} onChange={(e) => setEnvio({ ...envio, pedido_obs: e.target.value })} placeholder={`Ex.: ${CATEGORIAS[categoriaDe(ativas.find((o) => o.id === envio.oficina_id)?.categoria)].exObs}`} /></div>
               <div className="space-y-1"><Label className="text-xs">Km do painel na saída <span className="text-red-600">*</span></Label><Input type="number" inputMode="numeric" value={envio.km_saida} onChange={(e) => setEnvio({ ...envio, km_saida: e.target.value })} placeholder="48200" /></div>
               <FotoInput label="Foto do painel na saída (km aparecendo)" obrigatoria valor={envio.foto_saida} onChange={(v) => setEnvio({ ...envio, foto_saida: v })} />
@@ -245,6 +257,7 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
         </DialogContent>
       </Dialog>
 
+      {envio?.marcacoes && <DialogCarro3D aberto={ver3d} onClose={() => setVer3d(false)} valor={envio.marcacoes} onChange={(v) => setEnvio((e) => (e ? { ...e, marcacoes: v } : e))} carro={envio.carro?.desc || envio.car_desc} />}
       {/* carro voltou */}
       <Dialog open={!!volta} onOpenChange={(o) => { if (!o) setVolta(null); }}>
         <DialogContent className="max-w-sm">
@@ -407,6 +420,21 @@ function EscolherCarro({ dealership, envio, setEnvio }: { dealership?: string; e
   );
 }
 
+// peças marcadas no carro 3D ao enviar (estética e funilaria): a lista e o botão que abre o carro
+export function MarcacoesDaOS({ o }: { o: OrdemServico }) {
+  const [aberto, setAberto] = useState(false);
+  const m = o.marcacoes as Marcacoes | null | undefined;
+  if (!m?.itens?.length) return null;
+  return (
+    <div className="space-y-1.5">
+      <div className="text-xs font-semibold">Marcado no carro ({m.itens.length})</div>
+      <ListaMarcacoes itens={m.itens} />
+      <Button size="sm" variant="outline" className="w-full" onClick={() => setAberto(true)}><Box /> Ver no carro 3D</Button>
+      <DialogCarro3D aberto={aberto} onClose={() => setAberto(false)} valor={m} carro={o.car_desc} somenteLeitura />
+    </div>
+  );
+}
+
 export function DetalheOS({ o, nomes }: { o: OrdemServico; nomes: Record<string, string> }) {
   return (
     <div className="space-y-3 text-sm">
@@ -422,6 +450,7 @@ export function DetalheOS({ o, nomes }: { o: OrdemServico; nomes: Record<string,
           {oleoOS(o) && <div><Droplet className="inline w-3.5 h-3.5 mr-1 align-text-bottom" /><b>Óleo:</b> {oleoOS(o)}</div>}
           {filtrosOS(o) && <div><Filter className="inline w-3.5 h-3.5 mr-1 align-text-bottom" /><b>Filtros:</b> {filtrosOS(o)}</div>}
           {o.servico_obs && <div><FileText className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />{o.servico_obs}</div>}
+          <MarcacoesDaOS o={o} />
           {o.sem_custo ? <div><Banknote className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Sem custo (garantia ou cortesia)</div> : o.valor ? <div><Banknote className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />R$ {Number(o.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}{Number(o.valor_pecas) > 0 ? ` (mão de obra R$ ${Number(o.valor_mao_obra || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} + peças R$ ${Number(o.valor_pecas).toLocaleString("pt-BR", { minimumFractionDigits: 2 })})` : ""}</div> : null}
           {o.preparacao_id && <div className="text-green-700"><Check className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Virou a preparação do carro (ponto zero do Co-pilot na venda)</div>}
         </div>

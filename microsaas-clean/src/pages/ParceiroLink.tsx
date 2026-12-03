@@ -17,12 +17,15 @@ import { toast } from "@/hooks/use-toast";
 import { Loader2, Lock, FileText, Clock, Hourglass, Check, X, Car, AlertTriangle, Droplet, Filter } from "lucide-react";
 import { subirPdfAssinado, type OrdemServico } from "@/hooks/useDealer";
 import { CATEGORIAS, categoriaDe } from "@/components/oficina/categorias";
+import { MarcacoesDaOS } from "@/components/oficina/OrdensServico";
 import { STATUS_OS, msgErro, kmBR, quando, carroOS, servicosOS, oleoOS, filtrosOS, FotoInput, FotosOS, LinhaDoTempo, ScannerResumo, ComparacaoScanner, PdfScannerInput } from "@/components/oficina/comum";
 
 // LINK DA OFICINA PARCEIRA: /parceiro/{token}. Sem login, no celular do mecânico: os carros que a loja
 // mandou, "recebi o carro" (km + foto do painel), o registro do serviço (campos obrigatórios) e o pedido de
 // aprovação quando encontrar algo além do pedido.
 type Info = { oficina: { nome: string; responsavel: string | null; loja: string; categoria?: string }; servicos: Record<string, string>; ordens: OrdemServico[] };
+// valores de referência marcados no carro 3D já vêm preenchidos; o parceiro ajusta se for diferente
+const ref = (o: OrdemServico, campo: "mao" | "mat") => { const t = (o.marcacoes?.itens || []).reduce((s: number, m: any) => s + (m.servicos || []).reduce((a: number, x: any) => a + (Number(x[campo]) || 0), 0), 0); return t > 0 ? t.toFixed(2).replace(".", ",") : ""; };
 const dinheiro = (v: string) => { const n = Number(String(v || "").replace(/\./g, "").replace(",", ".")); return Number.isFinite(n) && n > 0 ? n : 0; };
 const chamar = async (token: string, action: string, payload: Record<string, unknown> = {}) => {
   const { data, error } = await supabase.functions.invoke("dealer-api", { body: { action, t: token, ...payload } });
@@ -32,7 +35,7 @@ const chamar = async (token: string, action: string, payload: Record<string, unk
 };
 
 type Servico = { km_servico: string; oleo_viscosidade: string; oleo_norma: string; oleo_marca: string; oleo_litros: string; filtro_oleo: boolean; filtro_ar: boolean; filtro_combustivel: boolean; filtro_cabine: boolean; servico_obs: string; valor_mao_obra: string; valor_pecas: string; sem_custo: boolean; foto_painel: string | null; foto_etiqueta: string | null; foto_nota: string | null };
-const servicoVazio = (o: OrdemServico): Servico => ({ km_servico: o.km_chegada ? String(o.km_chegada) : "", oleo_viscosidade: "", oleo_norma: "", oleo_marca: "", oleo_litros: "", filtro_oleo: true, filtro_ar: false, filtro_combustivel: false, filtro_cabine: false, servico_obs: "", valor_mao_obra: "", valor_pecas: "", sem_custo: false, foto_painel: null, foto_etiqueta: null, foto_nota: null });
+const servicoVazio = (o: OrdemServico): Servico => ({ km_servico: o.km_chegada ? String(o.km_chegada) : "", oleo_viscosidade: "", oleo_norma: "", oleo_marca: "", oleo_litros: "", filtro_oleo: true, filtro_ar: false, filtro_combustivel: false, filtro_cabine: false, servico_obs: "", valor_mao_obra: ref(o, "mao"), valor_pecas: ref(o, "mat"), sem_custo: false, foto_painel: null, foto_etiqueta: null, foto_nota: null });
 
 export default function ParceiroLink() {
   const { token = "" } = useParams();
@@ -92,6 +95,7 @@ export default function ParceiroLink() {
             </div>
             <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${STATUS_OS[o.status].cls}`}>{STATUS_OS[o.status].label}</span>
           </div>
+          {o.status !== "devolvida" && <MarcacoesDaOS o={o} />}
           {o.scanner_entrada && o.status !== "devolvida" && <ScannerResumo l={o.scanner_entrada} titulo={o.scanner_entrada.n_falhas ? "Scanner da loja: falhas pra corrigir" : "Scanner da loja"} compacto />}
           {o.extra_status && (
             <div className={`rounded p-2 text-sm ${o.extra_status === "pendente" ? "bg-amber-50 text-amber-900" : o.extra_status === "aprovado" ? "bg-green-50 text-green-900" : "bg-red-50 text-red-900"}`}>
@@ -234,6 +238,7 @@ export default function ParceiroLink() {
               <LinhaDoTempo o={ver} />
               {oleoOS(ver) && <div><Droplet className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />{oleoOS(ver)}</div>}
               {filtrosOS(ver) && <div><Filter className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Filtros: {filtrosOS(ver)}</div>}
+              <MarcacoesDaOS o={ver} />
               {ver.servico_obs && <div><FileText className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />{ver.servico_obs}</div>}
               {ver.scanner_entrada && <ScannerResumo l={ver.scanner_entrada} titulo="Scanner de entrada" />}
               {ver.scanner_saida && <ScannerResumo l={ver.scanner_saida} titulo="Scanner depois do reparo" />}

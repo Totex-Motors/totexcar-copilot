@@ -1,0 +1,1 @@
+Modelos 3D (Sketchfab, licença CC-BY-4.0). Autor e origem de cada um estão no campo "credit" de models/<modelo>.json.

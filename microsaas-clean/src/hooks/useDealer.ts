@@ -458,6 +458,7 @@ export interface OrdemServico {
   recebida_em: string | null; km_chegada: number | null;
   concluida_em: string | null; km_servico: number | null; oleo_viscosidade: string | null; oleo_norma: string | null; oleo_marca: string | null; oleo_litros: number | null;
   filtro_oleo: boolean | null; filtro_ar: boolean | null; filtro_combustivel: boolean | null; filtro_cabine: boolean | null; servico_obs: string | null; valor: number | null; valor_mao_obra?: number | null; valor_pecas?: number | null; sem_custo?: boolean;
+  marcacoes?: { modelo: string; itens: any[] } | null; valor_estimado?: number | null; // carro 3D (estética e funilaria)
   extra_descricao: string | null; extra_valor: number | null; extra_status: "pendente" | "aprovado" | "recusado" | null; extra_pedido_em: string | null; extra_decidido_por: string | null;
   devolvida_em: string | null; km_volta: number | null; devolvida_por: string | null; preparacao_id: string | null;
   concluida_por?: string | null; concluida_motivo?: string | null; // serviço registrado pela loja (a oficina não registrou)
