@@ -17,6 +17,7 @@ import { registrarLaudo } from "../_shared/scanner-pdf.ts";
 import { iaTexto } from "../_shared/ia-texto.ts";
 import { novoUpload, ultimoLaudo, comScanner, listarLaudos, laudoParaTela, compararLaudos, textoComparacao, textoFalhas } from "../_shared/scanner.ts";
 import { placasDoErp } from "../_shared/erp.ts";
+import { ehTeste, limparTestes } from "../_shared/teste.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -618,6 +619,7 @@ async function vendaRapida(p: any): Promise<Response> {
   if (!membro || membro.ativo === false) return json({ error: "link_invalido" }, 403);
   const loja = membro.dealership;
   if (p.action === "venda_info") {
+    await limparTestes(admin, loja); // ensaios ("Teste", "Teste 1"…) já concluídos são desfeitos sozinhos
     const est = await estoqueDaLoja(loja).catch(() => ({ carros: [] as any[] }));
     const vendidos = await carrosQueSairam(loja);
     const { data: js } = await admin.from("postsale_journeys").select("id, customer_name, car_desc, purchase_date, created_at, financiado, fin_fotos, fin_fotos_ok_em")
@@ -634,11 +636,11 @@ async function vendaRapida(p: any): Promise<Response> {
       etiqueta: tagDe[j.id]?.label || null, ativou: !!tagDe[j.id]?.activated_at, entrega: ckDe[j.id] || null,
       financiado: !!j.financiado, fin_faltam: j.financiado ? faltamFin(j) : [],
       falta: faltaNoProcesso({ vendedor: true, etiqueta: !!tagDe[j.id], ativou: !!tagDe[j.id]?.activated_at, checklistOk: ckDe[j.id] === "ok", financiado: !!j.financiado, fotosBanco: !!j.fin_fotos_ok_em }),
-      criada_em: j.created_at,
+      criada_em: j.created_at, teste: ehTeste(j.customer_name),
     }));
     // resumo do mês (horário de Brasília): quantas vendas ele registrou e quantas estão com o processo completo
     const mesAtual = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 7);
-    const doMes = vendas.filter((v: any) => new Date(new Date(v.criada_em).getTime() - 3 * 3600_000).toISOString().slice(0, 7) === mesAtual);
+    const doMes = vendas.filter((v: any) => new Date(new Date(v.criada_em).getTime() - 3 * 3600_000).toISOString().slice(0, 7) === mesAtual && !v.teste); // ensaio não conta na folha
     const mes = { registradas: doMes.length, completas: doMes.filter((v: any) => !v.falta.length).length };
     // carros da loja que já têm as 4 fotos do banco (por venda ou por pedido): o pedido não pede as fotos de novo
     const d120 = new Date(Date.now() - 120 * 86400000).toISOString();
@@ -963,6 +965,7 @@ async function criarSolicitacao(loja: string, autor: { id: string | null; nome: 
 // GERÊNCIA: a equipe inteira (vendedores, manutenção, oficinas parceiras) com o que cada um fez no período
 // e o que está pendente agora, mais o resumo da operação. Usado pela tela e pelo assistente da diretoria.
 async function resumoGerencial(loja: string, diasPedidos: unknown): Promise<{ dias: number; resumo: any; pessoas: any[]; oficinas: any[] }> {
+  await limparTestes(admin, loja); // ensaios concluídos não entram nos números da gerência
   const dias = Math.min(90, Math.max(7, Number(diasPedidos) || 30));
   const desde = new Date(Date.now() - dias * 86400000).toISOString();
   const [{ data: eq }, { data: js }, { data: casos }, { data: ops }, { data: preps }, { data: oss }, { data: ofs }, { data: scs }, est] = await Promise.all([
