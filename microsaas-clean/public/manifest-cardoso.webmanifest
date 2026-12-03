@@ -1,0 +1,31 @@
+{
+  "name": "TotexCar Co-pilot",
+  "short_name": "Totex CAR",
+  "description": "Controle de gastos e manutenções do seu carro pelo WhatsApp.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#060A12",
+  "theme_color": "#080c17",
+  "icons": [
+    {
+      "src": "/marca/cardoso/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/marca/cardoso/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/marca/cardoso/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

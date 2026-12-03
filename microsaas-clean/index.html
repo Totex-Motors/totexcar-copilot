@@ -11,15 +11,21 @@
     <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <!-- LINKS DA EQUIPE (vendedor, oficina, gerência, parceiro): o atalho na tela inicial tem que abrir o link
-         da pessoa, não o app do cliente. O manifesto é trocado aqui, antes de o navegador ler, por um servido
-         pelo próprio servidor no endereço do link (vercel.json → manifest-equipe.webmanifest). -->
+    <!-- MARCA "TOTEX BY CARDOSO" no atalho instalado e no ícone. Trocado aqui, antes de o navegador ler:
+         - links da equipe e dos parceiros: manifesto servido no endereço do próprio link (vercel.json),
+           para o atalho abrir o link da pessoa (a página desses links é a equipe.html, com a prévia própria);
+         - cliente da Cardoso: o app guarda a loja depois do login (totex_loja) e o manifesto passa a ser o dela. -->
     <script>
       (function () {
-        var p = location.pathname.replace(/\/$/, "");
-        if (!/^\/(venda|oficina|gerencia|parceiro)\/[^\/]+$/.test(p)) return;
         var l = document.querySelector('link[rel="manifest"]');
-        if (l) l.setAttribute("href", p + "?manifesto=1");
+        var ic = document.querySelector('link[rel="apple-touch-icon"]');
+        var p = location.pathname.replace(/\/$/, "");
+        var equipe = /^\/(venda|oficina|gerencia|parceiro)\/[^\/]+$/.test(p);
+        var loja = ""; try { loja = localStorage.getItem("totex_loja") || ""; } catch (e) {}
+        if (equipe) { if (l) l.setAttribute("href", p + "?manifesto=1"); }
+        else if (loja === "cardoso") { if (l) l.setAttribute("href", "/manifest-cardoso.webmanifest"); }
+        else return;
+        if (ic) ic.setAttribute("href", "/marca/cardoso/apple-touch-icon.png");
       })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
