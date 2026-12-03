@@ -85,7 +85,11 @@ export const TABELA: Item[] = [
   C("p08", "Pneu", "Peças", ["roda"], 0, 980),
   C("p09", "Protetor de caçamba", "Peças", ["cacamba"], 0, 1290),
 ];
-export const servicosDaPeca = (grupo: string) => TABELA.filter((i) => i.grupos.includes(grupo));
+export type TabelaParceiro = Record<string, { mao: number; mat: number }>;
+export const CATEGORIAS_TABELA = ["Funilaria", "Pintura", "Vidros", "Estética", "Peças"];
+// o serviço com o preço do parceiro, quando ele (ou a loja) informou; senão, o de referência
+export const comTabela = (i: Item, t?: TabelaParceiro | null): Item => (t?.[i.id] ? { ...i, mao: t[i.id].mao, mat: t[i.id].mat } : i);
+export const servicosDaPeca = (grupo: string, t?: TabelaParceiro | null) => TABELA.filter((i) => i.grupos.includes(grupo)).map((i) => comTabela(i, t));
 // preço de referência do serviço para a gravidade marcada (mão de obra arredondada de 5 em 5)
 export function precoDe(item: { mao: number; mat: number; grav?: boolean }, sev: number): { mao: number; mat: number } {
   const m = item.grav ? GRAVIDADE[sev]?.mult || 1 : 1;

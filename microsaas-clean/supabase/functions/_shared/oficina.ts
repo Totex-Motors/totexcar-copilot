@@ -61,6 +61,17 @@ export function limparMarcacoes(v: any): { modelo: string; itens: any[] } | null
   }).filter(Boolean);
   return itens.length ? { modelo: String(v?.modelo || "").slice(0, 30), itens } : null;
 }
+// tabela de preços do parceiro: { idDoServico: { mao, mat } }
+export function limparTabela(v: any): Record<string, { mao: number; mat: number }> {
+  const out: Record<string, { mao: number; mat: number }> = {};
+  for (const [k, x] of Object.entries(v && typeof v === "object" ? v : {}).slice(0, 80)) {
+    if (!/^[a-z]\d{2}$/.test(k)) continue;
+    const mao = Number((x as any)?.mao), mat = Number((x as any)?.mat);
+    if (!Number.isFinite(mao) || !Number.isFinite(mat) || mao < 0 || mat < 0 || mao > 99999 || mat > 99999) continue;
+    out[k] = { mao: Math.round(mao * 100) / 100, mat: Math.round(mat * 100) / 100 };
+  }
+  return out;
+}
 export const totalMarcacoes = (m: any): number => Math.round((m?.itens || []).reduce((s: number, x: any) => s + (x.servicos || []).reduce((a: number, y: any) => a + y.mao + y.mat, 0), 0) * 100) / 100;
 export const textoMarcacoes = (m: any): string => (m?.itens || []).map((x: any, i: number) => `${i + 1}. ${x.nome}: ${String(x.tipo).toLowerCase()} (${SEV_NOME[x.sev] || "leve"})${x.servicos?.length ? ` · ${x.servicos.map((s: any) => s.nome).join(", ")}` : ""}${x.obs ? ` · ${x.obs}` : ""}`).join("\n");
 

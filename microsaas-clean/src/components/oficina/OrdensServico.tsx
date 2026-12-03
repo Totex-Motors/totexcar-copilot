@@ -20,7 +20,7 @@ import { STATUS_OS, msgErro, kmBR, quando, carroOS, servicosOS, nomeServico, tex
 type Modo = "dono" | "gerente" | "leitura";
 // guia em PDF da parte da oficina (public/guias): vai junto com o link
 import { CATEGORIAS, ORDEM_CATEGORIAS, categoriaDe } from "./categorias";
-import { DialogCarro3D, ListaMarcacoes } from "./Carro3D";
+import { DialogCarro3D, DialogTabelaPrecos, ListaMarcacoes } from "./Carro3D";
 import { modeloPara, type Marcacoes } from "./carro3d";
 const guiaOficina = (link: string) => { try { return `${new URL(link).origin}/guias/guia-oficina-parceira.pdf`; } catch { return "/guias/guia-oficina-parceira.pdf"; } };
 type Envio = { carro: EstoqueCarro | null; car_desc: string; placa: string; oficina_id: string; servicos: string[]; pedido_obs: string; km_saida: string; foto_saida: string | null; marcacoes: Marcacoes | null };
@@ -110,6 +110,7 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
   const porTipo = (a: OficinaParceira, b: OficinaParceira) => ORDEM_CATEGORIAS.indexOf(categoriaDe(a.categoria)) - ORDEM_CATEGORIAS.indexOf(categoriaDe(b.categoria)) || a.nome.localeCompare(b.nome);
   const ativas = (oficinas || []).filter((o) => o.ativo).sort(porTipo);
   const [ver3d, setVer3d] = useState(false);
+  const [ofTabela, setOfTabela] = useState<OficinaParceira | null>(null);
   const estetica = categoriaDe(ativas.find((o) => o.id === envio?.oficina_id)?.categoria) === "estetica";
   const refresh = () => { qc.invalidateQueries({ queryKey: ["ordens-servico"] }); qc.invalidateQueries({ queryKey: ["estoque-lista"] }); qc.invalidateQueries({ queryKey: ["preparacoes"] }); };
   const extra = dealership ? { dealership } : {};
@@ -196,7 +197,9 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
           </div>
         )}
 
-        <Oficinas oficinas={oficinas || []} modo={modo} onEditar={(o) => setOfForm(o)} />
+        <Oficinas oficinas={oficinas || []} modo={modo} onEditar={(o) => setOfForm(o)} onTabela={setOfTabela} />
+        <DialogTabelaPrecos aberto={!!ofTabela} onClose={() => setOfTabela(null)} titulo={ofTabela?.nome || ""} tabela={ofTabela?.tabela} salvando={acao.isPending}
+          onSalvar={(t) => rodar({ action: "oficina_tabela_salvar", id: ofTabela!.id, tabela: t }, "Tabela de preços salva", () => { setOfTabela(null); qc.invalidateQueries({ queryKey: ["oficinas-parceiras"] }); })} />
       </CardContent>
 
       {/* mandar carro pra oficina */}
@@ -257,7 +260,7 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
         </DialogContent>
       </Dialog>
 
-      {envio?.marcacoes && <DialogCarro3D aberto={ver3d} onClose={() => setVer3d(false)} valor={envio.marcacoes} onChange={(v) => setEnvio((e) => (e ? { ...e, marcacoes: v } : e))} carro={envio.carro?.desc || envio.car_desc} />}
+      {envio?.marcacoes && <DialogCarro3D aberto={ver3d} onClose={() => setVer3d(false)} valor={envio.marcacoes} onChange={(v) => setEnvio((e) => (e ? { ...e, marcacoes: v } : e))} carro={envio.carro?.desc || envio.car_desc} tabela={ativas.find((o) => o.id === envio.oficina_id)?.tabela} />}
       {/* carro voltou */}
       <Dialog open={!!volta} onOpenChange={(o) => { if (!o) setVolta(null); }}>
         <DialogContent className="max-w-sm">
@@ -465,7 +468,7 @@ export function DetalheOS({ o, nomes }: { o: OrdemServico; nomes: Record<string,
 }
 
 // Lista das oficinas com o link de cada uma (copiar / mandar no WhatsApp)
-function Oficinas({ oficinas, modo, onEditar }: { oficinas: OficinaParceira[]; modo: Modo; onEditar: (o: Partial<OficinaParceira>) => void }) {
+function Oficinas({ oficinas, modo, onEditar, onTabela }: { oficinas: OficinaParceira[]; modo: Modo; onEditar: (o: Partial<OficinaParceira>) => void; onTabela: (o: OficinaParceira) => void }) {
   const copiar = async (t: string) => { try { await navigator.clipboard.writeText(t); toast({ title: "Link copiado" }); } catch { prompt("Copie o link:", t); } };
   const zap = (o: OficinaParceira) => {
     const mec = categoriaDe(o.categoria) === "mecanica";
@@ -491,7 +494,13 @@ function Oficinas({ oficinas, modo, onEditar }: { oficinas: OficinaParceira[]; m
             <div className="flex flex-wrap gap-2 mt-1.5">
               <Button size="sm" variant="outline" className="h-8 gap-1" onClick={() => copiar(o.link!)}><Copy className="w-3.5 h-3.5" /> Copiar link</Button>
               {o.whatsapp && <Button size="sm" variant="outline" className="h-8 gap-1" asChild><a href={zap(o)} target="_blank" rel="noreferrer"><MessageCircle className="w-3.5 h-3.5" /> Mandar no WhatsApp</a></Button>}
-              <Button size="sm" variant="ghost" className="h-8 gap-1" asChild><a href={guiaOficina(o.link)} target="_blank" rel="noreferrer"><FileText className="w-3.5 h-3.5" /> Guia em PDF</a></Button>
+              {categoriaDe(o.categoria) === "mecanica" && <Button size="sm" variant="ghost" className="h-8 gap-1" asChild><a href={guiaOficina(o.link)} target="_blank" rel="noreferrer"><FileText className="w-3.5 h-3.5" /> Guia em PDF</a></Button>}
+            </div>
+          )}
+          {o.ativo && modo !== "leitura" && categoriaDe(o.categoria) === "estetica" && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="outline" className="h-8 gap-1" onClick={() => onTabela(o)}><Banknote className="w-3.5 h-3.5" /> Tabela de preços</Button>
+              <span className="text-[11.5px] text-muted-foreground">{Object.keys(o.tabela || {}).length ? `${Object.keys(o.tabela || {}).length} serviços com valor próprio${o.tabela_por ? ` · por ${o.tabela_por}` : ""}` : "usando os valores de referência"}</span>
             </div>
           )}
         </div>

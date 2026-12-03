@@ -422,6 +422,7 @@ export interface OficinaParceira {
   id: string; nome: string; razao_social: string | null; cnpj: string | null; endereco: string | null; cidade: string | null; telefone: string | null;
   responsavel: string | null; whatsapp: string | null; ativo: boolean; link: string | null;
   categoria?: string | null; // mecanica | estetica | eletrica
+  tabela?: Record<string, { mao: number; mat: number }>; tabela_em?: string | null; tabela_por?: string | null; // preços do parceiro
 }
 // LAUDO DO SCANNER (Doutor-IE): relatório em PDF lido pelo sistema
 export interface ScannerLaudo {
