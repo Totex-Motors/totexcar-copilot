@@ -27,6 +27,7 @@ export const categoriaDe = (oficina: any): string => (CATEGORIAS[String(oficina?
 export const servicosDaCategoria = (cat: string): Record<string, string> => Object.fromEntries((CATEGORIAS[cat] || CATEGORIAS.mecanica).servicos.map((k) => [k, SERVICOS[k]]));
 export const PRAZO_HORAS = 24;
 const BUCKET = "arquivozap";
+const reais = (n: unknown) => `R$ ${Number(n || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
 const kmBR = (n: number) => `${Math.round(n).toLocaleString("pt-BR")} km`;
 export const descServicos = (s: string[] | null | undefined) => (s || []).map((x) => SERVICOS[x] || x).join(" + ") || "serviço";
 export const nomeCarro = (os: any) => `${os.car_desc || "carro"}${os.placa ? ` (${os.placa})` : ""}`;
@@ -84,7 +85,8 @@ const num = (v: unknown) => { const n = Number(String(v ?? "").replace(",", ".")
 const txt = (v: unknown, max = 120) => String(v ?? "").trim().slice(0, max);
 
 // Campos obrigatórios do serviço. Devolve os valores limpos ou o primeiro erro (código p/ a tela).
-export function validarServico(os: any, p: any): { erro: string } | { campos: Record<string, unknown> } {
+// exigirValor: no registro feito pelo PARCEIRO o valor é obrigatório (mão de obra + peças), salvo "sem custo".
+export function validarServico(os: any, p: any, o: { exigirValor?: boolean } = {}): { erro: string } | { campos: Record<string, unknown> } {
   const km = Math.round(num(p.km_servico));
   if (!(km > 0) || km > 2_000_000) return { erro: "informe_o_km" };
   if (os.km_chegada != null && km < os.km_chegada) return { erro: "km_menor_que_na_chegada" };
@@ -106,8 +108,16 @@ export function validarServico(os: any, p: any): { erro: string } | { campos: Re
   }
   // revisão / outro serviço: descrever o que foi feito
   if ((os.servicos || []).some((s: string) => s !== "troca_oleo") && txt(p.servico_obs, 800).length < 5) return { erro: "descreva_o_servico_feito" };
-  const valor = num(p.valor);
-  if (valor > 0) campos.valor = Math.round(valor * 100) / 100;
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const mao = Math.max(0, num(p.valor_mao_obra) || 0), pecas = Math.max(0, num(p.valor_pecas) || 0);
+  const semCusto = p.sem_custo === true;
+  if (mao + pecas > 0 && !semCusto) Object.assign(campos, { valor_mao_obra: r2(mao), valor_pecas: r2(pecas), valor: r2(mao + pecas) });
+  else if (semCusto) Object.assign(campos, { sem_custo: true, valor: 0, valor_mao_obra: 0, valor_pecas: 0 });
+  else {
+    const valor = num(p.valor); // valor único (registro feito pela loja)
+    if (valor > 0) campos.valor = r2(valor);
+    else if (o.exigirValor) return { erro: "informe_o_valor" };
+  }
   return { campos };
 }
 
@@ -173,7 +183,7 @@ export async function avisarChegada(sb: any, os: any, oficina: any): Promise<voi
 export async function avisarConclusao(sb: any, os: any, oficina: any, venda?: { cliente: string | null; aplicado: boolean } | null, scanner = ""): Promise<void> {
   const oleo = (os.servicos || []).includes("troca_oleo") ? `\n🛢️ Óleo: ${descOleo(os)}${descFiltros(os) ? `\n🧰 Filtros: ${descFiltros(os)}` : ""}` : "";
   const vendido = venda ? `\n🚗 Carro já vendido${venda.cliente ? ` (${venda.cliente})` : ""}: ${venda.aplicado ? "a troca já está no Co-pilot do cliente." : "a troca entra no Co-pilot do cliente assim que ele ativar a etiqueta."}` : "";
-  await avisarGrupo(sb, os.dealership, `✅ *OS #${os.numero} pronta* na *${oficina.nome}*: ${nomeCarro(os)} · ${kmBR(os.km_servico)}${oleo}${os.servico_obs ? `\n📝 ${os.servico_obs}` : ""}${scanner}${vendido}\n${(os.servicos || []).includes("troca_oleo") ? "Fotos do painel e da etiqueta" : "Foto do painel"} no link do parceiro. Gerente: buscar o carro e confirmar a volta.`).catch(() => false);
+  await avisarGrupo(sb, os.dealership, `✅ *OS #${os.numero} pronta* na *${oficina.nome}*: ${nomeCarro(os)} · ${kmBR(os.km_servico)}${oleo}${os.servico_obs ? `\n📝 ${os.servico_obs}` : ""}${os.sem_custo ? "\n💰 Sem custo (garantia ou cortesia)" : Number(os.valor) > 0 ? `\n💰 ${reais(os.valor)}${Number(os.valor_pecas) > 0 ? ` (mão de obra ${reais(os.valor_mao_obra)} + peças ${reais(os.valor_pecas)})` : ""}` : ""}${scanner}${vendido}\n${(os.servicos || []).includes("troca_oleo") ? "Fotos do painel e da etiqueta" : "Foto do painel"} no link do parceiro. Gerente: buscar o carro e confirmar a volta.`).catch(() => false);
 }
 
 // A revisão é ANTES da venda; a exceção é vender e mandar depois. Venda deste carro: a jornada mais recente

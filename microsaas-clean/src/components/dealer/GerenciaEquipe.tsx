@@ -15,7 +15,7 @@ type Pessoa = {
   vendas?: number; ultima_venda?: string | null; casos_abertos?: number; oportunidades?: number;
   preparacoes?: number; solicitacoes_feitas?: number; solicitacoes_abertas?: number; os_enviadas?: number; carros_buscados?: number; scanners?: number; atendimentos?: number; atendimentos_abertos?: number;
 };
-type Oficina = { id: string; nome: string; responsavel: string | null; abertas: number; atrasadas: number; prontas: number; feitas: number; extras: number };
+type Oficina = { id: string; nome: string; responsavel: string | null; abertas: number; atrasadas: number; prontas: number; feitas: number; extras: number; gasto?: number; categoria?: string };
 type Dados = { resumo: Resumo; pessoas: Pessoa[]; oficinas: Oficina[] };
 
 const dataBR = (s?: string | null) => (s ? String(s).slice(0, 10).split("-").reverse().join("/") : "");
@@ -132,14 +132,15 @@ export function MinhaEquipe({ dados, dias }: { dados?: Dados; dias: number }) {
 
       {dados.oficinas.length > 0 && (
         <Card className="border-0 shadow-md" data-guia="equipe-oficinas">
-          <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><Store className="w-4 h-4 text-primary" /> Oficinas parceiras ({dados.oficinas.length})</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><Store className="w-4 h-4 text-primary" /> Parceiros de serviço ({dados.oficinas.length})</CardTitle></CardHeader>
           <CardContent>
+            <p className="text-xs text-muted-foreground mb-1">Gasto com parceiros nos últimos {dias} dias (serviços registrados e extras aprovados): <b className="text-foreground">R$ {dados.oficinas.reduce((s, o) => s + (o.gasto || 0), 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</b></p>
             <div className="divide-y">
               {dados.oficinas.map((o) => (
                 <div key={o.id} data-busca-item className="py-2.5 text-sm">
                   <div className="truncate"><b>{o.nome}</b>{o.responsavel ? <span className="text-xs text-muted-foreground"> · {o.responsavel}</span> : null}</div>
                   <div className="text-xs text-muted-foreground mt-0.5">
-                    {o.abertas} na oficina · {o.prontas} pronto{o.prontas === 1 ? "" : "s"} p/ buscar · {o.feitas} serviço{o.feitas === 1 ? "" : "s"} em {dias} dias
+                    {o.abertas} na oficina · {o.prontas} pronto{o.prontas === 1 ? "" : "s"} p/ buscar · {o.feitas} serviço{o.feitas === 1 ? "" : "s"} em {dias} dias{o.gasto ? <b className="text-foreground"> · R$ {o.gasto.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</b> : null}
                     {o.atrasadas ? <span className="text-red-700 font-medium"> · {o.atrasadas} atrasad{o.atrasadas > 1 ? "as" : "a"}</span> : null}
                     {o.extras ? <span className="text-amber-800 font-medium"> · {o.extras} extra para aprovar</span> : null}
                   </div>

@@ -45,7 +45,8 @@ export const TOPICOS_PARCEIRO: Topico[] = [ // oficina mecânica
       "Km do painel.",
       "Óleo: viscosidade, litros, norma e marca. Marque os filtros trocados.",
       "Outro serviço além do óleo? Descreva o que foi feito.",
-      "Fotos: do painel e da etiqueta de troca de óleo no para-brisa. Valor e foto da nota são opcionais.",
+      "Fotos: do painel e da etiqueta de troca de óleo no para-brisa. A foto da nota é opcional.",
+      "Valor do serviço: mão de obra e peças. Sem cobrança (garantia ou cortesia)? Marque \"Sem custo\".",
       "Havia falha no scanner da loja? Envie o scanner depois do reparo.",
       "Toque em \"Registrar serviço\". A loja é avisada para buscar o carro.",
     ],
@@ -58,7 +59,7 @@ export const TOPICOS_PARCEIRO: Topico[] = [ // oficina mecânica
     passos: [
       "No carro, toque em \"Encontrei algo além do pedido\".",
       "Descreva o que encontrou e tire uma foto (obrigatória).",
-      "Informe o valor e toque em \"Pedir aprovação\".",
+      "Informe o valor (obrigatório) e toque em \"Pedir aprovação\".",
       "A resposta chega no seu WhatsApp: APROVADO (pode fazer) ou RECUSADO (não fazer).",
     ],
     tour: [{ rota: ".", seletor: aqui("na-oficina"), dica: "Encontrei algo além do pedido fica no cartão do carro, embaixo de Registrar." }],
@@ -90,7 +91,8 @@ export function topicosParceiro(cat?: string | null): Topico[] {
         'No bloco Com você, toque em "Registrar o serviço feito".',
         "Km do painel.",
         "Descreva o que foi feito (obrigatório).",
-        "Foto do painel com o km aparecendo. Valor e foto da nota são opcionais.",
+        "Foto do painel com o km aparecendo. A foto da nota é opcional.",
+        'Valor do serviço: mão de obra e peças. Sem cobrança (garantia ou cortesia)? Marque "Sem custo".',
         ...(eletrica ? ["Havia falha no scanner da loja? Envie o scanner depois do reparo."] : []),
         'Toque em "Registrar serviço". A loja é avisada para buscar o carro.',
       ];
