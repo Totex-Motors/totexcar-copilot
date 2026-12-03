@@ -20,7 +20,7 @@ import { EquipeShell } from "@/components/link/EquipeShell";
 // o vendedor e a loja: a venda sai no nome dele, o cliente recebe as boas-vindas e a etiqueta é vinculada.
 
 type Carro = { id: string; desc: string; versao: string | null; cor: string | null; placa?: string | null; preco: number | null; km: number | null; capa: string | null; preparacao?: { data: string; km: number } | null; os?: { numero: number; status: string; oficina: string } | null };
-type Venda = { id: string; cliente: string; carro: string | null; data: string; etiqueta: string | null; ativou: boolean; entrega?: string | null; financiado?: boolean; fin_faltam?: string[]; falta?: string[] };
+type Venda = { id: string; cliente: string; carro: string | null; data: string; etiqueta: string | null; ativou: boolean; entrega?: string | null; financiado?: boolean; fin_faltam?: string[]; falta?: string[]; teste?: boolean };
 type Info = { loja: string; vendedor: { nome: string }; carros: Carro[]; vendidos?: (Carro & { vendido?: boolean; saiu_em?: string })[]; aviso: string | null; vendas: Venda[]; mes?: { registradas: number; completas: number }; fin_prontos?: string[] };
 
 // situação da entrega de cada venda (checklist feito com o cliente)
@@ -288,7 +288,7 @@ export default function VendaRapida() {
                       <div className="flex-1 min-w-0"><div className="truncate"><b>{v.cliente}</b>{v.carro ? ` · ${v.carro}` : ""}</div><div className="text-xs text-muted-foreground">{dataBR(v.data)}{v.etiqueta ? ` · ${v.etiqueta}` : ""}</div></div>
                       <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${SITUACAO[situacao(v)].cls}`}>{SITUACAO[situacao(v)].txt}</span>
                     </div>
-                    {v.falta && (v.falta.length
+                    {v.teste ? <div className="mt-1 text-[12px] leading-4 text-sky-800"><b>Venda de teste.</b> Não conta na folha e some sozinha depois que o processo é concluído; a etiqueta volta a ficar livre.</div> : v.falta && (v.falta.length
                       ? <div className="mt-1 text-[12px] leading-4 text-red-700"><b>Ainda não vale para a folha.</b> Falta: {v.falta.join("; ")}.</div>
                       : <div className="mt-1 text-[12px] leading-4 text-green-800 font-medium">Processo completo · vale para a folha</div>)}
                     {v.financiado && !!v.fin_faltam?.length && (
