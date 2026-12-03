@@ -20,6 +20,10 @@
       "destination": "/manifest-equipe.webmanifest"
     },
     {
+      "source": "/:area(venda|oficina|gerencia|parceiro)/:token",
+      "destination": "/equipe.html"
+    },
+    {
       "source": "/((?!assets/).*)",
       "destination": "/index.html"
     }

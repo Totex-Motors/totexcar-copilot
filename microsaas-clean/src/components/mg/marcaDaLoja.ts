@@ -17,6 +17,20 @@ export function marcaPorNome(loja?: string | null): MarcaDaLoja | null {
   return LOJAS.find((l) => n.includes(l.chave))?.marca ?? null;
 }
 
+// ÍCONE "TOTEX BY <LOJA>" no app instalado do cliente: guarda a loja para o index.html já carregar o manifesto
+// dela no próximo acesso, e troca na hora o manifesto e o ícone do atalho (só fora dos links da equipe).
+function aplicarMarcaNoAtalho(marca: MarcaDaLoja | null) {
+  try {
+    const chave = marca ? LOJAS.find((l) => l.marca === marca)?.chave || "" : "";
+    if (chave) localStorage.setItem("totex_loja", chave); else localStorage.removeItem("totex_loja");
+    if (/^\/(venda|oficina|gerencia|parceiro)\//.test(window.location.pathname)) return;
+    const l = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    const ic = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+    if (l) l.setAttribute("href", chave ? `/manifest-${chave}.webmanifest` : "/manifest.webmanifest");
+    if (ic) ic.setAttribute("href", chave ? `/marca/${chave}/apple-touch-icon.png` : "/apple-touch-icon.png");
+  } catch { /* sem armazenamento local: segue com a marca padrão */ }
+}
+
 export function useMarcaDaLoja(): MarcaDaLoja | null {
   const { data } = useQuery({
     queryKey: ["marca-da-loja"],
@@ -26,7 +40,9 @@ export function useMarcaDaLoja(): MarcaDaLoja | null {
       const uid = auth?.user?.id;
       if (!uid) return null;
       const { data: u } = await (supabase as any).from("users").select("dealership").eq("id", uid).maybeSingle();
-      return marcaPorNome(u?.dealership);
+      const marca = marcaPorNome(u?.dealership);
+      aplicarMarcaNoAtalho(marca);
+      return marca;
     },
   });
   return data ?? null;
