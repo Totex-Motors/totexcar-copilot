@@ -11,7 +11,20 @@ import { avisarGrupo, janelaAberta, variantesTel } from "./posvenda.ts";
 import { aplicarPreparacaoDaJornada } from "./preparacao.ts";
 import { loadWaSettings, waSendText, waSendTemplate, waSendDocument, garantirTemplateTexto } from "./wa.ts";
 
-export const SERVICOS: Record<string, string> = { troca_oleo: "troca de óleo e filtro", revisao: "revisão", martelinho: "martelinho de ouro", funilaria: "funilaria", estetica: "estética", outro: "outro serviço" };
+export const SERVICOS: Record<string, string> = {
+  troca_oleo: "troca de óleo e filtro", revisao: "revisão",
+  martelinho: "martelinho de ouro", funilaria: "funilaria e pintura", estetica: "polimento e estética",
+  autoeletrica: "autoelétrica", injecao: "injeção eletrônica",
+  outro: "outro serviço",
+};
+// TIPOS DE PARCEIRO: cada um só recebe os serviços (e as mensagens) do seu ofício.
+export const CATEGORIAS: Record<string, { nome: string; local: string; servicos: string[] }> = {
+  mecanica: { nome: "Mecânica", local: "oficina", servicos: ["troca_oleo", "revisao", "outro"] },
+  estetica: { nome: "Estética e funilaria", local: "funilaria", servicos: ["martelinho", "funilaria", "estetica", "outro"] },
+  eletrica: { nome: "Autoelétrica", local: "autoelétrica", servicos: ["autoeletrica", "injecao", "outro"] },
+};
+export const categoriaDe = (oficina: any): string => (CATEGORIAS[String(oficina?.categoria || "")] ? String(oficina.categoria) : "mecanica");
+export const servicosDaCategoria = (cat: string): Record<string, string> => Object.fromEntries((CATEGORIAS[cat] || CATEGORIAS.mecanica).servicos.map((k) => [k, SERVICOS[k]]));
 export const PRAZO_HORAS = 24;
 const BUCKET = "arquivozap";
 const kmBR = (n: number) => `${Math.round(n).toLocaleString("pt-BR")} km`;
@@ -116,7 +129,7 @@ export async function prepararDaOS(sb: any, os: any, oficinaNome: string): Promi
 
 // ---------------- avisos ----------------
 // Oficina: texto livre se ela falou com o Co-pilot nas últimas 24h; senão o template (aprovado pela Meta).
-export async function avisarOficina(sb: any, oficina: any, texto: string, template?: { name: string; params: string[] }): Promise<boolean> {
+export async function avisarOficina(sb: any, oficina: any, texto: string, template?: { name: string; params: string[]; reserva?: string }): Promise<boolean> {
   const fone = String(oficina?.whatsapp || "").replace(/\D/g, "");
   if (!fone) return false;
   const wa = await loadWaSettings(sb);
@@ -124,7 +137,9 @@ export async function avisarOficina(sb: any, oficina: any, texto: string, templa
     if (await janelaAberta(sb, fone)) return await waSendText(wa, fone, texto);
     if (!template) return false;
     await garantirTemplateTexto(wa, template.name).catch(() => "");
-    return await waSendTemplate(wa, fone, template.name, template.params);
+    if (await waSendTemplate(wa, fone, template.name, template.params)) return true;
+    // modelo do tipo ainda em aprovação na Meta: vai o modelo geral, para o parceiro não ficar sem aviso
+    return template.reserva ? await waSendTemplate(wa, fone, template.reserva, template.params) : false;
   } catch (e) { console.error("aviso oficina:", e); return false; }
 }
 
@@ -133,11 +148,14 @@ export async function avisarNovaOS(sb: any, os: any, oficina: any, link: string,
   const serv = descServicos(os.servicos) + (scanner ? ` · scanner: ${scanner}` : "");
   // 1ª OS desta oficina: o aviso leva também o guia em PDF de como funciona
   const { data: antes } = await sb.from("ordens_servico").select("id").eq("oficina_id", oficina.id).neq("id", os.id).limit(1);
-  const primeira = !antes?.length;
+  const cat = categoriaDe(oficina);
+  const primeira = !antes?.length && cat === "mecanica"; // o guia em PDF é o da oficina mecânica
   const guia = guiaDaOficina(link);
   const foi = await avisarOficina(sb, oficina,
-    `🔧 *Ordem de serviço #${os.numero}* · ${os.dealership}\n\nO *${nomeCarro(os)}* está indo para a ${oficina.nome}.\nServiço pedido: ${serv}${os.pedido_obs ? `\nObs.: ${os.pedido_obs}` : ""}\n\nQuando o carro chegar, abra o link e confirme a chegada (km + foto do painel). No fim, registre o serviço por lá:\n${link}${primeira ? `\n\n📄 Como funciona (guia em PDF): ${guia}` : ""}`,
-    { name: "copilot_os_oficina", params: [`#${os.numero}`, os.dealership, nomeCarro(os), serv, link] });
+    `${cat === "estetica" ? "✨" : cat === "eletrica" ? "⚡" : "🔧"} *Ordem de serviço #${os.numero}* · ${os.dealership}\n\nO *${nomeCarro(os)}* foi enviado para *${oficina.nome}*.\nServiço pedido: ${serv}${os.pedido_obs ? `\nObs.: ${os.pedido_obs}` : ""}\n\nQuando o carro chegar, abra o link e confirme a chegada (km + foto do painel). No fim, registre o serviço por lá:\n${link}${primeira ? `\n\n📄 Como funciona (guia em PDF): ${guia}` : ""}`,
+    cat === "mecanica"
+      ? { name: "copilot_os_oficina", params: [`#${os.numero}`, os.dealership, nomeCarro(os), serv, link] }
+      : { name: "copilot_os_parceiro", params: [`#${os.numero}`, os.dealership, nomeCarro(os), serv, link], reserva: "copilot_os_oficina" });
   // o PDF como documento só vai com a janela de 24h aberta (o template não leva anexo)
   if (primeira && foi && oficina.whatsapp && await janelaAberta(sb, oficina.whatsapp)) {
     const wa = await loadWaSettings(sb);
@@ -155,7 +173,7 @@ export async function avisarChegada(sb: any, os: any, oficina: any): Promise<voi
 export async function avisarConclusao(sb: any, os: any, oficina: any, venda?: { cliente: string | null; aplicado: boolean } | null, scanner = ""): Promise<void> {
   const oleo = (os.servicos || []).includes("troca_oleo") ? `\n🛢️ Óleo: ${descOleo(os)}${descFiltros(os) ? `\n🧰 Filtros: ${descFiltros(os)}` : ""}` : "";
   const vendido = venda ? `\n🚗 Carro já vendido${venda.cliente ? ` (${venda.cliente})` : ""}: ${venda.aplicado ? "a troca já está no Co-pilot do cliente." : "a troca entra no Co-pilot do cliente assim que ele ativar a etiqueta."}` : "";
-  await avisarGrupo(sb, os.dealership, `✅ *OS #${os.numero} pronta* na *${oficina.nome}*: ${nomeCarro(os)} · ${kmBR(os.km_servico)}${oleo}${os.servico_obs ? `\n📝 ${os.servico_obs}` : ""}${scanner}${vendido}\nFotos do painel e da etiqueta no link da oficina. Gerente: buscar o carro e confirmar a volta.`).catch(() => false);
+  await avisarGrupo(sb, os.dealership, `✅ *OS #${os.numero} pronta* na *${oficina.nome}*: ${nomeCarro(os)} · ${kmBR(os.km_servico)}${oleo}${os.servico_obs ? `\n📝 ${os.servico_obs}` : ""}${scanner}${vendido}\n${(os.servicos || []).includes("troca_oleo") ? "Fotos do painel e da etiqueta" : "Foto do painel"} no link do parceiro. Gerente: buscar o carro e confirmar a volta.`).catch(() => false);
 }
 
 // A revisão é ANTES da venda; a exceção é vender e mandar depois. Venda deste carro: a jornada mais recente
@@ -220,7 +238,7 @@ export async function osAtrasoTick(sb: any): Promise<number> {
     const horas = Math.round((Date.now() - new Date(o.enviada_em).getTime()) / 3_600_000);
     const etapa = o.status === "enviada" ? "a oficina ainda não confirmou que recebeu" : "o serviço ainda não foi registrado";
     await avisarGrupo(sb, o.dealership, `⏰ *OS #${o.numero} passou do prazo*: ${nomeCarro(o)} está com a *${of?.nome || "oficina"}* há ${horas}h e ${etapa}. Prazo: ${PRAZO_HORAS}h.`).catch(() => false);
-    if (of) await avisarOficina(sb, of, `⏰ *OS #${o.numero}* (${nomeCarro(o)}) passou do prazo de ${PRAZO_HORAS}h: ${etapa}. Registre pelo link da oficina, por favor.`);
+    if (of) await avisarOficina(sb, of, `⏰ *OS #${o.numero}* (${nomeCarro(o)}) passou do prazo de ${PRAZO_HORAS}h: ${etapa}. Registre pelo seu link, por favor.`);
     avisados++;
   }
   return avisados;

@@ -10,7 +10,7 @@ import { preparacaoDoCarro, aplicarPreparacaoDaJornada, textoPreparacao } from "
 import { estadoOleo, registrarTrocaOleo } from "../_shared/oleo.ts";
 import { controleKm } from "../_shared/km.ts";
 import { listarChecklists, ITENS_ENTREGA } from "../_shared/entrega.ts";
-import { SERVICOS, avisarOficina, novoToken, linkDaOficina, salvarFoto, comFotos, validarServico, prepararDaOS, ligarNaVenda, vendaDoCarro, avisarNovaOS, avisarChegada, avisarConclusao, avisarExtra, avisarDecisaoExtra, PRAZO_HORAS } from "../_shared/oficina.ts";
+import { SERVICOS, CATEGORIAS, categoriaDe, servicosDaCategoria, avisarOficina, novoToken, linkDaOficina, salvarFoto, comFotos, validarServico, prepararDaOS, ligarNaVenda, vendaDoCarro, avisarNovaOS, avisarChegada, avisarConclusao, avisarExtra, avisarDecisaoExtra, PRAZO_HORAS } from "../_shared/oficina.ts";
 import { avisarGrupo, listarGrupos, encerrarPeloPainel, variantesTel, PAPEL, MOTIVO, textoHorario, TIPO_OPORTUNIDADE } from "../_shared/posvenda.ts";
 import { garantirWebhook } from "../_shared/grupo-nina.ts";
 import { registrarLaudo } from "../_shared/scanner-pdf.ts";
@@ -722,7 +722,7 @@ async function oficinaParceira(p: any): Promise<Response> {
   if (p.action === "parceiro_info") {
     const { data: rows } = await admin.from("ordens_servico").select("*").eq("oficina_id", of.id).neq("status", "cancelada")
       .order("enviada_em", { ascending: false }).limit(60);
-    return json({ ok: true, oficina: { nome: of.nome, responsavel: of.responsavel, loja: of.dealership }, servicos: SERVICOS, ordens: await comScanner(admin, await comFotos(admin, rows || [])) });
+    return json({ ok: true, oficina: { nome: of.nome, responsavel: of.responsavel, loja: of.dealership, categoria: categoriaDe(of) }, servicos: SERVICOS, ordens: await comScanner(admin, await comFotos(admin, rows || [])) });
   }
   // a oficina manda o PDF do scanner depois do reparo: upload direto pro Storage (URL assinada)
   if (p.action === "parceiro_scanner_upload") {
@@ -2211,7 +2211,7 @@ Deno.serve(async (req) => {
             await admin.from("oficinas_parceiras").update({ link_token: tk }).eq("id", o.id);
           }
           lista.push({ id: o.id, nome: o.nome, razao_social: o.razao_social, cnpj: o.cnpj, endereco: o.endereco, cidade: o.cidade, telefone: o.telefone,
-            responsavel: o.responsavel, whatsapp: o.whatsapp, ativo: o.ativo, link: verLink && tk ? await linkDaOficina(admin, tk) : null });
+            responsavel: o.responsavel, whatsapp: o.whatsapp, ativo: o.ativo, categoria: categoriaDe(o), link: verLink && tk ? await linkDaOficina(admin, tk) : null });
         }
         return json({ ok: true, oficinas: lista });
       }
@@ -2227,6 +2227,7 @@ Deno.serve(async (req) => {
           dealership: writeStore, nome: nomeO, razao_social: String(p.razao_social || "").trim().slice(0, 120) || null, cnpj: String(p.cnpj || "").trim().slice(0, 20) || null,
           endereco: String(p.endereco || "").trim().slice(0, 160) || null, cidade: String(p.cidade || "").trim().slice(0, 60) || null, telefone: String(p.telefone || "").trim().slice(0, 20) || null,
           responsavel: String(p.responsavel || "").trim().slice(0, 60) || null, whatsapp: zap || null, ativo: p.ativo !== false, updated_at: new Date().toISOString(),
+          categoria: CATEGORIAS[String(p.categoria || "")] ? String(p.categoria) : "mecanica",
         };
         if (p.trocar_link) row.link_token = novoToken();
         const { error } = p.id
@@ -2246,7 +2247,7 @@ Deno.serve(async (req) => {
         const vendidos = new Set<string>();
         for (const r of rows || []) if (r.status !== "cancelada" && await vendaDoCarro(admin, r).catch(() => null)) vendidos.add(r.id);
         const ordens = (await comScanner(admin, await comFotos(admin, rows || []))).map((r: any) => ({ ...r, oficina_nome: nomeOf[r.oficina_id] || "Oficina", vendido: vendidos.has(r.id) }));
-        return json({ ok: true, ordens, servicos: SERVICOS });
+        return json({ ok: true, ordens, servicos: SERVICOS, categorias: CATEGORIAS });
       }
 
       // ===== SCANNER (Doutor-IE): laudo de entrada do carro =====
@@ -2285,7 +2286,9 @@ Deno.serve(async (req) => {
         if (!writeStore) return json({ error: "sem_loja" }, 400);
         const { data: of } = await admin.from("oficinas_parceiras").select("*").eq("id", String(p.oficina_id || "")).eq("dealership", writeStore).maybeSingle();
         if (!of || of.ativo === false) return json({ error: "escolha_a_oficina" }, 400);
-        const servicos = [...new Set((Array.isArray(p.servicos) ? p.servicos : []).map(String).filter((x: string) => SERVICOS[x]))];
+        // só os serviços do tipo do parceiro (mecânica, estética/funilaria, autoelétrica)
+        const doTipo = servicosDaCategoria(categoriaDe(of));
+        const servicos = [...new Set((Array.isArray(p.servicos) ? p.servicos : []).map(String).filter((x: string) => doTipo[x]))];
         if (!servicos.length) return json({ error: "escolha_o_servico" }, 400);
         const desc = String(p.car_desc || "").trim().slice(0, 120);
         if (!p.vehicle_id && !desc) return json({ error: "informe_o_carro" }, 400);

@@ -4,7 +4,7 @@ import type { Topico } from "./copiloto-topicos";
 
 const aqui = (guia: string) => `[data-guia="${guia}"]`;
 
-export const TOPICOS_PARCEIRO: Topico[] = [
+export const TOPICOS_PARCEIRO: Topico[] = [ // oficina mecânica
   {
     id: "como", titulo: "Como funciona",
     palavras: ["como funciona", "comecar", "inicio", "o que faco", "passo a passo", "link", "loja"],
@@ -75,10 +75,34 @@ export const TOPICOS_PARCEIRO: Topico[] = [
   },
 ];
 
-export function acharTopicoParceiro(texto: string): Topico | null {
+// Parceiros de estética/funilaria e de autoelétrica: os mesmos assuntos, sem óleo, filtro e etiqueta.
+export function topicosParceiro(cat?: string | null): Topico[] {
+  if (cat !== "estetica" && cat !== "eletrica") return TOPICOS_PARCEIRO;
+  const eletrica = cat === "eletrica";
+  const semOficina = (t: string) => t.replace(/Na oficina/g, "Com você").replace(/na oficina/g, "com você").replace("assim que o carro entrar com você", "assim que o carro chegar");
+  return TOPICOS_PARCEIRO.map((t) => {
+    const base: Topico = { ...t, resumo: semOficina(t.resumo), passos: t.passos.map(semOficina), tour: t.tour?.map((x) => ({ ...x, dica: semOficina(x.dica) })) };
+    if (t.id === "como") base.passos = base.passos.map((x) => (x.startsWith("Fez o serviço") ? 'Fez o serviço: "Registrar o serviço feito", com km, o que foi feito e foto do painel.' : x));
+    if (t.id === "registrar") {
+      base.palavras = ["registrar", "servico", "terminei", "pronto", "foto", "nota", "valor", "descrever"];
+      base.resumo = "O registro é a prova do serviço feito. Tudo o que tem asterisco é obrigatório.";
+      base.passos = [
+        'No bloco Com você, toque em "Registrar o serviço feito".',
+        "Km do painel.",
+        "Descreva o que foi feito (obrigatório).",
+        "Foto do painel com o km aparecendo. Valor e foto da nota são opcionais.",
+        ...(eletrica ? ["Havia falha no scanner da loja? Envie o scanner depois do reparo."] : []),
+        'Toque em "Registrar serviço". A loja é avisada para buscar o carro.',
+      ];
+    }
+    return base;
+  });
+}
+
+export function acharTopicoParceiro(texto: string, topicos: Topico[] = TOPICOS_PARCEIRO): Topico | null {
   const t = texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   let melhor: { t: Topico; n: number } | null = null;
-  for (const topico of TOPICOS_PARCEIRO) {
+  for (const topico of topicos) {
     const n = topico.palavras.reduce((s, p) => s + (t.includes(p) ? (p.length > 5 ? 2 : 1) : 0), 0);
     if (n > 0 && (!melhor || n > melhor.n)) melhor = { t: topico, n };
   }
