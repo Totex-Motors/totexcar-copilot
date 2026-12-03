@@ -6,7 +6,7 @@ import { Roteiro, RoteiroRecolhido, type EtapaRoteiro } from "./Roteiro";
 import { CATEGORIAS, categoriaDe } from "@/components/oficina/categorias";
 
 function etapas(loja: string, oficina: string, categoria?: string | null): EtapaRoteiro[] {
-  const cat = categoriaDe(categoria), tipo = CATEGORIAS[cat], mec = cat === "mecanica", comScanner = cat !== "estetica";
+  const cat = categoriaDe(categoria), tipo = CATEGORIAS[cat], mec = cat === "mecanica", comScanner = cat === "mecanica" || cat === "eletrica";
   const Serv = tipo.exServico.charAt(0).toUpperCase() + tipo.exServico.slice(1);
   return [
     {

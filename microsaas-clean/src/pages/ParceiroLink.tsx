@@ -212,7 +212,7 @@ export default function ParceiroLink() {
               </div>
               <FotoInput label="Foto da nota (opcional)" valor={servico.f.foto_nota} onChange={(v) => setF("foto_nota", v)} />
               {!!servico.o.scanner_entrada?.n_falhas && <p className="text-xs text-red-700">A loja mandou esse carro com {servico.o.scanner_entrada.n_falhas} falha(s) no scanner. Se você tem scanner, passe depois do reparo e envie o PDF: é a prova de que ficou resolvido. Sem ele, a loja confere na volta.</p>}
-              {cat !== "estetica" && <PdfScannerInput label="Scanner depois do reparo (PDF, opcional)" valor={servico.scanner || null} destaque={!!servico.o.scanner_entrada?.n_falhas}
+              {(cat === "mecanica" || cat === "eletrica") && <PdfScannerInput label="Scanner depois do reparo (PDF, opcional)" valor={servico.scanner || null} destaque={!!servico.o.scanner_entrada?.n_falhas}
                 onChange={(v) => setServico((s) => (s ? { ...s, scanner: v } : s))} subir={(f) => subirPdfAssinado(f, () => chamar(token, "parceiro_scanner_upload"))} />}
               <Button className="w-full" disabled={acao.isPending} onClick={registrar}>{acao.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Registrar serviço"}</Button>
             </div>
