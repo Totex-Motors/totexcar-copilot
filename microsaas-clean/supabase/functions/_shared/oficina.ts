@@ -11,7 +11,7 @@ import { avisarGrupo, janelaAberta, variantesTel } from "./posvenda.ts";
 import { aplicarPreparacaoDaJornada } from "./preparacao.ts";
 import { loadWaSettings, waSendText, waSendTemplate, waSendDocument, garantirTemplateTexto } from "./wa.ts";
 
-export const SERVICOS: Record<string, string> = { troca_oleo: "troca de óleo e filtro", revisao: "revisão", outro: "outro serviço" };
+export const SERVICOS: Record<string, string> = { troca_oleo: "troca de óleo e filtro", revisao: "revisão", martelinho: "martelinho de ouro", funilaria: "funilaria", estetica: "estética", outro: "outro serviço" };
 export const PRAZO_HORAS = 24;
 const BUCKET = "arquivozap";
 const kmBR = (n: number) => `${Math.round(n).toLocaleString("pt-BR")} km`;
