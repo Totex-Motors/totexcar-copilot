@@ -422,7 +422,7 @@ export function DetalheOS({ o, nomes }: { o: OrdemServico; nomes: Record<string,
           {oleoOS(o) && <div><Droplet className="inline w-3.5 h-3.5 mr-1 align-text-bottom" /><b>Óleo:</b> {oleoOS(o)}</div>}
           {filtrosOS(o) && <div><Filter className="inline w-3.5 h-3.5 mr-1 align-text-bottom" /><b>Filtros:</b> {filtrosOS(o)}</div>}
           {o.servico_obs && <div><FileText className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />{o.servico_obs}</div>}
-          {o.valor ? <div><Banknote className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />R$ {Number(o.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</div> : null}
+          {o.sem_custo ? <div><Banknote className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Sem custo (garantia ou cortesia)</div> : o.valor ? <div><Banknote className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />R$ {Number(o.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}{Number(o.valor_pecas) > 0 ? ` (mão de obra R$ ${Number(o.valor_mao_obra || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} + peças R$ ${Number(o.valor_pecas).toLocaleString("pt-BR", { minimumFractionDigits: 2 })})` : ""}</div> : null}
           {o.preparacao_id && <div className="text-green-700"><Check className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Virou a preparação do carro (ponto zero do Co-pilot na venda)</div>}
         </div>
       )}

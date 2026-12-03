@@ -36,7 +36,7 @@ function etapas(loja: string, oficina: string, categoria?: string | null): Etapa
     {
       titulo: "Encontrou algo além do pedido",
       alerta: true,
-      voce: <>Achou outra coisa para fazer? <b>Não faça sem aprovação.</b> Toque em <b>Encontrei algo além do pedido</b>, descreva, tire uma foto (obrigatória), informe o valor e toque em <b>Pedir aprovação</b>. Espere a resposta.</>,
+      voce: <>Achou outra coisa para fazer? <b>Não faça sem aprovação.</b> Toque em <b>Encontrei algo além do pedido</b>, descreva, tire uma foto (obrigatória), informe o <b>valor</b> (obrigatório) e toque em <b>Pedir aprovação</b>. Espere a resposta.</>,
       tela: { rotulo: "No seu WhatsApp (exemplo)", falas: [
         { de: "outro", texto: <><b>OS #40</b>: o extra no Polo foi <b>APROVADO</b> pela loja. Pode fazer:<br />"{tipo.exExtra}"</> },
       ] },
@@ -49,7 +49,8 @@ function etapas(loja: string, oficina: string, categoria?: string | null): Etapa
         {mec && <li>óleo: <b>viscosidade, litros, norma e marca</b>; filtros trocados</li>}
         <li>o que foi feito {mec ? "(obrigatório se houve outro serviço)" : <b>(obrigatório)</b>}</li>
         {mec ? <li><b>foto do painel</b> e <b>foto da etiqueta de troca de óleo</b> no para-brisa</li> : <li><b>foto do painel</b> com o km aparecendo</li>}
-        <li>valor e foto da nota (opcionais)</li>
+        <li><b>valor do serviço</b>: mão de obra e peças (ou "Sem custo", em garantia ou cortesia)</li>
+        <li>foto da nota (opcional)</li>
         {comScanner && <li>scanner depois do reparo, se havia falha</li>}
       </ul></>,
       tela: { rotulo: "No grupo da loja (exemplo)", falas: [

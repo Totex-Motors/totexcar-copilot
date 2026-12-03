@@ -23,6 +23,7 @@ import { STATUS_OS, msgErro, kmBR, quando, carroOS, servicosOS, oleoOS, filtrosO
 // mandou, "recebi o carro" (km + foto do painel), o registro do serviço (campos obrigatórios) e o pedido de
 // aprovação quando encontrar algo além do pedido.
 type Info = { oficina: { nome: string; responsavel: string | null; loja: string; categoria?: string }; servicos: Record<string, string>; ordens: OrdemServico[] };
+const dinheiro = (v: string) => { const n = Number(String(v || "").replace(/\./g, "").replace(",", ".")); return Number.isFinite(n) && n > 0 ? n : 0; };
 const chamar = async (token: string, action: string, payload: Record<string, unknown> = {}) => {
   const { data, error } = await supabase.functions.invoke("dealer-api", { body: { action, t: token, ...payload } });
   if (data?.error) throw new Error(data.error);
@@ -30,8 +31,8 @@ const chamar = async (token: string, action: string, payload: Record<string, unk
   return data;
 };
 
-type Servico = { km_servico: string; oleo_viscosidade: string; oleo_norma: string; oleo_marca: string; oleo_litros: string; filtro_oleo: boolean; filtro_ar: boolean; filtro_combustivel: boolean; filtro_cabine: boolean; servico_obs: string; valor: string; foto_painel: string | null; foto_etiqueta: string | null; foto_nota: string | null };
-const servicoVazio = (o: OrdemServico): Servico => ({ km_servico: o.km_chegada ? String(o.km_chegada) : "", oleo_viscosidade: "", oleo_norma: "", oleo_marca: "", oleo_litros: "", filtro_oleo: true, filtro_ar: false, filtro_combustivel: false, filtro_cabine: false, servico_obs: "", valor: "", foto_painel: null, foto_etiqueta: null, foto_nota: null });
+type Servico = { km_servico: string; oleo_viscosidade: string; oleo_norma: string; oleo_marca: string; oleo_litros: string; filtro_oleo: boolean; filtro_ar: boolean; filtro_combustivel: boolean; filtro_cabine: boolean; servico_obs: string; valor_mao_obra: string; valor_pecas: string; sem_custo: boolean; foto_painel: string | null; foto_etiqueta: string | null; foto_nota: string | null };
+const servicoVazio = (o: OrdemServico): Servico => ({ km_servico: o.km_chegada ? String(o.km_chegada) : "", oleo_viscosidade: "", oleo_norma: "", oleo_marca: "", oleo_litros: "", filtro_oleo: true, filtro_ar: false, filtro_combustivel: false, filtro_cabine: false, servico_obs: "", valor_mao_obra: "", valor_pecas: "", sem_custo: false, foto_painel: null, foto_etiqueta: null, foto_nota: null });
 
 export default function ParceiroLink() {
   const { token = "" } = useParams();
@@ -71,7 +72,8 @@ export default function ParceiroLink() {
     if (!f.foto_painel) return toast({ title: "Tire a foto do painel", variant: "destructive" });
     if (oleo(o) && !f.foto_etiqueta) return toast({ title: "Tire a foto da etiqueta de troca de óleo", variant: "destructive" });
     if (outros(o) && f.servico_obs.trim().length < 5) return toast({ title: "Descreva o que foi feito", variant: "destructive" });
-    rodar({ action: "parceiro_concluir", id: o.id, ...f, km_servico: Number(f.km_servico), ...(servico.scanner ? { scanner_path: servico.scanner } : {}) }, "Serviço registrado. A loja foi avisada.", () => setServico(null));
+    if (!f.sem_custo && !(dinheiro(f.valor_mao_obra) + dinheiro(f.valor_pecas) > 0)) return toast({ title: "Informe o valor do serviço", description: "Mão de obra e peças. Se não houve cobrança, marque \"Sem custo\".", variant: "destructive" });
+    rodar({ action: "parceiro_concluir", id: o.id, ...f, valor_mao_obra: dinheiro(f.valor_mao_obra), valor_pecas: dinheiro(f.valor_pecas), km_servico: Number(f.km_servico), ...(servico.scanner ? { scanner_path: servico.scanner } : {}) }, "Serviço registrado. A loja foi avisada.", () => setServico(null));
   };
   const setF = (k: keyof Servico, v: any) => setServico((s) => (s ? { ...s, f: { ...s.f, [k]: v } } : s));
 
@@ -183,7 +185,17 @@ export default function ParceiroLink() {
               <div className="space-y-1"><Label className="text-xs">O que foi feito {outros(servico.o) ? <span className="text-red-600">*</span> : "(opcional)"}</Label><Textarea rows={3} value={servico.f.servico_obs} onChange={(e) => setF("servico_obs", e.target.value)} placeholder={`Ex.: ${tipo.exFeito}`} /></div>
               <FotoInput label="Foto do painel (km aparecendo)" obrigatoria valor={servico.f.foto_painel} onChange={(v) => setF("foto_painel", v)} />
               {oleo(servico.o) && <FotoInput label="Foto da etiqueta de troca de óleo (no para-brisa)" obrigatoria valor={servico.f.foto_etiqueta} onChange={(v) => setF("foto_etiqueta", v)} />}
-              <div className="space-y-1"><Label className="text-xs">Valor (opcional)</Label><Input inputMode="decimal" value={servico.f.valor} onChange={(e) => setF("valor", e.target.value)} placeholder="R$" /></div>
+              <div className="rounded-lg border p-2.5 space-y-2">
+                <div className="text-xs font-semibold">Valor do serviço <span className="text-red-600">*</span></div>
+                {!servico.f.sem_custo && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1"><Label className="text-xs">Mão de obra (R$)</Label><Input inputMode="decimal" value={servico.f.valor_mao_obra} onChange={(e) => setF("valor_mao_obra", e.target.value)} placeholder="0,00" /></div>
+                    <div className="space-y-1"><Label className="text-xs">Peças e materiais (R$)</Label><Input inputMode="decimal" value={servico.f.valor_pecas} onChange={(e) => setF("valor_pecas", e.target.value)} placeholder="0,00" /></div>
+                  </div>
+                )}
+                {!servico.f.sem_custo && <div className="text-sm">Total: <b className="tabular-nums">R$ {(dinheiro(servico.f.valor_mao_obra) + dinheiro(servico.f.valor_pecas)).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</b></div>}
+                <label className="flex items-center gap-2 text-sm"><Checkbox checked={servico.f.sem_custo} onCheckedChange={(v) => setF("sem_custo", v === true)} /> Sem custo (garantia ou cortesia)</label>
+              </div>
               <FotoInput label="Foto da nota (opcional)" valor={servico.f.foto_nota} onChange={(v) => setF("foto_nota", v)} />
               {!!servico.o.scanner_entrada?.n_falhas && <p className="text-xs text-red-700">A loja mandou esse carro com {servico.o.scanner_entrada.n_falhas} falha(s) no scanner. Se você tem scanner, passe depois do reparo e envie o PDF: é a prova de que ficou resolvido. Sem ele, a loja confere na volta.</p>}
               {cat !== "estetica" && <PdfScannerInput label="Scanner depois do reparo (PDF, opcional)" valor={servico.scanner || null} destaque={!!servico.o.scanner_entrada?.n_falhas}
@@ -202,11 +214,12 @@ export default function ParceiroLink() {
               <p className="text-sm text-muted-foreground">Nada além do pedido é feito sem a aprovação da loja. Descreva e mande a foto: o gerente aprova ou recusa pelo link dele e você é avisado.</p>
               <div className="space-y-1"><Label className="text-xs">O que encontrou <span className="text-red-600">*</span></Label><Textarea rows={3} value={extra.desc} onChange={(e) => setExtra({ ...extra, desc: e.target.value })} placeholder={`Ex.: ${tipo.exExtra}`} /></div>
               <FotoInput label="Foto" obrigatoria valor={extra.foto} onChange={(v) => setExtra({ ...extra, foto: v })} />
-              <div className="space-y-1"><Label className="text-xs">Valor (opcional)</Label><Input inputMode="decimal" value={extra.valor} onChange={(e) => setExtra({ ...extra, valor: e.target.value })} placeholder="R$" /></div>
+              <div className="space-y-1"><Label className="text-xs">Valor <span className="text-red-600">*</span></Label><Input inputMode="decimal" value={extra.valor} onChange={(e) => setExtra({ ...extra, valor: e.target.value })} placeholder="R$" /></div>
               <Button className="w-full" disabled={acao.isPending} onClick={() => {
                 if (extra.desc.trim().length < 5) return toast({ title: "Descreva o que encontrou", variant: "destructive" });
                 if (!extra.foto) return toast({ title: "Tire a foto", variant: "destructive" });
-                rodar({ action: "parceiro_extra", id: extra.o.id, extra_descricao: extra.desc, extra_valor: extra.valor, extra_foto: extra.foto }, "Enviado pra aprovação da loja", () => setExtra(null));
+                if (!(dinheiro(extra.valor) > 0)) return toast({ title: "Informe o valor do extra", variant: "destructive" });
+                rodar({ action: "parceiro_extra", id: extra.o.id, extra_descricao: extra.desc, extra_valor: dinheiro(extra.valor), extra_foto: extra.foto }, "Enviado pra aprovação da loja", () => setExtra(null));
               }}>{acao.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Pedir aprovação"}</Button>
             </div>
           )}

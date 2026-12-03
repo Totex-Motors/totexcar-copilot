@@ -748,7 +748,7 @@ async function oficinaParceira(p: any): Promise<Response> {
 
   if (p.action === "parceiro_concluir") {
     if (os.status !== "recebida") return json({ error: os.status === "enviada" ? "confirme_a_chegada_antes" : "os_ja_concluida" }, 400);
-    const v = validarServico(os, p);
+    const v = validarServico(os, p, { exigirValor: true });
     if ("erro" in v) return json({ error: v.erro }, 400);
     const painel = await salvarFoto(admin, os.id, "painel", p.foto_painel);
     if (!painel) return json({ error: "foto_do_painel_obrigatoria" }, 400);
@@ -785,6 +785,7 @@ async function oficinaParceira(p: any): Promise<Response> {
     const foto = await salvarFoto(admin, os.id, "extra", p.extra_foto);
     if (!foto) return json({ error: "foto_obrigatoria" }, 400);
     const valor = Number(String(p.extra_valor ?? "").replace(",", "."));
+    if (!(valor > 0)) return json({ error: "informe_o_valor" }, 400); // extra sempre com valor: é o que a loja aprova
     const { data: upd } = await admin.from("ordens_servico").update({
       extra_descricao: desc, extra_foto: foto, extra_valor: valor > 0 ? Math.round(valor * 100) / 100 : null,
       extra_status: "pendente", extra_pedido_em: agora, extra_decidido_em: null, extra_decidido_por: null, updated_at: agora,
@@ -974,7 +975,7 @@ async function resumoGerencial(loja: string, diasPedidos: unknown): Promise<{ di
     admin.from("posvenda_casos").select("id, status, agente_id, vendedor_id, assumido_at, encerrado_at, created_at, nota").eq("dealership", loja).or(`status.neq.encerrado,created_at.gte.${desde}`).limit(500),
     admin.from("posvenda_oportunidades").select("id, status, vendedor_id").eq("dealership", loja).limit(500),
     admin.from("preparacao_veiculos").select("id, feito_por, created_at").eq("dealership", loja).gte("created_at", desde).limit(500),
-    admin.from("ordens_servico").select("id, status, oficina_id, enviada_em, enviada_por, devolvida_por, devolvida_em, concluida_em, extra_status").eq("dealership", loja).or(`status.in.(enviada,recebida,concluida),enviada_em.gte.${desde}`).limit(500),
+    admin.from("ordens_servico").select("id, status, oficina_id, enviada_em, enviada_por, devolvida_por, devolvida_em, concluida_em, extra_status, valor, extra_valor").eq("dealership", loja).or(`status.in.(enviada,recebida,concluida),enviada_em.gte.${desde}`).limit(500),
     admin.from("oficinas_parceiras").select("id, nome, responsavel, ativo").eq("dealership", loja),
     admin.from("scanner_laudos").select("id, enviado_por, created_at").eq("dealership", loja).gte("created_at", desde).limit(500),
     estoqueDaLoja(loja).catch(() => ({ carros: [] as any[] })),
@@ -1014,7 +1015,11 @@ async function resumoGerencial(loja: string, diasPedidos: unknown): Promise<{ di
       atrasadas: d.filter(atrasada).length,
       prontas: d.filter((x: any) => x.status === "concluida").length,
       feitas: d.filter((x: any) => ["concluida", "devolvida"].includes(x.status) && (x.concluida_em || "") >= desde).length,
-      extras: d.filter((x: any) => x.extra_status === "pendente").length };
+      extras: d.filter((x: any) => x.extra_status === "pendente").length,
+      // gasto do período: serviços registrados + extras aprovados
+      gasto: Math.round(d.filter((x: any) => ["concluida", "devolvida"].includes(x.status) && (x.concluida_em || "") >= desde)
+        .reduce((s: number, x: any) => s + (Number(x.valor) || 0) + (x.extra_status === "aprovado" ? Number(x.extra_valor) || 0 : 0), 0) * 100) / 100,
+      categoria: categoriaDe(o) };
   });
   const carros = (est as any).carros || [];
   const resumo = {
