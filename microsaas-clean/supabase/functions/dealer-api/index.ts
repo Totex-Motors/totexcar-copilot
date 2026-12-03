@@ -10,7 +10,7 @@ import { preparacaoDoCarro, aplicarPreparacaoDaJornada, textoPreparacao } from "
 import { estadoOleo, registrarTrocaOleo } from "../_shared/oleo.ts";
 import { controleKm } from "../_shared/km.ts";
 import { listarChecklists, ITENS_ENTREGA } from "../_shared/entrega.ts";
-import { SERVICOS, CATEGORIAS, categoriaDe, servicosDaCategoria, avisarOficina, novoToken, linkDaOficina, salvarFoto, comFotos, validarServico, prepararDaOS, ligarNaVenda, vendaDoCarro, avisarNovaOS, avisarChegada, avisarConclusao, avisarExtra, avisarDecisaoExtra, PRAZO_HORAS } from "../_shared/oficina.ts";
+import { SERVICOS, limparMarcacoes, totalMarcacoes, CATEGORIAS, categoriaDe, servicosDaCategoria, avisarOficina, novoToken, linkDaOficina, salvarFoto, comFotos, validarServico, prepararDaOS, ligarNaVenda, vendaDoCarro, avisarNovaOS, avisarChegada, avisarConclusao, avisarExtra, avisarDecisaoExtra, PRAZO_HORAS } from "../_shared/oficina.ts";
 import { avisarGrupo, listarGrupos, encerrarPeloPainel, variantesTel, PAPEL, MOTIVO, textoHorario, TIPO_OPORTUNIDADE } from "../_shared/posvenda.ts";
 import { garantirWebhook } from "../_shared/grupo-nina.ts";
 import { registrarLaudo } from "../_shared/scanner-pdf.ts";
@@ -2317,7 +2317,10 @@ Deno.serve(async (req) => {
         if (!foto) return json({ error: "foto_do_painel_obrigatoria" }, 400);
         // scanner de entrada deste carro (últimos 60 dias): vai junto, com a lista de falhas pra oficina corrigir
         const scan = await ultimoLaudo(admin, writeStore, placa, 60);
+        // carro 3D: as peças marcadas e os valores de referência (só estética e funilaria)
+        const marcas = categoriaDe(of) === "estetica" ? limparMarcacoes(p.marcacoes) : null;
         const { data: os, error } = await admin.from("ordens_servico").insert({
+          ...(marcas ? { marcacoes: marcas, valor_estimado: totalMarcacoes(marcas) || null } : {}),
           id, dealership: writeStore, oficina_id: of.id, vehicle_id: p.vehicle_id ? String(p.vehicle_id) : null, car_desc: desc || null,
           placa, servicos, ...(scan ? { scanner_entrada_id: scan.id } : {}),
           pedido_obs: String(p.pedido_obs || "").trim().slice(0, 500) || null, enviada_por: me.name || null, km_saida: kmS, foto_saida: foto,

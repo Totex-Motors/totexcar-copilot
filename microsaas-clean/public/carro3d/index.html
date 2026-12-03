@@ -1,0 +1,653 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Carro 3D</title>
+<style>
+/* CARRO 3D do Co-pilot: só o visor do Pátio 3D (carro que gira e peças tocáveis). A tela em volta (lista de
+   marcações, serviços e valores) fica no app e conversa com este quadro por postMessage. */
+:root{--mono:ui-monospace,"SF Mono",Menlo,monospace}
+html,body{height:100%;margin:0;background:#0A0F1E;color:#EDF2FF;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#palco{position:absolute;inset:0;touch-action:none}
+#palco canvas{display:block;width:100%;height:100%}
+.pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pin{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;display:grid;place-items:center;font:600 12px var(--mono);background:currentColor;box-shadow:0 0 0 3px rgba(4,6,13,.65),0 0 18px currentColor;border:0;padding:0;pointer-events:auto;cursor:pointer}
+.pin b{color:#10131C;font-weight:600}
+.pin.behind{opacity:.28}
+.c-1{color:#F7B93E}.c-2{color:#FB8B3C}.c-3{color:#F4616A}.c-0{color:#5C8DFF}
+#aviso{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#B4BFDA;pointer-events:none}
+#aviso[hidden]{display:none}
+#barra{width:180px;height:4px;border-radius:2px;background:rgba(150,178,255,.2);margin:10px auto 0;overflow:hidden}
+#barra i{display:block;height:100%;width:0;background:#5C8DFF;transition:width .2s}
+#vistas{position:absolute;left:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 16px)}
+#vistas button{font:500 12px system-ui;color:#EDF2FF;background:rgba(15,22,40,.82);border:1px solid rgba(150,178,255,.24);border-radius:999px;padding:7px 11px;cursor:pointer}
+#peca{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(15,22,40,.9);border:1px solid rgba(150,178,255,.24);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap;pointer-events:none}
+#peca[hidden]{display:none}
+</style></head><body>
+<div id="palco"></div>
+<div id="vistas"></div>
+<div id="peca" hidden></div>
+<div id="aviso"><div><div id="avisoTxt">Carregando o carro em 3D…</div><div id="barra"><i></i></div></div></div>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/src/index.js"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
+
+const P = (key, name, zone, group, prep) => ({ key, name, zone, group, prep });
+const PARTS = [null,
+  P('parachoque_dianteiro', 'Para-choque dianteiro', 'Frente', 'parachoque', 'no'),
+  P('grade', 'Grade dianteira', 'Frente', 'grade', 'na'),
+  P('capo', 'Capô', 'Frente', 'capo', 'no'),
+  P('farol_esq', 'Farol esquerdo', 'Frente', 'farol', 'no'),
+  P('farol_dir', 'Farol direito', 'Frente', 'farol', 'no'),
+  P('parabrisa', 'Para-brisa', 'Vidros', 'vidro', 'no'),
+  P('teto', 'Teto', 'Topo', 'teto', 'no'),
+  P('vidro_traseiro', 'Vidro traseiro', 'Vidros', 'vidro', 'no'),
+  P('portamalas', 'Tampa do porta-malas', 'Traseira', 'portamalas', 'na'),
+  P('parachoque_traseiro', 'Para-choque traseiro', 'Traseira', 'parachoque', 'no'),
+  P('lanterna_esq', 'Lanterna esquerda', 'Traseira', 'lanterna', 'na'),
+  P('lanterna_dir', 'Lanterna direita', 'Traseira', 'lanterna', 'na'),
+  P('paralama_esq', 'Para-lama dianteiro esquerdo', 'Lado esquerdo', 'paralama', 'no'),
+  P('paralama_dir', 'Para-lama dianteiro direito', 'Lado direito', 'paralama', 'no'),
+  P('porta_de', 'Porta dianteira esquerda', 'Lado esquerdo', 'porta', 'na'),
+  P('porta_dd', 'Porta dianteira direita', 'Lado direito', 'porta', 'na'),
+  P('porta_te', 'Porta traseira esquerda', 'Lado esquerdo', 'porta', 'na'),
+  P('porta_td', 'Porta traseira direita', 'Lado direito', 'porta', 'na'),
+  P('lateral_esq', 'Lateral traseira esquerda', 'Lado esquerdo', 'lateral', 'na'),
+  P('lateral_dir', 'Lateral traseira direita', 'Lado direito', 'lateral', 'na'),
+  P('soleira_esq', 'Soleira esquerda', 'Lado esquerdo', 'soleira', 'na'),
+  P('soleira_dir', 'Soleira direita', 'Lado direito', 'soleira', 'na'),
+  P('retrovisor_esq', 'Retrovisor esquerdo', 'Lado esquerdo', 'retrovisor', 'no'),
+  P('retrovisor_dir', 'Retrovisor direito', 'Lado direito', 'retrovisor', 'no'),
+  P('roda_de', 'Roda dianteira esquerda', 'Rodas', 'roda', 'na'),
+  P('roda_dd', 'Roda dianteira direita', 'Rodas', 'roda', 'na'),
+  P('roda_te', 'Roda traseira esquerda', 'Rodas', 'roda', 'na'),
+  P('roda_td', 'Roda traseira direita', 'Rodas', 'roda', 'na'),
+  P('cacamba', 'Caçamba', 'Traseira', 'cacamba', 'na'),
+];
+const partId = key => PARTS.findIndex(p => p && p.key === key);
+const modelMeta = {}, metaLoads = {};
+function loadMeta(id) {
+  if (!metaLoads[id]) metaLoads[id] = fetch(`models/${id}.json`).then(r => { if (!r.ok) throw new Error('ficha'); return r.json(); }).then(m => { modelMeta[id] = m; return m; }).catch(err => { delete metaLoads[id]; throw err; });
+  return metaLoads[id];
+}
+const partLabel = (id, modelId) => modelMeta[modelId]?.names?.[PARTS[id]?.key];
+const partName = (id, modelId) => { const n = partLabel(id, modelId); return (typeof n === 'string' ? n : n?.name) || PARTS[id]?.name || 'Peça'; };
+const refreshCredits = () => {};
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const Viewer = (() => {
+  THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
+  THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
+  THREE.Mesh.prototype.raycast = acceleratedRaycast;
+
+  const U = { uHover: { value: 0 }, uSel: { value: 0 }, uTime: { value: 0 }, uShowDmg: { value: 1 }, uSev: { value: new Array(PARTS.length).fill(0) } };
+  const FU = { uTime: { value: 0 }, uScale: { value: 1 }, uShadow: { value: new THREE.Vector2(2.75, 1.28) } };
+  const TARGET = new THREE.Vector3(0, .6, 0);
+  const VIEWS = { iso: [.78, .30, -.56], top: [0, 1, .001], left: [0, .14, -1], right: [0, .14, 1], front: [1, .16, 0], rear: [-1, .16, 0], rearIso: [-.78, .30, .56] };
+  const models = new Map();
+  let renderer, scene, camera, controls, floor, env, host, canvas, aniso = 8, ctxLost = false, onContext = null;
+  const envMats = [];
+  let active = null, wanted = null, size = [4.96, 1.43, 1.99], firstShow = true;
+  let lastFit = 1, lastDir = VIEWS.iso, interactive = true, pinsOn = true, dmgOn = true, tween = null, pins = [], onPick = null, onHover = null, onLoad = null;
+  const ray = new THREE.Raycaster(); ray.firstHitOnly = true;
+  const ndc = new THREE.Vector2(), vTmp = new THREE.Vector3(), vTmp2 = new THREE.Vector3(), vOcc = new THREE.Vector3(), occFrom = new THREE.Vector3(), paintTmp = new THREE.Color();
+  let move = null, downAt = null, dragging = false;
+  const pinsEl = document.createElement('div'); pinsEl.className = 'pins';
+
+  const pause = () => new Promise(r => setTimeout(r));
+
+  async function fetchGlb(id, meta, progress) {
+    // o modelo vai em base64 de um gzip num .txt porque a hospedagem não serve .glb
+    const res = await fetch(`models/${id}.txt`);
+    if (!res.ok) throw new Error(`Modelo 3D ${id} não encontrado`);
+    const total = (meta.stats?.txtMB || 0) * 1048576;
+    let b64;
+    if (res.body?.getReader && total) {
+      const reader = res.body.getReader(), chunks = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value); got += value.length;
+        progress(.6 * Math.min(1, got / total));
+      }
+      const all = new Uint8Array(got);
+      let at = 0;
+      for (const c of chunks) { all.set(c, at); at += c.length; }
+      b64 = new TextDecoder().decode(all);
+    } else {
+      b64 = await res.text();
+    }
+    progress(.62);
+    const raw = atob(b64), bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    const glb = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    progress(.7);
+    const loader = new GLTFLoader();
+    // carrega as texturas por <img>, que funciona também nos quadros com política de segurança restrita
+    loader.register(p => { p.textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'textura_por_imagem' }; });
+    return loader.parseAsync(glb, '');
+  }
+
+  function buildEnv() {
+    // estúdio escuro: a pintura ganha forma nos reflexos longos dos softboxes, não numa luz chapada
+    const s = new THREE.Scene();
+    const shade = (r, g, b) => new THREE.Color(r, g, b);
+    const WALL = shade(.042, .045, .052), CEIL = shade(.085, .088, .095), DECK = shade(.028, .029, .033);
+    const flat = c => new THREE.MeshBasicMaterial({ color: c, side: THREE.BackSide });
+    s.add(new THREE.Mesh(new THREE.BoxGeometry(24, 12, 24), [flat(WALL), flat(WALL), flat(CEIL), flat(DECK), flat(WALL), flat(WALL)]));
+    const softbox = (w, h, at, to, k, base, edge = .3) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({
+        side: THREE.DoubleSide,
+        uniforms: { c: { value: shade(k, k, k) }, b: { value: base }, e: { value: new THREE.Vector2(Math.min(.5, edge / w), Math.min(.5, edge / h)) } },
+        vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+        fragmentShader: 'uniform vec3 c,b; uniform vec2 e; varying vec2 vU; void main(){ vec2 q=smoothstep(vec2(0.),e,vU)*smoothstep(vec2(0.),e,1.-vU); gl_FragColor=vec4(mix(b,c,q.x*q.y),1.); }',
+      }));
+      m.position.set(...at); m.lookAt(...to); s.add(m);
+    };
+    // três faixas longas no teto, com intervalos escuros, desenham capô e teto
+    for (const z of [-3.2, 0, 3.2]) softbox(18, 1.6, [0, 5.75, z], [0, 0, z], 4.1, CEIL);
+    // tiras longas na altura do ombro e uma alta, mais fina: os frisos de luz nas laterais
+    softbox(22, .9, [0, 2.5, -11.8], [0, 2.5, 0], 8, WALL);
+    softbox(22, .9, [0, 2.5, 11.8], [0, 2.5, 0], 6.5, WALL);
+    softbox(18, .44, [0, 4.6, -11.8], [0, 4.6, 0], 8, WALL, .15);
+    softbox(18, .44, [0, 4.6, 11.8], [0, 4.6, 0], 8, WALL, .15);
+    // linha baixa nos quatro lados: é o que as chapas verticais refletem com a câmera acima delas
+    softbox(22, .8, [0, -1.7, -11.8], [0, -1.7, 0], 2.4, WALL, .25);
+    softbox(22, .8, [0, -1.7, 11.8], [0, -1.7, 0], 2.4, WALL, .25);
+    softbox(14, .8, [11.8, -1.7, 0], [0, -1.7, 0], 2.4, WALL, .25);
+    softbox(14, .8, [-11.8, -1.7, 0], [0, -1.7, 0], 2.4, WALL, .25);
+    // frente e traseira
+    softbox(13, 1.4, [11.8, 2.6, 0], [0, 2.6, 0], 5, WALL);
+    softbox(13, 1.4, [-11.8, 2.6, 0], [0, 2.6, 0], 4.2, WALL);
+    // rebatimento fraco do piso, só para a parte de baixo não sumir
+    softbox(18, 10, [0, -5.9, 0], [0, 0, 0], .3, DECK, 1.5);
+    const pm = new THREE.PMREMGenerator(renderer);
+    const tex = pm.fromScene(s, .01).texture;
+    pm.dispose();
+    return tex;
+  }
+
+  function buildFloor() {
+    const geo = new THREE.CircleGeometry(9.5, 160); geo.rotateX(-Math.PI / 2);
+    const m = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: FU, toneMapped: false,
+      polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2,
+      vertexShader: 'varying vec2 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xz; gl_Position=projectionMatrix*viewMatrix*w; }',
+      fragmentShader: `
+        varying vec2 vP; uniform float uTime,uScale; uniform vec2 uShadow;
+        float ln(float d,float w){ float a=fwidth(d); return 1.-smoothstep(w,w+a*1.6,abs(d)); }
+        // linha periódica: fract salta a cada ciclo e atan em ±π; o min descarta os dois saltos do fwidth
+        float lw(float v,float w){ float a=min(fwidth(v),fwidth(fract(v+.5))); return 1.-smoothstep(w,w+a*1.6,abs(fract(v)-.5)); }
+        void main(){
+          float r=length(vP)/uScale, ang=atan(vP.y,vP.x)/6.28318;
+          vec3 blue=vec3(.17,.43,1.);
+          float sh=1.-smoothstep(.62,1.32,length(vP/uShadow));
+          float main=ln(r-3.42,.014);
+          float sec=ln(r-3.78,.006)*.55;
+          float inner=ln(r-3.08,.004)*.3;
+          float tk=lw(ang*90.,.05)*(1.-smoothstep(.05,.09,abs(r-3.6)))*.65;
+          float gridR=lw(r*1.25,.004)*.14*(1.-smoothstep(1.2,3.1,r));
+          float gridA=lw(ang*24.,.006)*.14*(1.-smoothstep(2.,3.2,r));
+          float sweep=pow(.5+.5*cos(ang*6.28318-uTime*.35),30.)*(1.-smoothstep(1.8,3.42,r))*smoothstep(.8,2.2,r)*.26;
+          float glow=exp(-abs(r-3.42)*5.5)*.2;
+          float far=1.-smoothstep(4.2,9.2,r);
+          float l=main+sec+inner+tk+gridR+gridA+sweep;
+          vec3 c=blue*((l-main)*1.25+glow)*far+vec3(.39,.53,1.)*main;
+          float a=clamp(max(sh*.82,(l+glow)*far),0.,1.);
+          gl_FragColor=vec4(c,a);
+        }`,
+    });
+    // fica um centímetro abaixo das rodas, que encostam em y=0: é o que evita a disputa de profundidade
+    const f = new THREE.Mesh(geo, m); f.position.y = -.012; f.renderOrder = -1;
+    return f;
+  }
+
+  function patch(mat) {
+    // a peça vem por vértice e é a mesma nos três vértices de cada triângulo
+    mat.onBeforeCompile = s => {
+      Object.assign(s.uniforms, U);
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float _part;\nvarying float vPart;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPart=_part;');
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', `#include <common>
+          varying float vPart;
+          uniform float uHover,uSel,uTime,uShowDmg; uniform float uSev[${PARTS.length}];`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          if(vPart>.5){
+            float sev=uSev[int(vPart+.5)]*uShowDmg;
+            bool isH=abs(vPart-uHover)<.5; bool isS=abs(vPart-uSel)<.5;
+            float rim=pow(1.-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.,1.),2.6);
+            if(sev>.5){
+              vec3 sc=sev<1.5?vec3(1.,.72,.16):sev<2.5?vec3(1.,.42,.1):vec3(1.,.16,.2);
+              diffuseColor.rgb=mix(diffuseColor.rgb,sc,.46);
+              totalEmissiveRadiance+=sc*(.05+rim*.35);
+              diffuseColor.a=max(diffuseColor.a,.55);
+            }
+            if(isH||isS){
+              vec3 bc=vec3(.1,.33,1.);
+              float k=isS?.66+.05*sin(uTime*3.):.52;
+              diffuseColor.rgb=mix(diffuseColor.rgb,bc,k);
+              totalEmissiveRadiance+=bc*(isS?.26:.16)+vec3(.6,.8,1.)*rim*(isS?1.1:.8);
+              diffuseColor.a=max(diffuseColor.a,isS?.72:.6);
+            }
+          }`);
+    };
+    mat.customProgramCacheKey = () => 'patio-peca';
+    return mat;
+  }
+
+  function tuneMaterial(src, model) {
+    const role = src.userData?.role || 'other';
+    let m = src;
+    if (role === 'paint') {
+      // a cor vem do veículo em setPaint; os mapas do arquivo continuam valendo
+      m = new THREE.MeshPhysicalMaterial({
+        name: src.name, side: src.side, map: src.map, normalMap: src.normalMap, normalScale: src.normalScale.clone(),
+        aoMap: src.aoMap, aoMapIntensity: src.aoMapIntensity, roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap,
+        emissive: src.emissive.clone(), emissiveMap: src.emissiveMap, emissiveIntensity: src.emissiveIntensity, alphaMap: src.alphaMap,
+        roughness: .32, metalness: .15, clearcoat: 1, clearcoatRoughness: .03,
+      });
+      m.userData = { ...src.userData };
+      src.dispose();
+      model.paint.push(m);
+    } else if (role === 'glass') {
+      // envMapIntensity só vale com envMap no próprio material; o do scene.environment é ignorado
+      m.transparent = true; m.depthWrite = false; m.roughness = .03; m.metalness = 0; m.envMap = env; m.envMapIntensity = 1.4; envMats.push(m);
+    } else if (role === 'chrome') {
+      if (!m.metalnessMap) m.metalness = 1;
+      if (!m.roughnessMap) m.roughness = Math.min(m.roughness, .12);
+    } else if (role === 'tire') {
+      m.roughness = .85; m.metalness = 0;
+    } else if (role === 'rim') {
+      m.metalness = Math.max(m.metalness, .6);
+    } else if (role === 'interior') {
+      // sem sombras em tempo real a cabine receberia a luz inteira do estúdio
+      m.envMap = env; m.envMapIntensity = .55; envMats.push(m);
+    }
+    for (const t of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.emissiveMap]) if (t) t.anisotropy = aniso;
+    return patch(m);
+  }
+
+  function bake(m) {
+    // a quantização deixa escala e deslocamento no nó: leva para a geometria, em metros e Float32
+    const g = m.geometry, src = g.attributes.position, pos = new Float32Array(src.count * 3);
+    for (let i = 0; i < src.count; i++) {
+      vTmp.fromBufferAttribute(src, i).applyMatrix4(m.matrixWorld);
+      pos[i * 3] = vTmp.x; pos[i * 3 + 1] = vTmp.y; pos[i * 3 + 2] = vTmp.z;
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.computeBoundingBox(); g.computeBoundingSphere();
+    m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1);
+  }
+
+  async function buildModel(id, progress) {
+    const meta = await loadMeta(id);
+    refreshCredits(); // a ficha pode ter falhado no início e vindo só agora
+    const gltf = await fetchGlb(id, meta, progress);
+    progress(.78);
+    gltf.scene.updateMatrixWorld(true);
+    const meshes = [];
+    gltf.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
+    const root = new THREE.Group(); root.visible = false;
+    const model = { id, meta, root, paint: [], pickable: [], anchors: {} };
+    for (const [k, a] of Object.entries(meta.anchors)) model.anchors[k] = { p: new THREE.Vector3(...a.p), n: new THREE.Vector3(...a.n).normalize(), c: new THREE.Vector3(...a.c) };
+    const tuned = new Map();
+    for (let i = 0; i < meshes.length; i++) {
+      const m = meshes[i], src = m.material;
+      bake(m);
+      root.add(m);
+      if (!tuned.has(src)) tuned.set(src, tuneMaterial(src, model));
+      m.material = tuned.get(src);
+      if (src.userData?.role !== 'interior') { m.geometry.computeBoundsTree(); model.pickable.push(m); }
+      progress(.78 + .16 * (i + 1) / meshes.length);
+      await pause(); // devolve o navegador entre uma malha e outra
+    }
+    root.updateMatrixWorld(true);
+    scene.add(root);
+    // compila antes de mostrar, para a troca não travar a tela
+    try { await renderer.compileAsync(root, camera, scene); } catch (err) { console.warn(err); }
+    progress(1);
+    return model;
+  }
+
+  const fitRadius = () => {
+    const w = host?.clientWidth || 800, h = host?.clientHeight || 600, [L, H] = size;
+    const v = THREE.MathUtils.degToRad(camera.fov) / 2, hf = Math.atan(Math.tan(v) * (w / h));
+    return Math.max(L * .615 / Math.tan(hf), Math.max(L * .353, H * 1.05) / Math.tan(v));
+  };
+  const setFit = R => { lastFit = R; controls.minDistance = R * .42; controls.maxDistance = R * 1.9; };
+
+  function showModel(model) {
+    const prevFit = lastFit, off = vTmp2.copy(camera.position).sub(controls.target).clone();
+    active = model; model.root.visible = true;
+    size = model.meta.size;
+    const [L, H, W] = size;
+    TARGET.set(0, H * .3, 0); controls.target.copy(TARGET);
+    // anel e sombra acompanham o tamanho do carro: 1 é o tamanho de um sedã de 4,96 m
+    const k = Math.hypot(L, W) * .64 / 3.42;
+    FU.uScale.value = k; floor.scale.set(k, 1, k);
+    FU.uShadow.value.set(L * .555, W * .645);
+    const R = fitRadius(); setFit(R);
+    if (firstShow) {
+      firstShow = false;
+      const from = new THREE.Vector3(...lastDir).normalize();
+      if (!reduced) from.applyAxisAngle(new THREE.Vector3(0, 1, 0), -.55);
+      camera.position.copy(from.multiplyScalar(R * 1.08)).add(TARGET);
+      camera.lookAt(TARGET);
+      flyDir(lastDir, R);
+    } else {
+      // outra carroceria: mantém o ângulo e o zoom relativo de quem estava olhando
+      camera.position.copy(off.multiplyScalar(R / prevFit)).add(TARGET);
+      if (tween) flyDir(lastDir, R);
+    }
+  }
+
+  function resize() {
+    if (!renderer || !host) return;
+    const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    // mantém o zoom relativo quando o palco muda de tamanho; durante um voo, é o destino dele que muda
+    const R = fitRadius(), k = R / lastFit;
+    if (Math.abs(k - 1) > .001) {
+      if (tween) tween.dR = (tween.s0.radius + tween.dR) * k - tween.s0.radius;
+      else camera.position.sub(controls.target).multiplyScalar(k).add(controls.target);
+      setFit(R);
+    }
+  }
+
+  function pickAt(e) {
+    if (!active) return null;
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const h = ray.intersectObjects(active.pickable, false)[0];
+    if (!h) return null;
+    const id = h.object.geometry.attributes._part.getX(h.face.a);
+    if (!id) return null;
+    // material de dois lados: a normal guardada precisa apontar para quem olha, é ela que decide se o pino aparece
+    const normal = h.face.normal.clone();
+    if (normal.dot(ray.ray.direction) > 0) normal.negate();
+    return { id, point: h.point.clone(), normal };
+  }
+
+  function bindPointer() {
+    canvas.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY }; dragging = false; });
+    canvas.addEventListener('pointermove', e => {
+      if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) dragging = true;
+      if (e.pointerType === 'mouse') move = { clientX: e.clientX, clientY: e.clientY };
+    });
+    canvas.addEventListener('pointerleave', () => { move = null; U.uHover.value = 0; onHover?.(null); });
+    canvas.addEventListener('pointerup', e => {
+      if (downAt && !dragging && interactive) { const hit = pickAt(e); if (hit) onPick?.(hit); }
+      downAt = null;
+      if (e.pointerType === 'mouse') move = { clientX: e.clientX, clientY: e.clientY };
+    });
+  }
+
+  function tick(t) {
+    requestAnimationFrame(tick);
+    if (!host || !host.clientWidth || document.hidden) return;
+    U.uTime.value = FU.uTime.value = reduced ? 0 : t / 1000;
+    if (tween) {
+      const k = Math.min(1, (t - tween.t0) / tween.dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      const s = new THREE.Spherical(tween.s0.radius + tween.dR * e, tween.s0.phi + tween.dP * e, tween.s0.theta + tween.dT * e);
+      camera.position.setFromSpherical(s).add(controls.target); camera.lookAt(controls.target);
+      if (k >= 1) tween = null;
+    }
+    controls.update();
+    if (move && interactive && !downAt && !tween) {
+      const hit = pickAt(move);
+      U.uHover.value = hit ? hit.id : 0;
+      onHover?.(hit, move);
+      canvas.style.cursor = hit ? 'pointer' : 'grab';
+      move = null;
+    }
+    renderer.render(scene, camera);
+    if (pinsOn) placePins();
+  }
+
+  const clearPins = () => { pinsEl.innerHTML = ''; pins = []; };
+  function pinSpot(d) {
+    // o ponto clicado só vale no modelo em que foi marcado; fora dele, a âncora da peça
+    const a = active?.anchors[d.part]; if (!a) return null;
+    const own = d.point && (!d.pointModel || d.pointModel === active.id);
+    return { p: own ? new THREE.Vector3(...d.point) : a.p, nrm: own && d.normal ? new THREE.Vector3(...d.normal) : a.n };
+  }
+
+  // há outra peça na frente? A folga ignora o relevo da própria peça: nas medições, oclusão real sempre passou de 1 m
+  const occluded = (p, from) => { const d = vOcc.copy(p).sub(from), len = d.length(); ray.set(from, d.normalize()); const h = ray.intersectObjects(active.pickable, false)[0]; return !!h && h.distance < len - .5; };
+
+  function placePins() {
+    const w = host.clientWidth, h = host.clientHeight, moved = occFrom.distanceToSquared(camera.position) > 1e-4;
+    if (moved) occFrom.copy(camera.position);
+    for (const p of pins) {
+      vTmp.copy(p.p).project(camera);
+      const x = (vTmp.x * .5 + .5) * w, y = (-vTmp.y * .5 + .5) * h;
+      p.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+      vTmp2.copy(camera.position).sub(p.p);
+      const facing = p.nrm.dot(vTmp2) >= 0;
+      if (facing && (moved || p.occ === undefined)) p.occ = occluded(p.p, camera.position); // o raio só é refeito se a câmera andou
+      p.el.classList.toggle('behind', !facing || !!p.occ);
+    }
+  }
+
+  function flyDir(dir, radius) {
+    lastDir = dir;
+    const s0 = new THREE.Spherical().setFromVector3(vTmp.copy(camera.position).sub(controls.target));
+    const s1 = new THREE.Spherical().setFromVector3(new THREE.Vector3(...dir).normalize());
+    const dT = ((s1.theta - s0.theta + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+    tween = { t0: performance.now(), dur: reduced ? 1 : 850, s0, dT, dP: Math.max(.03, s1.phi) - s0.phi, dR: (radius ?? s0.radius) - s0.radius };
+  }
+
+  return {
+    init(hostEl) {
+      host = hostEl;
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+      renderer.toneMapping = THREE.NeutralToneMapping;
+      renderer.toneMappingExposure = 1;
+      aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      canvas = renderer.domElement; canvas.setAttribute('aria-label', 'Carro em 3D. Arraste para girar e clique em uma peça.');
+      host.append(canvas, pinsEl);
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(26, 1.5, .25, 80);
+      env = buildEnv();
+      scene.environment = env;
+      scene.environmentIntensity = 1;
+      // quando o contexto volta o three refaz geometria e imagens, mas não render targets: sem refazer o env o carro fica preto
+      canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ctxLost = true; onContext?.(true); });
+      canvas.addEventListener('webglcontextrestored', () => {
+        const old = env;
+        env = buildEnv(); scene.environment = env;
+        for (const m of envMats) m.envMap = env;
+        old.dispose();
+        ctxLost = false; onContext?.(false);
+      });
+      floor = buildFloor();
+      scene.add(floor);
+      controls = new OrbitControls(camera, canvas);
+      controls.enableDamping = true; controls.dampingFactor = .08; controls.enablePan = false;
+      controls.target.copy(TARGET); controls.maxPolarAngle = Math.PI * .493; controls.minPolarAngle = .02;
+      controls.addEventListener('start', () => { tween = null; });
+      resize();
+      const R = fitRadius(); setFit(R);
+      camera.position.copy(new THREE.Vector3(...VIEWS.iso).normalize().multiplyScalar(R)).add(TARGET);
+      camera.lookAt(TARGET);
+      bindPointer();
+      new ResizeObserver(() => resize()).observe(host);
+      requestAnimationFrame(tick);
+    },
+    get ready() { return !!active && !ctxLost; },
+    get model() { return active?.id || null; },
+    // Carrega sob demanda e guarda por id. Devolve true se este modelo ficou na tela; false se falhou ou se outro pedido chegou depois.
+    async useModel(id) {
+      if (!renderer) return false;
+      wanted = id;
+      if (active?.id === id) { onLoad?.(null); return true; }
+      if (active) {
+        // o carro anterior sai na hora: o palco já mostra os dados do próximo
+        active.root.visible = false; active = null;
+        U.uHover.value = 0; U.uSel.value = 0; U.uSev.value.fill(0);
+        clearPins(); onHover?.(null);
+      }
+      let entry = models.get(id);
+      if (!entry) {
+        const fresh = { p: 0, promise: null };
+        fresh.promise = buildModel(id, p => { fresh.p = p; if (wanted === id) onLoad?.(id, p); })
+          .catch(err => { models.delete(id); throw err; });
+        models.set(id, fresh);
+        entry = fresh;
+      }
+      onLoad?.(id, entry.p);
+      let model;
+      try { model = await entry.promise; }
+      catch (err) {
+        console.error(err);
+        if (wanted === id) { wanted = null; onLoad?.(null, err); }
+        return false;
+      }
+      if (wanted !== id) return false;
+      if (active?.id !== id) showModel(model);
+      onLoad?.(null);
+      return true;
+    },
+    setPaint(hex) {
+      if (!active) return;
+      paintTmp.set(hex || '#9AA3B5');
+      const lum = paintTmp.r * .2126 + paintTmp.g * .7152 + paintTmp.b * .0722;
+      // cor escura pede mais metal para o reflexo ter corpo; cor clara pede menos, para continuar limpa
+      const metal = THREE.MathUtils.lerp(.45, .15, THREE.MathUtils.smoothstep(lum, .04, .35));
+      for (const m of active.paint) { m.color.copy(paintTmp); m.metalness = metal; }
+    },
+    attach(el, opts = {}) {
+      if (!renderer) return;
+      host = el; el.append(canvas, pinsEl);
+      interactive = opts.interactive !== false; U.uHover.value = 0;
+      U.uShowDmg.value = interactive && !dmgOn ? 0 : 1;
+      resize();
+      const R = fitRadius(); setFit(R); flyDir(opts.dir || VIEWS.iso, R);
+    },
+    setHandlers(pick, hover) { onPick = pick; onHover = hover; },
+    setLoadHandler(fn) { onLoad = fn; },
+    setContextHandler(fn) { onContext = fn; },
+    setSelected(id) { U.uSel.value = id || 0; },
+    setDamageTint(on) { dmgOn = on; if (interactive) U.uShowDmg.value = on ? 1 : 0; },
+    setPins(on) { pinsOn = on; pinsEl.hidden = !on; },
+    setAutoRotate(on) { if (controls) { controls.autoRotate = on; controls.autoRotateSpeed = 1.1; } },
+    view(name) { if (active) flyDir(VIEWS[name], fitRadius()); },
+    focusPart(id) {
+      const a = active?.anchors[id]; if (!a) return;
+      const [L, , W] = size, d = vTmp2.copy(a.c).sub(TARGET);
+      const side = Math.abs(d.z) > W * .28 && Math.abs(d.x) < L * .4;
+      // peça voltada para cima (capô, caçamba) pede uma vista mais alta
+      const dir = side ? [d.x * .22, .24, Math.sign(d.z)] : [d.x, Math.max(d.y, .22) + .2 + Math.max(0, a.n.y) * Math.abs(d.x) * .8, d.z * .9 + (Math.abs(d.z) < .05 ? -.25 : 0)];
+      flyDir(dir, fitRadius() * .9);
+    },
+    setDamages(list) {
+      U.uSev.value.fill(0);
+      clearPins();
+      list.forEach((d, i) => {
+        if (d.sev > U.uSev.value[d.part]) U.uSev.value[d.part] = d.sev;
+        const spot = pinSpot(d); if (!spot) return;
+        const el = document.createElement('button');
+        el.type = 'button'; el.className = `pin c-${d.sev}`; el.dataset.act = 'openDamage'; el.dataset.id = d.id;
+        el.setAttribute('aria-label', `Avaria ${i + 1}: ${partName(d.part, active.id)}`);
+        el.innerHTML = `<b>${i + 1}</b>`;
+        pinsEl.append(el);
+        pins.push({ el, ...spot });
+      });
+    },
+    capture(damages, views) {
+      // desenha cada vista em tamanho fixo e devolve imagens com os pinos numerados; sem contexto sairiam quadros vazios
+      if (!active || ctxLost) return [];
+      const out = [], prevSev = [...U.uSev.value], prevSel = U.uSel.value, prevH = U.uHover.value, prevBg = scene.background, prevDmg = U.uShowDmg.value;
+      const W = 960, H = 620, sev = new Array(PARTS.length).fill(0);
+      damages.forEach(d => { if (d.sev > sev[d.part]) sev[d.part] = d.sev; });
+      U.uSev.value = sev; U.uSel.value = 0; U.uHover.value = 0; U.uShowDmg.value = 1;
+      scene.background = new THREE.Color('#0A0F1E');
+      renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+      const cam = new THREE.PerspectiveCamera(24, W / H, .25, 80);
+      const dist = Math.max(size[0] * 2.26, size[1] * 5);
+      const colors = { 0: '#5C8DFF', 1: '#F7B93E', 2: '#FB8B3C', 3: '#F4616A' };
+      for (const v of views) {
+        const v0 = new THREE.Vector3(...VIEWS[v.key]).normalize();
+        cam.position.copy(TARGET).addScaledVector(v0, dist); cam.lookAt(TARGET); cam.updateMatrixWorld();
+        renderer.render(scene, cam);
+        const c = document.createElement('canvas'); c.width = W; c.height = H;
+        const x = c.getContext('2d'); x.drawImage(canvas, 0, 0);
+        damages.forEach((d, i) => {
+          const spot = pinSpot(d); if (!spot) return;
+          if (spot.nrm.dot(vTmp2.copy(cam.position).sub(spot.p)) <= 0 || occluded(spot.p, cam.position)) return;
+          vTmp.copy(spot.p).project(cam);
+          const px = (vTmp.x * .5 + .5) * W, py = (-vTmp.y * .5 + .5) * H;
+          x.beginPath(); x.arc(px, py, 21, 0, 7); x.fillStyle = 'rgba(4,6,13,.65)'; x.fill();
+          x.beginPath(); x.arc(px, py, 16, 0, 7); x.fillStyle = colors[d.sev]; x.fill();
+          x.fillStyle = '#10131C'; x.font = '600 17px "Geist Mono",monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(i + 1, px, py + 1);
+        });
+        out.push({ label: v.label, src: c.toDataURL('image/jpeg', .84) });
+      }
+      U.uSev.value = prevSev; U.uSel.value = prevSel; U.uHover.value = prevH; U.uShowDmg.value = prevDmg; scene.background = prevBg;
+      resize();
+      return out;
+    },
+    snapshot() {
+      // quadro da vista atual, usado como foto "Vista 3D" da avaria
+      renderer.render(scene, camera);
+      const s = document.createElement('canvas'); s.width = 640; s.height = Math.round(640 * canvas.height / canvas.width);
+      const x = s.getContext('2d'); x.fillStyle = '#0A0F1E'; x.fillRect(0, 0, s.width, s.height); x.drawImage(canvas, 0, 0, s.width, s.height);
+      return s.toDataURL('image/jpeg', .8);
+    },
+  };
+})();
+
+/* ---------- ponte com o app ---------- */
+const q = new URLSearchParams(location.search);
+const MODELOS = ['volvo-s90', 'vw-virtus', 'vw-golf-2025', 'toyota-hilux', 'chevrolet-onix', 'jeep-compass', 'jeep-renegade'];
+const modelo = MODELOS.includes(q.get('m')) ? q.get('m') : 'jeep-renegade';
+const leitura = q.get('ver') === '1';
+const $ = id => document.getElementById(id);
+const fala = (t, extra = {}) => parent.postMessage({ origem: 'carro3d', t, ...extra }, location.origin);
+let marcas = [];
+
+$('vistas').innerHTML = [['iso', '3D'], ['front', 'Frente'], ['rear', 'Traseira'], ['left', 'Esquerda'], ['right', 'Direita'], ['top', 'De cima']].map(([k, l]) => `<button type="button" data-v="${k}">${l}</button>`).join('');
+$('vistas').addEventListener('click', e => { const b = e.target.closest('button'); if (b) Viewer.view(b.dataset.v); });
+
+try {
+  Viewer.init($('palco'));
+  Viewer.setLoadHandler((id, p) => {
+    if (id === null && p instanceof Error) { $('avisoTxt').textContent = 'Não consegui carregar o carro em 3D. Confira a conexão.'; $('barra').hidden = true; fala('erro'); return; }
+    if (id === null) { $('aviso').hidden = true; return; }
+    $('aviso').hidden = false; $('barra').firstElementChild.style.width = `${Math.round((p || 0) * 100)}%`;
+  });
+  Viewer.setHandlers(
+    hit => { const part = Math.round(hit?.id || 0); if (!part || !PARTS[part]) return; Viewer.setSelected(part); Viewer.focusPart(part); fala('peca', { part, peca: PARTS[part].key, nome: partName(part, modelo), grupo: PARTS[part].group, ponto: hit.point.toArray().map(n => +n.toFixed(4)), normal: hit.normal.toArray().map(n => +n.toFixed(3)), modelo }); },
+    part => { $('peca').hidden = !part; if (part) $('peca').textContent = partName(part, modelo); },
+  );
+  document.addEventListener('click', e => { const p = e.target.closest('.pin'); if (p) fala('marca', { id: p.dataset.id }); });
+  const ok = await Viewer.useModel(modelo);
+  if (ok) {
+    if (q.get('cor')) Viewer.setPaint('#' + q.get('cor').replace(/[^0-9a-fA-F]/g, '').slice(0, 6));
+    Viewer.setDamages(marcas);
+    const m = modelMeta[modelo];
+    fala('pronto', { modelo, titulo: m?.title || '', pecas: (m?.parts || []).map(i => ({ part: i, peca: PARTS[i].key, nome: partName(i, modelo), grupo: PARTS[i].group, zona: PARTS[i].zone })) });
+  }
+} catch (err) { console.error(err); $('avisoTxt').textContent = 'Este aparelho não conseguiu abrir o carro em 3D.'; $('barra').hidden = true; fala('erro'); }
+
+addEventListener('message', e => {
+  if (e.origin !== location.origin || e.data?.origem !== 'copilot') return;
+  if (e.data.t === 'marcas') { marcas = (e.data.lista || []).filter(d => PARTS[d.part]).map(d => ({ id: String(d.id), part: d.part, sev: Math.min(3, Math.max(1, d.sev | 0)), point: Array.isArray(d.ponto) ? d.ponto : null, normal: Array.isArray(d.normal) ? d.normal : null, pointModel: d.modelo || null })); if (Viewer.ready) Viewer.setDamages(marcas); }
+  if (e.data.t === 'selecionar') { Viewer.setSelected(e.data.part || 0); if (e.data.part) Viewer.focusPart(e.data.part); }
+  if (e.data.t === 'vista') Viewer.view(e.data.v || 'iso');
+});
+window.__carro3dOk = true;
+</script></body></html>

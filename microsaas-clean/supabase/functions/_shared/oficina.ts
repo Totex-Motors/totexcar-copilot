@@ -45,6 +45,25 @@ export async function linkDaOficina(sb: any, token: string): Promise<string> {
 export const GUIA_OFICINA_PATH = "/guias/guia-oficina-parceira.pdf";
 export const guiaDaOficina = (link: string) => `${new URL(link).origin}${GUIA_OFICINA_PATH}`;
 
+// MARCAÇÕES DO CARRO 3D (estética e funilaria): o que vem da tela é limpo e limitado antes de guardar.
+const SEV_NOME: Record<number, string> = { 1: "leve", 2: "moderada", 3: "grave" };
+export function limparMarcacoes(v: any): { modelo: string; itens: any[] } | null {
+  const itens = (Array.isArray(v?.itens) ? v.itens : []).slice(0, 40).map((m: any) => {
+    const part = Math.round(Number(m?.part) || 0), sev = Math.min(3, Math.max(1, Math.round(Number(m?.sev) || 1)));
+    if (!(part > 0 && part < 40)) return null;
+    const vet = (a: any, n: number) => (Array.isArray(a) && a.length === n && a.every((x: any) => Number.isFinite(Number(x))) ? a.map((x: any) => Number(x)) : null);
+    return {
+      id: String(m.id || crypto.randomUUID()).slice(0, 24), part, peca: String(m.peca || "").slice(0, 40), nome: String(m.nome || "Peça").slice(0, 60), grupo: String(m.grupo || "").slice(0, 24),
+      tipo: String(m.tipo || "Avaria").slice(0, 30), sev, obs: String(m.obs || "").trim().slice(0, 200),
+      servicos: (Array.isArray(m.servicos) ? m.servicos : []).slice(0, 12).map((s: any) => ({ id: String(s?.id || "").slice(0, 12), nome: String(s?.nome || "").slice(0, 80), mao: Math.min(99999, Math.max(0, Number(s?.mao) || 0)), mat: Math.min(99999, Math.max(0, Number(s?.mat) || 0)) })).filter((s: any) => s.nome),
+      ponto: vet(m.ponto, 3), normal: vet(m.normal, 3), modelo: String(m.modelo || "").slice(0, 30) || null,
+    };
+  }).filter(Boolean);
+  return itens.length ? { modelo: String(v?.modelo || "").slice(0, 30), itens } : null;
+}
+export const totalMarcacoes = (m: any): number => Math.round((m?.itens || []).reduce((s: number, x: any) => s + (x.servicos || []).reduce((a: number, y: any) => a + y.mao + y.mat, 0), 0) * 100) / 100;
+export const textoMarcacoes = (m: any): string => (m?.itens || []).map((x: any, i: number) => `${i + 1}. ${x.nome}: ${String(x.tipo).toLowerCase()} (${SEV_NOME[x.sev] || "leve"})${x.servicos?.length ? ` · ${x.servicos.map((s: any) => s.nome).join(", ")}` : ""}${x.obs ? ` · ${x.obs}` : ""}`).join("\n");
+
 // Foto que vem do celular como data URL (a tela já comprime). Guarda no Storage privado e devolve o caminho.
 export async function salvarFoto(sb: any, osId: string, campo: string, dataUrl: unknown): Promise<string | null> {
   const m = String(dataUrl || "").match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
@@ -162,7 +181,7 @@ export async function avisarNovaOS(sb: any, os: any, oficina: any, link: string,
   const primeira = !antes?.length && cat === "mecanica"; // o guia em PDF é o da oficina mecânica
   const guia = guiaDaOficina(link);
   const foi = await avisarOficina(sb, oficina,
-    `${cat === "estetica" ? "✨" : cat === "eletrica" ? "⚡" : "🔧"} *Ordem de serviço #${os.numero}* · ${os.dealership}\n\nO *${nomeCarro(os)}* foi enviado para *${oficina.nome}*.\nServiço pedido: ${serv}${os.pedido_obs ? `\nObs.: ${os.pedido_obs}` : ""}\n\nQuando o carro chegar, abra o link e confirme a chegada (km + foto do painel). No fim, registre o serviço por lá:\n${link}${primeira ? `\n\n📄 Como funciona (guia em PDF): ${guia}` : ""}`,
+    `${cat === "estetica" ? "✨" : cat === "eletrica" ? "⚡" : "🔧"} *Ordem de serviço #${os.numero}* · ${os.dealership}\n\nO *${nomeCarro(os)}* foi enviado para *${oficina.nome}*.\nServiço pedido: ${serv}${os.pedido_obs ? `\nObs.: ${os.pedido_obs}` : ""}${os.marcacoes?.itens?.length ? `\n\n*Marcado no carro (veja em 3D no link):*\n${textoMarcacoes(os.marcacoes)}` : ""}\n\nQuando o carro chegar, abra o link e confirme a chegada (km + foto do painel). No fim, registre o serviço por lá:\n${link}${primeira ? `\n\n📄 Como funciona (guia em PDF): ${guia}` : ""}`,
     cat === "mecanica"
       ? { name: "copilot_os_oficina", params: [`#${os.numero}`, os.dealership, nomeCarro(os), serv, link] }
       : { name: "copilot_os_parceiro", params: [`#${os.numero}`, os.dealership, nomeCarro(os), serv, link], reserva: "copilot_os_oficina" });
@@ -171,7 +190,7 @@ export async function avisarNovaOS(sb: any, os: any, oficina: any, link: string,
     const wa = await loadWaSettings(sb);
     await waSendDocument(wa, String(oficina.whatsapp).replace(/\D/g, ""), guia, "Guia da Oficina Parceira.pdf", "📄 Guia da oficina parceira: como receber os carros e registrar o serviço.").catch(() => false);
   }
-  await avisarGrupo(sb, os.dealership, `🔧 *OS #${os.numero}*: ${nomeCarro(os)} enviado para a *${oficina.nome}* (${serv})${os.km_saida ? ` · saiu com ${kmBR(os.km_saida)}` : ""}${os.enviada_por ? ` · por ${os.enviada_por}` : ""}.\nPrazo: ${PRAZO_HORAS}h.`).catch(() => false);
+  await avisarGrupo(sb, os.dealership, `🔧 *OS #${os.numero}*: ${nomeCarro(os)} enviado para a *${oficina.nome}* (${serv})${os.km_saida ? ` · saiu com ${kmBR(os.km_saida)}` : ""}${os.enviada_por ? ` · por ${os.enviada_por}` : ""}.${os.marcacoes?.itens?.length ? `\n${os.marcacoes.itens.length} ${os.marcacoes.itens.length === 1 ? "peça marcada" : "peças marcadas"} no carro 3D${Number(os.valor_estimado) > 0 ? ` · valor de referência ${reais(os.valor_estimado)}` : ""}.` : ""}\nPrazo: ${PRAZO_HORAS}h.`).catch(() => false);
 }
 
 export async function avisarChegada(sb: any, os: any, oficina: any): Promise<void> {
