@@ -78,7 +78,7 @@ export const TOPICOS_PARCEIRO: Topico[] = [ // oficina mecânica
 
 // Parceiros de estética/funilaria e de autoelétrica: os mesmos assuntos, sem óleo, filtro e etiqueta.
 export function topicosParceiro(cat?: string | null): Topico[] {
-  if (cat !== "estetica" && cat !== "eletrica") return TOPICOS_PARCEIRO;
+  if (cat !== "estetica" && cat !== "eletrica" && cat !== "chaveiro") return TOPICOS_PARCEIRO;
   const eletrica = cat === "eletrica";
   const semOficina = (t: string) => t.replace(/Na oficina/g, "Com você").replace(/na oficina/g, "com você").replace("assim que o carro entrar com você", "assim que o carro chegar");
   return TOPICOS_PARCEIRO.map((t) => {

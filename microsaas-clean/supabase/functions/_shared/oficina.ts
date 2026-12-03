@@ -15,6 +15,7 @@ export const SERVICOS: Record<string, string> = {
   troca_oleo: "troca de óleo e filtro", revisao: "revisão",
   martelinho: "martelinho de ouro", funilaria: "funilaria e pintura", estetica: "polimento e estética",
   autoeletrica: "autoelétrica", injecao: "injeção eletrônica",
+  chave_copia: "cópia de chave", chave_codificada: "chave codificada ou telecomando", chave_abertura: "abertura, fechadura ou ignição",
   outro: "outro serviço",
 };
 // TIPOS DE PARCEIRO: cada um só recebe os serviços (e as mensagens) do seu ofício.
@@ -22,6 +23,7 @@ export const CATEGORIAS: Record<string, { nome: string; local: string; servicos:
   mecanica: { nome: "Mecânica", local: "oficina", servicos: ["troca_oleo", "revisao", "outro"] },
   estetica: { nome: "Estética e funilaria", local: "funilaria", servicos: ["martelinho", "funilaria", "estetica", "outro"] },
   eletrica: { nome: "Autoelétrica", local: "autoelétrica", servicos: ["autoeletrica", "injecao", "outro"] },
+  chaveiro: { nome: "Chaveiro", local: "chaveiro", servicos: ["chave_copia", "chave_codificada", "chave_abertura", "outro"] },
 };
 export const categoriaDe = (oficina: any): string => (CATEGORIAS[String(oficina?.categoria || "")] ? String(oficina.categoria) : "mecanica");
 export const servicosDaCategoria = (cat: string): Record<string, string> => Object.fromEntries((CATEGORIAS[cat] || CATEGORIAS.mecanica).servicos.map((k) => [k, SERVICOS[k]]));
@@ -192,7 +194,7 @@ export async function avisarNovaOS(sb: any, os: any, oficina: any, link: string,
   const primeira = !antes?.length && cat === "mecanica"; // o guia em PDF é o da oficina mecânica
   const guia = guiaDaOficina(link);
   const foi = await avisarOficina(sb, oficina,
-    `${cat === "estetica" ? "✨" : cat === "eletrica" ? "⚡" : "🔧"} *Ordem de serviço #${os.numero}* · ${os.dealership}\n\nO *${nomeCarro(os)}* foi enviado para *${oficina.nome}*.\nServiço pedido: ${serv}${os.pedido_obs ? `\nObs.: ${os.pedido_obs}` : ""}${os.marcacoes?.itens?.length ? `\n\n*Marcado no carro (veja em 3D no link):*\n${textoMarcacoes(os.marcacoes)}` : ""}\n\nQuando o carro chegar, abra o link e confirme a chegada (km + foto do painel). No fim, registre o serviço por lá:\n${link}${primeira ? `\n\n📄 Como funciona (guia em PDF): ${guia}` : ""}`,
+    `${cat === "estetica" ? "✨" : cat === "eletrica" ? "⚡" : cat === "chaveiro" ? "🔑" : "🔧"} *Ordem de serviço #${os.numero}* · ${os.dealership}\n\nO *${nomeCarro(os)}* foi enviado para *${oficina.nome}*.\nServiço pedido: ${serv}${os.pedido_obs ? `\nObs.: ${os.pedido_obs}` : ""}${os.marcacoes?.itens?.length ? `\n\n*Marcado no carro (veja em 3D no link):*\n${textoMarcacoes(os.marcacoes)}` : ""}\n\nQuando o carro chegar, abra o link e confirme a chegada (km + foto do painel). No fim, registre o serviço por lá:\n${link}${primeira ? `\n\n📄 Como funciona (guia em PDF): ${guia}` : ""}`,
     cat === "mecanica"
       ? { name: "copilot_os_oficina", params: [`#${os.numero}`, os.dealership, nomeCarro(os), serv, link] }
       : { name: "copilot_os_parceiro", params: [`#${os.numero}`, os.dealership, nomeCarro(os), serv, link], reserva: "copilot_os_oficina" });

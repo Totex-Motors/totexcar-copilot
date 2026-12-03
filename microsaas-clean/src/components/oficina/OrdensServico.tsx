@@ -344,7 +344,7 @@ export function OrdensServico({ dealership, modo, depoisDoBloco }: { dealership?
                 <div key={c} className="space-y-1"><Label className="text-xs">{l}</Label><Input value={String(ofForm[c] ?? "")} onChange={(e) => setOfForm({ ...ofForm, [c]: e.target.value })} /></div>
               ))}
               <div className="space-y-1"><Label className="text-xs">Tipo de serviço *</Label>
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="grid grid-cols-2 gap-1.5">
                   {ORDEM_CATEGORIAS.map((c) => (
                     <button key={c} type="button" onClick={() => setOfForm({ ...ofForm, categoria: c })}
                       className={`rounded-lg border-2 px-2 py-2 text-xs font-medium ${categoriaDe(ofForm.categoria) === c ? "border-primary bg-primary/5" : "border-muted"}`}>{CATEGORIAS[c].nome}</button>
