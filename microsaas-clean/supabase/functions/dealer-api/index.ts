@@ -280,6 +280,23 @@ async function provisionSponsoredOwner(phone: string, name: string | null, deale
     await admin.from("users").update(premium).eq("id", exist[0].id);
     return exist[0].id;
   }
+  // O cliente já pode ter conta com o MESMO número gravado de outro jeito (com 55, sem o 9): reaproveita em
+  // vez de criar uma segunda conta, que deixaria o carro numa conta e a conversa do WhatsApp na outra.
+  try {
+    const so = (v: unknown) => { let d = String(v || "").replace(/\D/g, ""); if (d.length >= 12 && d.startsWith("55")) d = d.slice(2); return d; };
+    const meu = so(phone);
+    if (meu.length >= 10) {
+      const { data: mesmos } = await admin.from("users").select("id, phone, created_at").ilike("phone", `%${meu.slice(-8)}`).order("created_at", { ascending: false }).limit(20);
+      const ja = (mesmos || []).filter((u: any) => { const o = so(u.phone); return o.length < 10 || o.slice(0, 2) === meu.slice(0, 2); });
+      if (ja.length) {
+        const { data: comCarro } = await admin.from("accounts").select("user_id").in("user_id", ja.map((u: any) => u.id)).eq("is_active", true);
+        const dono = ja.find((u: any) => (comCarro || []).some((a: any) => a.user_id === u.id)) || ja[0];
+        const { email: _e, phone: _p, ...resto } = premium;
+        await admin.from("users").update(resto).eq("id", dono.id);
+        return dono.id;
+      }
+    }
+  } catch (e) { console.error("conta existente pelo telefone:", e); }
 
   const password = crypto.randomUUID().slice(0, 12);
   const { data: created, error } = await admin.auth.admin.createUser({
