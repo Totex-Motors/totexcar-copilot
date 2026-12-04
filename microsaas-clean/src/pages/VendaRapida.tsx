@@ -11,6 +11,7 @@ import { textoOsCarro } from "@/components/oficina/comum";
 import { CopilotoVendedor, abrirCopilotoNoAssunto } from "@/components/cliente/Copiloto";
 import { TOPICOS_VENDEDOR } from "@/components/cliente/copiloto-vendedor";
 import { SolicitacoesVendedor } from "@/components/oficina/Solicitacoes";
+import { ProspeccaoVendedor } from "@/components/dealer/Prospeccao";
 import { AlertaFinanciamento, CamposFotosFin, DialogFotosFin, FOTOS_FIN, NOME_FOTO_FIN, fotosFinVazias, fotosFinProntas, type FotosFin } from "@/components/dealer/FotosFinanciamento";
 import { RoteiroEntrega } from "@/components/dealer/RoteiroEntrega";
 import { EquipeShell } from "@/components/link/EquipeShell";
@@ -304,6 +305,7 @@ export default function VendaRapida() {
             </CardContent>
           </Card>
         )}
+        {!ok && <ProspeccaoVendedor token={String(token)} vendedor={info.vendedor.nome} loja={info.loja} />}
         {!ok && (
           <SolicitacoesVendedor token={String(token)} carros={[...info.carros, ...(info.vendidos || []).map((c) => ({ ...c, desc: `${c.desc} (vendido)` }))] as any} finProntos={info.fin_prontos} />
         )}
