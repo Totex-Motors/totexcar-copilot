@@ -682,9 +682,15 @@ async function vendaRapida(p: any): Promise<Response> {
   // gerente de manutenção ou do gerente geral; aqui ele acompanha só as dele.
   // PROSPECÇÃO: os clientes da base liberados para este vendedor (recompra/troca) e o andamento de cada um
   if (p.action === "venda_prosp_lista") {
-    const { data: cs } = await admin.from("prospeccao_contatos").select("id, status, obs, lote, liberado_em, primeiro_contato_em, updated_at, link_visto_em, interesse_em, cliente:clientes_base(nome, telefone, ultimo_modelo, ultima_compra, compras, carro_mais_caro)")
+    const { data: cs } = await admin.from("prospeccao_contatos").select("id, status, obs, lote, liberado_em, primeiro_contato_em, updated_at, link_visto_em, interesse_em, link_token, cliente:clientes_base(nome, telefone, ultimo_modelo, ultima_compra, compras, carro_mais_caro)")
       .eq("dealership", loja).eq("vendedor_id", membro.id).order("liberado_em", { ascending: false }).limit(400);
     const { data: ats } = await admin.from("prospeccao_atividades").select("contato_id, tipo, iniciado_em, duracao_seg, atendeu").eq("dealership", loja).eq("vendedor_id", membro.id).order("iniciado_em", { ascending: false }).limit(3000);
+    // o link da campanha de cada cliente já vai pronto na lista: assim o botão é um link direto do WhatsApp
+    // (no celular, abrir o WhatsApp depois de uma espera faz o navegador cair na página de download)
+    const semLink = (cs || []).filter((c: any) => !c.link_token);
+    await Promise.all(semLink.map(async (c: any) => { const tk = novoToken(); const { error } = await admin.from("prospeccao_contatos").update({ link_token: tk }).eq("id", c.id).is("link_token", null); if (!error) c.link_token = tk; }));
+    const { data: stL } = await admin.from("app_settings").select("app_url").eq("id", 1).maybeSingle();
+    const baseL = String(stL?.app_url || "https://copilot.totexmotors.com").replace(/\/+$/, "");
     const hojeBR = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
     const ehHoje = (iso: string) => new Date(new Date(iso).getTime() - 3 * 3600_000).toISOString().slice(0, 10) === hojeBR;
     const atDe: Record<string, any> = {};
@@ -693,7 +699,7 @@ async function vendaRapida(p: any): Promise<Response> {
       if (a.tipo === "whatsapp") { x.whats++; if (ehHoje(a.iniciado_em)) x.hoje_whats = true; }
       else { x.ligacoes++; if (a.atendeu) x.atendidas++; x.seg += Number(a.duracao_seg) || 0; if (ehHoje(a.iniciado_em)) x.hoje_lig = true; }
     }
-    return json({ ok: true, contatos: (cs || []).map((c: any) => ({ viu_link: !!c.link_visto_em, pediu: !!c.interesse_em, atividade: atDe[c.id] || null, id: c.id, status: c.status, obs: c.obs, lote: c.lote, atualizado_em: c.updated_at, nome: c.cliente?.nome || "Cliente", telefone: c.cliente?.telefone || null, modelo: c.cliente?.ultimo_modelo || null, ultima_compra: c.cliente?.ultima_compra || null, compras: c.cliente?.compras || 0,
+    return json({ ok: true, contatos: (cs || []).map((c: any) => ({ link: c.link_token ? `${baseL}/campanha/${c.link_token}` : null, viu_link: !!c.link_visto_em, pediu: !!c.interesse_em, atividade: atDe[c.id] || null, id: c.id, status: c.status, obs: c.obs, lote: c.lote, atualizado_em: c.updated_at, nome: c.cliente?.nome || "Cliente", telefone: c.cliente?.telefone || null, modelo: c.cliente?.ultimo_modelo || null, ultima_compra: c.cliente?.ultima_compra || null, compras: c.cliente?.compras || 0,
       // valor do carro: com uma compra só é o que o cliente pagou; com várias, é o carro de maior valor que ele comprou
       valor: Number(c.cliente?.carro_mais_caro) > 0 ? Number(c.cliente.carro_mais_caro) : null })) });
   }
