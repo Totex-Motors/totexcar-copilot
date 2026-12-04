@@ -6,6 +6,7 @@ import { useCusto } from "@/hooks/useCusto";
 import { HeroiCliente, Reais } from "@/components/cliente/HeroiCliente";
 import { CartaoDado, PecaPronta, Vazio } from "@/components/cliente/Pecas";
 import { lapColunas } from "@/lapidacao/pecas";
+import { CombustivelGratis } from "@/components/cliente/CombustivelGratis";
 
 const WA = "5511963786699";
 const brl = (v?: number | null) => v == null ? "—" : new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
@@ -25,6 +26,7 @@ export default function Custo() {
   return (
     <MgShell title="Custo do carro" back="/">
       <div className="stack">
+        <CombustivelGratis />
         {isLoading ? (
           <div className="card pad" style={{ textAlign: "center", color: "var(--muted)" }}>Calculando...</div>
         ) : !custo ? (

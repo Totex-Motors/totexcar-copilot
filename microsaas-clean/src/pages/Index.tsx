@@ -3,7 +3,7 @@ import { Navigate, Link } from "react-router-dom";
 import {
   TrendingUp, ChevronRight, Car, Repeat2, CreditCard, CalendarDays, FileCheck2, ShieldCheck,
   IdCard, LineChart, MessageCircle, Coins, Ticket, Landmark, Truck, Wrench, Plane, Warehouse,
-  Gift, Award, Banknote, FileText, Tag, LifeBuoy, Disc3, Store, FolderLock,
+  Gift, Award, Banknote, FileText, Tag, LifeBuoy, Disc3, Store, FolderLock, Fuel,
 } from "lucide-react";
 import { MgShell } from "@/components/mg/MgShell";
 import { useMarcaDaLoja } from "@/components/mg/marcaDaLoja";
@@ -12,6 +12,7 @@ import { TrendingDown, Minus } from "lucide-react";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { useVehicle } from "@/hooks/useAccounts";
 import { useTotalSpent } from "@/hooks/useTransactions";
+import { useCombustivelGratis } from "@/components/cliente/CombustivelGratis";
 import { supabase } from "@/integrations/supabase/client";
 
 const WA = "5511963786699";
@@ -31,6 +32,7 @@ export default function Index() {
   const { userData, userId, loading } = useCurrentUser();
   const { vehicle } = useVehicle(userId);
   const { data: totals } = useTotalSpent(userId);
+  const { data: comb } = useCombustivelGratis(userId);
   const marcaLoja = useMarcaDaLoja();
 
   const [fipe, setFipe] = useState<{ valor?: string; ref?: string; tend?: { nivel: string; resumo: string; quedas_seguidas: number }; loading: boolean }>({ loading: false });
@@ -65,6 +67,7 @@ export default function Index() {
     : null;
 
   const tiles = [
+    ...(comb?.beneficio ? [{ to: "/custo", ic: Fuel, cls: "ic-good", name: "Combustível grátis", meta: comb.beneficio.ativa ? `Restam R$ ${comb.beneficio.restante.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}` : "Benefício encerrado", tag: comb.beneficio.ativa ? `${comb.beneficio.dias} ${comb.beneficio.dias === 1 ? "dia" : "dias"}` : "Ver", tagcls: comb.beneficio.ativa ? "ok" : "due" }] : []),
     { to: "/multas", ic: CreditCard, cls: "ic-gain", name: "Débitos", meta: "IPVA, multas e taxas", tag: "Consultar", tagcls: "new" },
     { to: "/veiculo", ic: CalendarDays, cls: "ic-brand", name: "Vencimentos", meta: "Licenciamento, seguro", tag: sLic.ok && sSeg.ok ? "Em dia" : "Atenção", tagcls: sLic.ok && sSeg.ok ? "ok" : "due" },
     { to: "/manutencao", ic: Wrench, cls: "ic-brand", name: "Manutenção", meta: "Revisões por km", tag: "Ver", tagcls: "new" },
