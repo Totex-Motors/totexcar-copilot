@@ -53,6 +53,7 @@ export function ProspeccaoVendedor({ token, vendedor, loja, campanha }: { token:
   const chave = ["prospeccao", token];
   const { data, isLoading } = useQuery({ queryKey: chave, queryFn: async () => (await chamarVenda({ action: "venda_prosp_lista", t: token })) as { contatos: Contato[] }, refetchInterval: 120_000 });
   const [filtro, setFiltro] = useState<"fazer" | "andamento" | "todos">("fazer");
+  const [busca, setBusca] = useState("");
   const [aberto, setAberto] = useState<string | null>(null);
   const [obs, setObs] = useState<Record<string, string>>({});
   const [salvando, setSalvando] = useState<string | null>(null);
@@ -107,8 +108,11 @@ export function ProspeccaoVendedor({ token, vendedor, loja, campanha }: { token:
   const n = (s: string[]) => todos.filter((c) => s.includes(c.status)).length;
   const lista = useMemo(() => {
     const f = filtro === "fazer" ? todos.filter((c) => ["novo", "sem_resposta"].includes(c.status)) : filtro === "andamento" ? todos.filter((c) => ["conversando", "interessado", "agendou"].includes(c.status)) : todos;
-    return [...f].sort((a, b) => ORDEM.indexOf(a.status) - ORDEM.indexOf(b.status) || a.nome.localeCompare(b.nome));
-  }, [todos, filtro]);
+    const q = busca.trim().toLowerCase(), qn = q.replace(/\D/g, "");
+    // com busca, procura em todos (qualquer aba), para achar quem já foi chamado e continuar a conversa
+    const g = q ? todos.filter((c) => c.nome.toLowerCase().includes(q) || (qn.length >= 4 && String(c.telefone || "").replace(/\D/g, "").includes(qn))) : f;
+    return [...g].sort((a, b) => ORDEM.indexOf(a.status) - ORDEM.indexOf(b.status) || a.nome.localeCompare(b.nome));
+  }, [todos, filtro, busca]);
   if (!isLoading && !todos.length) return null; // sem clientes liberados, o bloco não aparece
 
   const marcar = async (c: Contato, status: string) => {
@@ -150,7 +154,8 @@ export function ProspeccaoVendedor({ token, vendedor, loja, campanha }: { token:
         <div className="flex flex-wrap gap-1">
           {([["fazer", `Para fazer (${n(["novo", "sem_resposta"])})`], ["andamento", `Em andamento (${n(["conversando", "interessado", "agendou"])})`], ["todos", `Todos (${todos.length})`]] as const).map(([k, l]) => <button key={k} type="button" onClick={() => setFiltro(k)} className={`text-xs px-3 py-1.5 rounded-full border whitespace-nowrap ${filtro === k ? "bg-primary text-primary-foreground border-primary" : "bg-white"}`}>{l}</button>)}
         </div>
-        {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : !lista.length ? <p className="text-sm text-muted-foreground">{filtro === "fazer" ? "Você já chamou todos. Bom trabalho!" : "Nenhum cliente aqui ainda."}</p> : (
+        <Input className="h-10" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar cliente pelo nome ou telefone" aria-label="Buscar cliente" />
+        {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : !lista.length ? <p className="text-sm text-muted-foreground">{busca.trim() ? "Nenhum cliente com esse nome ou telefone na sua lista." : filtro === "fazer" ? "Você já chamou todos. Bom trabalho!" : "Nenhum cliente aqui ainda."}</p> : (
           <div className="space-y-2">
             {lista.map((c) => {
               const msg = mensagemProspeccao(c, vendedor, loja, campanha), abre = aberto === c.id;
