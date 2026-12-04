@@ -682,7 +682,7 @@ async function vendaRapida(p: any): Promise<Response> {
   // gerente de manutenção ou do gerente geral; aqui ele acompanha só as dele.
   // PROSPECÇÃO: os clientes da base liberados para este vendedor (recompra/troca) e o andamento de cada um
   if (p.action === "venda_prosp_lista") {
-    const { data: cs } = await admin.from("prospeccao_contatos").select("id, status, obs, lote, liberado_em, primeiro_contato_em, updated_at, cliente:clientes_base(nome, telefone, ultimo_modelo, ultima_compra, compras, carro_mais_caro)")
+    const { data: cs } = await admin.from("prospeccao_contatos").select("id, status, obs, lote, liberado_em, primeiro_contato_em, updated_at, link_visto_em, interesse_em, cliente:clientes_base(nome, telefone, ultimo_modelo, ultima_compra, compras, carro_mais_caro)")
       .eq("dealership", loja).eq("vendedor_id", membro.id).order("liberado_em", { ascending: false }).limit(400);
     const { data: ats } = await admin.from("prospeccao_atividades").select("contato_id, tipo, iniciado_em, duracao_seg, atendeu").eq("dealership", loja).eq("vendedor_id", membro.id).order("iniciado_em", { ascending: false }).limit(3000);
     const hojeBR = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
@@ -693,7 +693,7 @@ async function vendaRapida(p: any): Promise<Response> {
       if (a.tipo === "whatsapp") { x.whats++; if (ehHoje(a.iniciado_em)) x.hoje_whats = true; }
       else { x.ligacoes++; if (a.atendeu) x.atendidas++; x.seg += Number(a.duracao_seg) || 0; if (ehHoje(a.iniciado_em)) x.hoje_lig = true; }
     }
-    return json({ ok: true, contatos: (cs || []).map((c: any) => ({ atividade: atDe[c.id] || null, id: c.id, status: c.status, obs: c.obs, lote: c.lote, atualizado_em: c.updated_at, nome: c.cliente?.nome || "Cliente", telefone: c.cliente?.telefone || null, modelo: c.cliente?.ultimo_modelo || null, ultima_compra: c.cliente?.ultima_compra || null, compras: c.cliente?.compras || 0,
+    return json({ ok: true, contatos: (cs || []).map((c: any) => ({ viu_link: !!c.link_visto_em, pediu: !!c.interesse_em, atividade: atDe[c.id] || null, id: c.id, status: c.status, obs: c.obs, lote: c.lote, atualizado_em: c.updated_at, nome: c.cliente?.nome || "Cliente", telefone: c.cliente?.telefone || null, modelo: c.cliente?.ultimo_modelo || null, ultima_compra: c.cliente?.ultima_compra || null, compras: c.cliente?.compras || 0,
       // valor do carro: com uma compra só é o que o cliente pagou; com várias, é o carro de maior valor que ele comprou
       valor: Number(c.cliente?.carro_mais_caro) > 0 ? Number(c.cliente.carro_mais_caro) : null })) });
   }
@@ -717,6 +717,14 @@ async function vendaRapida(p: any): Promise<Response> {
     const { data: nova } = await admin.from("prospeccao_atividades").insert({ dealership: loja, contato_id: c.id, vendedor_id: membro.id, tipo: tipoA, canal: tipoA === "ligacao" && p.canal === "whatsapp" ? "whatsapp" : "telefone" }).select("id").single();
     await admin.from("prospeccao_contatos").update({ updated_at: agora, ...(c.primeiro_contato_em ? {} : { primeiro_contato_em: agora }), ...(tipoA === "whatsapp" && c.status === "novo" ? { status: "sem_resposta" } : {}) }).eq("id", c.id);
     return json({ ok: true, atividade_id: nova?.id || null });
+  }
+  if (p.action === "venda_prosp_link") {
+    const { data: c } = await admin.from("prospeccao_contatos").select("id, link_token").eq("id", String(p.id || "")).eq("dealership", loja).eq("vendedor_id", membro.id).maybeSingle();
+    if (!c) return json({ error: "contato_nao_encontrado" }, 404);
+    let tk = c.link_token as string | null;
+    if (!tk) { tk = novoToken(); await admin.from("prospeccao_contatos").update({ link_token: tk }).eq("id", c.id); }
+    const { data: st } = await admin.from("app_settings").select("app_url").eq("id", 1).maybeSingle();
+    return json({ ok: true, link: `${String(st?.app_url || "https://copilot.totexmotors.com").replace(/\/+$/, "")}/campanha/${tk}` });
   }
   if (p.action === "venda_prosp_atualizar") {
     const st = String(p.status || "");
@@ -1140,6 +1148,40 @@ ACOES_DO_LINK.apoio_manutencao = ACOES_DO_LINK.gerente_manutencao;
 ACOES_DO_LINK.diretoria = ["link_me", "comb_resumo", "prosp_resumo", "fin_lista", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "crm_resumo", "crm_grupo", "posvenda_caso", "sol_lista", "entregas_lista", "posvenda_casos", "posvenda_stats",
   "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista", "oficinas_lista", "os_lista", "autoconf_fila", "scanner_lista"];
 
+// PÁGINA DA CAMPANHA para o cliente da prospecção (link pessoal, sem login). Mostra a campanha com as vagas
+// e o prazo reais; "Quero participar" avisa o vendedor. Depois da compra, a mesma página mostra o benefício:
+// código, saldo, prazo e postos. Só o primeiro nome do cliente aparece.
+async function campanhaPublica(p: any): Promise<Response> {
+  const k = String(p.k || "");
+  if (k.length < 16) return json({ error: "link_invalido" }, 404);
+  const { data: c0 } = await admin.from("prospeccao_contatos").select("id, dealership, status, vendedor_id, cliente_id, link_visto_em, interesse_em, cliente:clientes_base(nome, ultimo_modelo, nao_contatar)").eq("link_token", k).maybeSingle();
+  const c: any = c0;
+  if (!c) return json({ error: "link_invalido" }, 404);
+  const camp = await campanhaDaLoja(admin, c.dealership);
+  if (!camp) return json({ error: "link_invalido" }, 404);
+  const { data: vend } = await admin.from("posvenda_equipe").select("nome, phone").eq("id", c.vendedor_id).maybeSingle();
+  const agora = new Date().toISOString();
+  const primeiro = String(c.cliente?.nome || "").trim().split(/\s+/)[0] || "";
+  if (p.action === "campanha_interesse") {
+    if (!c.interesse_em) {
+      await admin.from("prospeccao_contatos").update({ interesse_em: agora, updated_at: agora, ...(["novo", "sem_resposta", "conversando"].includes(c.status) ? { status: "interessado" } : {}) }).eq("id", c.id);
+      await avisarGrupo(admin, c.dealership, `🔥 *Combustível grátis*: ${primeiro}${c.cliente?.ultimo_modelo ? ` (comprou ${c.cliente.ultimo_modelo})` : ""} tocou em *Quero participar* na página da campanha.\n${vend?.nome ? `*${vend.nome}*` : "Vendedor"}: chame o cliente agora.`).catch(() => false);
+    }
+    return json({ ok: true });
+  }
+  if (!c.link_visto_em) await admin.from("prospeccao_contatos").update({ link_visto_em: agora }).eq("id", c.id);
+  const vg = await vagasDaCampanha(admin, camp);
+  const { data: parts } = await admin.from("combustivel_participantes").select("*").eq("dealership", c.dealership).eq("cliente_base_id", c.cliente_id).neq("status", "cancelada").order("created_at", { ascending: false }).limit(1);
+  const part = parts?.[0] || null;
+  const postos = (await postosDaLoja(admin, c.dealership)).map((x: any) => ({ nome: x.nome, endereco: x.endereco, cidade: x.cidade, telefone: x.telefone }));
+  const beneficio = part ? { codigo: `COMB-${String(part.numero).padStart(4, "0")}`, carro: part.carro, placa: part.placa, inicio: part.inicio, fim: part.fim, teto: Number(part.teto), ...(await saldoDe(admin, part)) } : null;
+  const zap = String(vend?.phone || "").replace(/\D/g, "");
+  return json({ ok: true, cliente: primeiro, loja: c.dealership, modelo: c.cliente?.ultimo_modelo || null,
+    vendedor: { nome: vend?.nome || null, whatsapp: zap ? (zap.length <= 11 ? `55${zap}` : zap) : null },
+    campanha: { nome: camp.nome, teto: Number(camp.teto), dias: camp.dias, vagas: camp.vagas_lote, restam: vg.restam, prazo: camp.prazo, aberta: vg.aberta },
+    pediu: !!c.interesse_em, beneficio, postos, regras: textoRegras(camp, part || undefined) });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
 
@@ -1148,6 +1190,7 @@ Deno.serve(async (req) => {
     const pv = await req.clone().json();
     if (typeof pv?.action === "string" && pv.action.startsWith("venda_")) return await vendaRapida(pv);
     if (typeof pv?.action === "string" && pv.action.startsWith("parceiro_")) return await oficinaParceira(pv);
+    if (typeof pv?.action === "string" && pv.action.startsWith("campanha_")) return await campanhaPublica(pv);
   } catch { /* corpo vazio ou não-JSON: segue o fluxo normal */ }
 
   let p: any = {};
