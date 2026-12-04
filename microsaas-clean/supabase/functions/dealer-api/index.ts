@@ -678,7 +678,37 @@ async function vendaRapida(p: any): Promise<Response> {
   if (p.action === "venda_prosp_lista") {
     const { data: cs } = await admin.from("prospeccao_contatos").select("id, status, obs, lote, liberado_em, primeiro_contato_em, updated_at, cliente:clientes_base(nome, telefone, ultimo_modelo, ultima_compra, compras)")
       .eq("dealership", loja).eq("vendedor_id", membro.id).order("liberado_em", { ascending: false }).limit(400);
-    return json({ ok: true, contatos: (cs || []).map((c: any) => ({ id: c.id, status: c.status, obs: c.obs, lote: c.lote, atualizado_em: c.updated_at, nome: c.cliente?.nome || "Cliente", telefone: c.cliente?.telefone || null, modelo: c.cliente?.ultimo_modelo || null, ultima_compra: c.cliente?.ultima_compra || null, compras: c.cliente?.compras || 0 })) });
+    const { data: ats } = await admin.from("prospeccao_atividades").select("contato_id, tipo, iniciado_em, duracao_seg, atendeu").eq("dealership", loja).eq("vendedor_id", membro.id).order("iniciado_em", { ascending: false }).limit(3000);
+    const hojeBR = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+    const ehHoje = (iso: string) => new Date(new Date(iso).getTime() - 3 * 3600_000).toISOString().slice(0, 10) === hojeBR;
+    const atDe: Record<string, any> = {};
+    for (const a of ats || []) {
+      const x = (atDe[a.contato_id] ||= { whats: 0, ligacoes: 0, atendidas: 0, seg: 0, ultima: a.iniciado_em, hoje_whats: false, hoje_lig: false });
+      if (a.tipo === "whatsapp") { x.whats++; if (ehHoje(a.iniciado_em)) x.hoje_whats = true; }
+      else { x.ligacoes++; if (a.atendeu) x.atendidas++; x.seg += Number(a.duracao_seg) || 0; if (ehHoje(a.iniciado_em)) x.hoje_lig = true; }
+    }
+    return json({ ok: true, contatos: (cs || []).map((c: any) => ({ atividade: atDe[c.id] || null, id: c.id, status: c.status, obs: c.obs, lote: c.lote, atualizado_em: c.updated_at, nome: c.cliente?.nome || "Cliente", telefone: c.cliente?.telefone || null, modelo: c.cliente?.ultimo_modelo || null, ultima_compra: c.cliente?.ultima_compra || null, compras: c.cliente?.compras || 0 })) });
+  }
+  // REGISTRO DO CONTATO: o toque em "WhatsApp" ou em "Ligar". A ligação é fechada depois, com a duração
+  // (medida pela tela entre sair para ligar e voltar, que o vendedor confirma) e se o cliente atendeu.
+  if (p.action === "venda_prosp_atividade") {
+    const agora = new Date().toISOString();
+    if (p.atividade_id) {
+      const seg = Math.min(14400, Math.max(0, Math.round(Number(p.duracao_seg) || 0)));
+      const atendeu = p.atendeu === true;
+      const { data: at } = await admin.from("prospeccao_atividades").update({ duracao_seg: atendeu ? seg : 0, atendeu }).eq("id", String(p.atividade_id)).eq("vendedor_id", membro.id).eq("tipo", "ligacao").select("contato_id").maybeSingle();
+      if (!at) return json({ error: "atividade_nao_encontrada" }, 404);
+      // quem estava "para chamar" ou "sem resposta" anda sozinho: atendeu = conversando; não atendeu = sem resposta
+      const { data: c } = await admin.from("prospeccao_contatos").select("id, status").eq("id", at.contato_id).maybeSingle();
+      if (c && ["novo", "sem_resposta"].includes(c.status)) await admin.from("prospeccao_contatos").update({ status: atendeu ? "conversando" : "sem_resposta", updated_at: agora }).eq("id", c.id);
+      return json({ ok: true });
+    }
+    const tipoA = p.tipo === "ligacao" ? "ligacao" : "whatsapp";
+    const { data: c } = await admin.from("prospeccao_contatos").select("id, status, primeiro_contato_em").eq("id", String(p.id || "")).eq("dealership", loja).eq("vendedor_id", membro.id).maybeSingle();
+    if (!c) return json({ error: "contato_nao_encontrado" }, 404);
+    const { data: nova } = await admin.from("prospeccao_atividades").insert({ dealership: loja, contato_id: c.id, vendedor_id: membro.id, tipo: tipoA }).select("id").single();
+    await admin.from("prospeccao_contatos").update({ updated_at: agora, ...(c.primeiro_contato_em ? {} : { primeiro_contato_em: agora }), ...(tipoA === "whatsapp" && c.status === "novo" ? { status: "sem_resposta" } : {}) }).eq("id", c.id);
+    return json({ ok: true, atividade_id: nova?.id || null });
   }
   if (p.action === "venda_prosp_atualizar") {
     const st = String(p.status || "");
@@ -1211,10 +1241,16 @@ Deno.serve(async (req) => {
         ]);
         const corte = new Date(Date.now() - 3 * 365.25 * 86400000).toISOString().slice(0, 10);
         const { count: antigos } = await admin.from("clientes_base").select("id", { count: "exact", head: true }).eq("dealership", writeStore).eq("nao_contatar", false).lte("ultima_compra", corte).not("telefone", "is", null);
+        const { data: ats } = await admin.from("prospeccao_atividades").select("vendedor_id, tipo, iniciado_em, duracao_seg, atendeu").eq("dealership", writeStore).order("iniciado_em", { ascending: false }).limit(20000);
+        const hojeBR = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+        const ehHoje = (iso: string) => new Date(new Date(iso).getTime() - 3 * 3600_000).toISOString().slice(0, 10) === hojeBR;
         const vendedores = (vs || []).map((v: any) => {
           const d = (cs || []).filter((c: any) => c.vendedor_id === v.id);
+          const av = (ats || []).filter((a: any) => a.vendedor_id === v.id), lig = av.filter((a: any) => a.tipo === "ligacao");
           const n = (s: string[]) => d.filter((c: any) => s.includes(c.status)).length;
-          return { id: v.id, nome: v.nome, total: d.length, novos: n(["novo"]), contatados: d.length - n(["novo"]), sem_resposta: n(["sem_resposta"]), conversando: n(["conversando"]), interessados: n(["interessado"]), agendou: n(["agendou"]), vendeu: n(["vendeu"]), sem_interesse: n(["sem_interesse", "nao_contatar"]), numero_errado: n(["numero_errado"]) };
+          return { whats: av.filter((a: any) => a.tipo === "whatsapp").length, ligacoes: lig.length, atendidas: lig.filter((a: any) => a.atendeu).length, seg_ligacao: lig.reduce((t: number, a: any) => t + (Number(a.duracao_seg) || 0), 0),
+            hoje_whats: av.filter((a: any) => a.tipo === "whatsapp" && ehHoje(a.iniciado_em)).length, hoje_ligacoes: lig.filter((a: any) => ehHoje(a.iniciado_em)).length,
+            id: v.id, nome: v.nome, total: d.length, novos: n(["novo"]), contatados: d.length - n(["novo"]), sem_resposta: n(["sem_resposta"]), conversando: n(["conversando"]), interessados: n(["interessado"]), agendou: n(["agendou"]), vendeu: n(["vendeu"]), sem_interesse: n(["sem_interesse", "nao_contatar"]), numero_errado: n(["numero_errado"]) };
         });
         const quentes = (cs || []).filter((c: any) => ["interessado", "agendou", "vendeu"].includes(c.status)).sort((a: any, b: any) => String(b.updated_at).localeCompare(String(a.updated_at))).slice(0, 30)
           .map((c: any) => ({ vendedor: (vs || []).find((v: any) => v.id === c.vendedor_id)?.nome || "", cliente: String(c.cliente?.nome || "Cliente").split(" ")[0], modelo: c.cliente?.ultimo_modelo || null, status: c.status, obs: c.obs, em: c.updated_at }));
