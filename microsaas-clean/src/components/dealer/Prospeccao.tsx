@@ -69,14 +69,14 @@ export function ProspeccaoVendedor({ token, vendedor, loja }: { token: string; v
     document.addEventListener("visibilitychange", voltou); window.addEventListener("focus", voltou);
     return () => { document.removeEventListener("visibilitychange", voltou); window.removeEventListener("focus", voltou); };
   }, []);
-  const registrar = async (c: Contato, tipo: "whatsapp" | "ligacao") => {
-    try { const r = await chamarVenda({ action: "venda_prosp_atividade", t: token, id: c.id, tipo }); qc.invalidateQueries({ queryKey: chave }); return (r?.atividade_id as string) || null; }
+  const registrar = async (c: Contato, tipo: "whatsapp" | "ligacao", canal?: "whatsapp" | "telefone") => {
+    try { const r = await chamarVenda({ action: "venda_prosp_atividade", t: token, id: c.id, tipo, canal }); qc.invalidateQueries({ queryKey: chave }); return (r?.atividade_id as string) || null; }
     catch { return null; }
   };
-  const ligar = (c: Contato) => {
+  const ligar = (c: Contato, canal: "whatsapp" | "telefone" = "telefone") => {
     const l = { c, atividade: null as string | null, inicio: Date.now() };
     emLigacao.current = l;
-    registrar(c, "ligacao").then((id) => { l.atividade = id; setFimLig((f) => (f && f.c.id === c.id && !f.atividade ? { ...f, atividade: id } : f)); });
+    registrar(c, "ligacao", canal).then((id) => { l.atividade = id; setFimLig((f) => (f && f.c.id === c.id && !f.atividade ? { ...f, atividade: id } : f)); });
   };
   const fecharLigacao = async (atendeu: boolean) => {
     if (!fimLig) return;
@@ -107,7 +107,7 @@ export function ProspeccaoVendedor({ token, vendedor, loja }: { token: string; v
     <Card className="border-0 shadow-md" data-guia="prospeccao">
       <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><Target className="w-4 h-4 text-primary" /> Prospecção: clientes para chamar</CardTitle></CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-xs text-muted-foreground">Clientes que compraram na loja há mais de 3 anos, separados para você. <b>Ligar</b> abre a chamada no seu celular e <b>WhatsApp</b> abre a conversa com a mensagem pronta. Cada toque fica registrado.</p>
+        <p className="text-xs text-muted-foreground">Clientes que compraram na loja há mais de 3 anos, separados para você. <b>Ligar pelo WhatsApp</b> abre a conversa do cliente: toque no telefone no topo para fazer a chamada de voz. <b>Mandar mensagem</b> abre a conversa com o texto pronto. O número do cliente também liga pela linha normal. Cada toque fica registrado.</p>
         {daTarefa.length > 0 && (
           <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-3 space-y-2" data-guia="prospeccao-tarefa">
             <div className="font-semibold text-sm flex items-center gap-1.5"><ListChecks className="w-4 h-4 text-primary" /> Tarefa de hoje: ligar e mandar WhatsApp para os {daTarefa.length} clientes</div>
@@ -152,8 +152,8 @@ export function ProspeccaoVendedor({ token, vendedor, loja }: { token: string; v
                     </div>
                   )}
                   <div className="flex flex-wrap gap-2">
-                    {c.telefone && c.status !== "nao_contatar" && c.status !== "numero_errado" && <Button size="sm" className="h-9 gap-1" asChild><a href={`tel:+55${c.telefone}`} onClick={() => ligar(c)}>{c.atividade?.hoje_lig ? <CheckCircle2 className="w-4 h-4" /> : <PhoneCall className="w-4 h-4" />} Ligar</a></Button>}
-                    {c.telefone && c.status !== "nao_contatar" && c.status !== "numero_errado" && <Button size="sm" className="h-9 gap-1 bg-green-600 hover:bg-green-700" asChild><a href={`https://wa.me/55${c.telefone}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" onClick={() => { registrar(c, "whatsapp"); setAberto(c.id); }}>{c.atividade?.hoje_whats ? <CheckCircle2 className="w-4 h-4" /> : <MessageCircle className="w-4 h-4" />} WhatsApp</a></Button>}
+                    {c.telefone && c.status !== "nao_contatar" && c.status !== "numero_errado" && <Button size="sm" className="h-9 gap-1" asChild><a href={`https://wa.me/55${c.telefone}`} target="_blank" rel="noreferrer" onClick={() => { ligar(c, "whatsapp"); toast({ title: "No WhatsApp, toque no telefone no topo da conversa", description: "É a chamada de voz. Ao voltar para cá, registre como foi." }); }}>{c.atividade?.hoje_lig ? <CheckCircle2 className="w-4 h-4" /> : <PhoneCall className="w-4 h-4" />} Ligar pelo WhatsApp</a></Button>}
+                    {c.telefone && c.status !== "nao_contatar" && c.status !== "numero_errado" && <Button size="sm" className="h-9 gap-1 bg-green-600 hover:bg-green-700" asChild><a href={`https://wa.me/55${c.telefone}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" onClick={() => { registrar(c, "whatsapp"); setAberto(c.id); }}>{c.atividade?.hoje_whats ? <CheckCircle2 className="w-4 h-4" /> : <MessageCircle className="w-4 h-4" />} Mandar mensagem</a></Button>}
                     <Button size="sm" variant="outline" className="h-9" onClick={() => setAberto(abre ? null : c.id)}>{abre ? "Fechar" : "Marcar como ficou"}</Button>
                   </div>
                   {abre && (
