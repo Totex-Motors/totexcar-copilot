@@ -674,6 +674,28 @@ async function vendaRapida(p: any): Promise<Response> {
   }
   // SOLICITAÇÕES do vendedor (lavagem, laudo cautelar/ECV, acessórios...): entram aguardando aprovação do
   // gerente de manutenção ou do gerente geral; aqui ele acompanha só as dele.
+  // PROSPECÇÃO: os clientes da base liberados para este vendedor (recompra/troca) e o andamento de cada um
+  if (p.action === "venda_prosp_lista") {
+    const { data: cs } = await admin.from("prospeccao_contatos").select("id, status, obs, lote, liberado_em, primeiro_contato_em, updated_at, cliente:clientes_base(nome, telefone, ultimo_modelo, ultima_compra, compras)")
+      .eq("dealership", loja).eq("vendedor_id", membro.id).order("liberado_em", { ascending: false }).limit(400);
+    return json({ ok: true, contatos: (cs || []).map((c: any) => ({ id: c.id, status: c.status, obs: c.obs, lote: c.lote, atualizado_em: c.updated_at, nome: c.cliente?.nome || "Cliente", telefone: c.cliente?.telefone || null, modelo: c.cliente?.ultimo_modelo || null, ultima_compra: c.cliente?.ultima_compra || null, compras: c.cliente?.compras || 0 })) });
+  }
+  if (p.action === "venda_prosp_atualizar") {
+    const st = String(p.status || "");
+    if (!STATUS_PROSP.includes(st)) return json({ error: "status_invalido" }, 400);
+    const { data: c } = await admin.from("prospeccao_contatos").select("id, cliente_id, primeiro_contato_em").eq("id", String(p.id || "")).eq("dealership", loja).eq("vendedor_id", membro.id).maybeSingle();
+    if (!c) return json({ error: "contato_nao_encontrado" }, 404);
+    const agora = new Date().toISOString();
+    await admin.from("prospeccao_contatos").update({ status: st, obs: String(p.obs || "").trim().slice(0, 500) || null, updated_at: agora, ...(st !== "novo" && !c.primeiro_contato_em ? { primeiro_contato_em: agora } : {}) }).eq("id", c.id);
+    // pediu para não ser procurado: vale para a loja inteira, não só para este vendedor
+    if (st === "nao_contatar") await admin.from("clientes_base").update({ nao_contatar: true }).eq("id", c.cliente_id);
+    if (st === "interessado" || st === "agendou" || st === "vendeu") {
+      const { data: cli } = await admin.from("clientes_base").select("nome, ultimo_modelo").eq("id", c.cliente_id).maybeSingle();
+      const rot: Record<string, string> = { interessado: "tem interesse", agendou: "agendou visita", vendeu: "fechou negócio" };
+      await avisarGrupo(admin, loja, `🎯 *Prospecção*: ${membro.nome} · cliente ${String(cli?.nome || "").split(" ")[0]}${cli?.ultimo_modelo ? ` (comprou ${cli.ultimo_modelo})` : ""} *${rot[st]}*.${p.obs ? `\n📝 ${String(p.obs).slice(0, 200)}` : ""}`).catch(() => false);
+    }
+    return json({ ok: true });
+  }
   if (p.action === "venda_sol_lista") {
     const desde = new Date(Date.now() - 30 * 86400000).toISOString();
     const { data } = await admin.from("solicitacoes_internas").select("*").eq("dealership", loja).eq("solicitado_por_id", membro.id)
@@ -897,6 +919,7 @@ const quandoBR = (iso?: string | null) => {
 };
 const carroSol = (x: any) => x.car_desc ? `${x.car_desc}${x.placa ? ` (${x.placa})` : ""}` : (x.placa || "sem carro");
 const GERENTES_SOL = ["gerente_manutencao", "gerente_geral"];
+const STATUS_PROSP = ["novo", "sem_resposta", "conversando", "interessado", "agendou", "vendeu", "sem_interesse", "numero_errado", "nao_contatar"];
 const SOL_ABERTA = ["aberta", "em_andamento"];
 const fichaSol = (x: any) => [
   `🚗 ${carroSol(x)}`,
@@ -1070,13 +1093,13 @@ const ACOES_DO_LINK: Record<string, string[]> = {
   // apoio de manutenção (leva os carros pras oficinas): o mesmo link do gerente de manutenção; fica fora da
   // escada de atendimento do pós-venda (escalarPara só olha gerente_manutencao / gerente_geral)
   apoio_manutencao: [],
-  gerente_geral: ["link_me", "fin_lista", "fin_foto", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "crm_resumo", "crm_grupo", "sol_lista", "sol_criar", "mot_importar", "mot_gasto_add", "mot_gasto_del", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "sol_aprovar", "sol_recusar", "entregas_lista", "posvenda_casos", "posvenda_caso", "posvenda_stats", "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista",
+  gerente_geral: ["link_me", "prosp_resumo", "prosp_liberar", "fin_lista", "fin_foto", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "crm_resumo", "crm_grupo", "sol_lista", "sol_criar", "mot_importar", "mot_gasto_add", "mot_gasto_del", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "sol_aprovar", "sol_recusar", "entregas_lista", "posvenda_casos", "posvenda_caso", "posvenda_stats", "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista",
     "oficinas_lista", "os_lista", "autoconf_fila", "scanner_lista"],
 };
 
 ACOES_DO_LINK.apoio_manutencao = ACOES_DO_LINK.gerente_manutencao;
 // diretoria (dona/sócia): vê tudo o que o gerente geral vê, mas só leitura — não aprova, não pede, não assume
-ACOES_DO_LINK.diretoria = ["link_me", "fin_lista", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "crm_resumo", "crm_grupo", "posvenda_caso", "sol_lista", "entregas_lista", "posvenda_casos", "posvenda_stats",
+ACOES_DO_LINK.diretoria = ["link_me", "prosp_resumo", "fin_lista", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "crm_resumo", "crm_grupo", "posvenda_caso", "sol_lista", "entregas_lista", "posvenda_casos", "posvenda_stats",
   "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista", "oficinas_lista", "os_lista", "autoconf_fila", "scanner_lista"];
 
 Deno.serve(async (req) => {
@@ -1177,6 +1200,38 @@ Deno.serve(async (req) => {
       }
 
       // SOLICITAÇÕES INTERNAS: a agenda de serviços nos carros da loja, compras e laudos
+      // PROSPECÇÃO na gerência: andamento por vendedor e quantos clientes da base ainda podem ser liberados
+      case "prosp_resumo": {
+        if (!writeStore) return json({ error: "sem_loja" }, 400);
+        const [{ data: cs }, { data: vs }, { count: base }, { count: semContato }] = await Promise.all([
+          admin.from("prospeccao_contatos").select("vendedor_id, status, lote, updated_at, obs, cliente:clientes_base(nome, ultimo_modelo)").eq("dealership", writeStore).limit(5000),
+          admin.from("posvenda_equipe").select("id, nome").eq("dealership", writeStore).eq("papel", "vendedor").eq("ativo", true).order("nome"),
+          admin.from("clientes_base").select("id", { count: "exact", head: true }).eq("dealership", writeStore),
+          admin.from("clientes_base").select("id", { count: "exact", head: true }).eq("dealership", writeStore).eq("nao_contatar", true),
+        ]);
+        const corte = new Date(Date.now() - 3 * 365.25 * 86400000).toISOString().slice(0, 10);
+        const { count: antigos } = await admin.from("clientes_base").select("id", { count: "exact", head: true }).eq("dealership", writeStore).eq("nao_contatar", false).lte("ultima_compra", corte).not("telefone", "is", null);
+        const vendedores = (vs || []).map((v: any) => {
+          const d = (cs || []).filter((c: any) => c.vendedor_id === v.id);
+          const n = (s: string[]) => d.filter((c: any) => s.includes(c.status)).length;
+          return { id: v.id, nome: v.nome, total: d.length, novos: n(["novo"]), contatados: d.length - n(["novo"]), sem_resposta: n(["sem_resposta"]), conversando: n(["conversando"]), interessados: n(["interessado"]), agendou: n(["agendou"]), vendeu: n(["vendeu"]), sem_interesse: n(["sem_interesse", "nao_contatar"]), numero_errado: n(["numero_errado"]) };
+        });
+        const quentes = (cs || []).filter((c: any) => ["interessado", "agendou", "vendeu"].includes(c.status)).sort((a: any, b: any) => String(b.updated_at).localeCompare(String(a.updated_at))).slice(0, 30)
+          .map((c: any) => ({ vendedor: (vs || []).find((v: any) => v.id === c.vendedor_id)?.nome || "", cliente: String(c.cliente?.nome || "Cliente").split(" ")[0], modelo: c.cliente?.ultimo_modelo || null, status: c.status, obs: c.obs, em: c.updated_at }));
+        return json({ ok: true, vendedores, quentes, base: base || 0, distribuidos: (cs || []).length, nao_contatar: semContato || 0, antigos: antigos || 0, pode_liberar: !me?.membro || me.membro.papel === "gerente_geral" });
+      }
+      // libera mais N clientes da base para cada vendedor (dono ou gerente geral)
+      case "prosp_liberar": {
+        if (!writeStore) return json({ error: "sem_loja" }, 400);
+        if (me?.membro && me.membro.papel !== "gerente_geral") return json({ error: "so_gerente_geral" }, 403);
+        const porV = Math.min(100, Math.max(1, Math.round(Number(p.por_vendedor) || 30)));
+        const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+        const { data: n, error } = await admin.rpc("prospeccao_distribuir", { p_loja: writeStore, p_por_vendedor: porV, p_lote: `Recompra 3 anos · ${hoje}`, p_anos: 3 });
+        if (error) return json({ error: error.message }, 400);
+        if (Number(n) > 0) await avisarGrupo(admin, writeStore, `🎯 *Prospecção*: ${n} clientes da base liberados para os vendedores (até ${porV} para cada um), por ${me?.name || "gerência"}.\nSão clientes que compraram há mais de 3 anos. Cada vendedor vê os seus no link dele, em *Prospecção*.`).catch(() => false);
+        return json({ ok: true, liberados: Number(n) || 0 });
+      }
+
       case "sol_lista": {
         if (!writeStore) return json({ error: "sem_loja" }, 400);
         const desde = new Date(Date.now() - 60 * 86400000).toISOString();
