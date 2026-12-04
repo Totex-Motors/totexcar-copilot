@@ -332,6 +332,7 @@ export interface Solicitacao {
   assumida_em: string | null; concluida_em: string | null; concluida_por: string | null; obs_conclusao: string | null; valor: number | null;
   cancelada_em: string | null; cancelada_por: string | null; created_at: string; updated_at: string;
   origem_tipo?: string | null; local_retirada?: string | null; local_entrega?: string | null; contato?: string | null; // demandas dos motoristas
+  gastos?: { id: string; tipo: string; valor: number; obs: string | null; foto: string | null; por: string | null; por_id: string | null; em: string }[]; // notinhas
 }
 export interface SolicitacoesDados {
   para_aprovar?: Solicitacao[]; abertas: Solicitacao[]; encerradas: Solicitacao[]; tipos: Record<string, string>;
