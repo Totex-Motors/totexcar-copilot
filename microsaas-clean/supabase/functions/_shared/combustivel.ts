@@ -3,7 +3,8 @@
 // o que acontecer primeiro. O cliente abastece no posto parceiro (o posto cobra a loja), fotografa a nota e
 // manda no WhatsApp do Co-pilot, que soma no saldo. Lotes de vagas reais: acabou o lote, só entra quem a
 // gerência incluir depois de abrir outro.
-import { avisarGrupo, variantesTel } from "./posvenda.ts";
+import { avisarGrupo, variantesTel, janelaAberta } from "./posvenda.ts";
+import { loadWaSettings, waSendText, waSendTemplate } from "./wa.ts";
 
 export const reais = (n: unknown) => `R$ ${(Number(n) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const dataBR = (d: string | Date) => new Date(typeof d === "string" && d.length === 10 ? `${d}T12:00:00Z` : d).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" });
@@ -62,6 +63,7 @@ export function textoRegras(camp: any, part?: any): string {
     `6. O benefício é pessoal, não vale dinheiro e o saldo que sobrar não é devolvido nem transferido.`,
     `7. Passou do valor ou do prazo, o que exceder é por conta do cliente.`,
     `8. Uso fora das regras (outro carro, nota repetida ou adulterada) cancela o benefício.`,
+    `9. *Indique e ganhe:* quem está na campanha e indica um amigo recebe *${reais(camp.premio_indicacao ?? 500)} no Pix* se o indicado comprar um carro na ${camp.dealership}. O Pix sai depois da entrega do carro do indicado. Vale a primeira indicação registrada de cada pessoa, e o indicado não pode já estar em atendimento na loja.`,
   ].join("\n");
 }
 export async function textoSaldo(sb: any, part: any): Promise<string> {
@@ -148,5 +150,52 @@ export async function registrarNota(sb: any, part: any, n: { valor: number; litr
   }
   const passou = valor > aceito;
   if (depois.restante <= 0) await sb.from("combustivel_participantes").update({ status: "encerrada" }).eq("id", part.id);
-  return { nota, texto: `✅ Nota de ${reais(valor)} registrada${posto ? ` · ${posto.nome}` : ""}.${passou ? ` Entraram ${reais(aceito)}, que era o que restava do benefício; a diferença de ${reais(valor - aceito)} é por sua conta.` : ""}\nUsado: ${reais(depois.usado)} de ${reais(part.teto)} · disponível: *${reais(depois.restante)}*${depois.restante > 0 ? ` · vale até ${dataBR(part.fim)} (${depois.dias} ${depois.dias === 1 ? "dia" : "dias"})` : "\nVocê usou todo o valor do benefício. Obrigado por participar!"}` };
+  const perto = depois.restante > 0 && (depois.dias <= 5 || depois.restante <= 300);
+  if (perto && !part.aviso_fim_em) await sb.from("combustivel_participantes").update({ aviso_fim_em: new Date().toISOString() }).eq("id", part.id);
+  return { nota, texto: `${perto ? `⚠️ Seu benefício está perto do fim: ${depois.dias <= 5 ? `faltam ${depois.dias} ${depois.dias === 1 ? "dia" : "dias"}` : `restam ${reais(depois.restante)}`}.\n` : ""}✅ Nota de ${reais(valor)} registrada${posto ? ` · ${posto.nome}` : ""}.${passou ? ` Entraram ${reais(aceito)}, que era o que restava do benefício; a diferença de ${reais(valor - aceito)} é por sua conta.` : ""}\nUsado: ${reais(depois.usado)} de ${reais(part.teto)} · disponível: *${reais(depois.restante)}*${depois.restante > 0 ? ` · vale até ${dataBR(part.fim)} (${depois.dias} ${depois.dias === 1 ? "dia" : "dias"})` : "\nVocê usou todo o valor do benefício. Obrigado por participar!"}` };
+}
+
+// AVISO DE FIM (tick): faltando 5 dias ou R$ 300, o cliente é avisado uma vez. Conversa aberta nas últimas
+// 24h = texto livre; fora dela, o modelo aprovado de mensagem do Co-pilot.
+export async function avisosFimTick(sb: any): Promise<number> {
+  let n = 0;
+  try {
+    const { data: ps } = await sb.from("combustivel_participantes").select("*").eq("status", "ativa").is("aviso_fim_em", null).lte("inicio", hojeBR()).limit(100);
+    for (const p of ps || []) {
+      const s = await saldoDe(sb, p);
+      if (!s.ativa) { if (p.fim < hojeBR() || s.restante <= 0) await sb.from("combustivel_participantes").update({ status: "encerrada" }).eq("id", p.id); continue; }
+      if (!(s.dias <= 5 || s.restante <= 300)) continue;
+      const { data: travou } = await sb.from("combustivel_participantes").update({ aviso_fim_em: new Date().toISOString() }).eq("id", p.id).is("aviso_fim_em", null).select("id");
+      if (!travou?.length) continue;
+      const nome = String(p.nome).trim().split(/\s+/)[0];
+      const txt = `${nome}, seu combustível grátis da ${p.dealership} está perto do fim: ${s.dias <= 5 ? `faltam ${s.dias} ${s.dias === 1 ? "dia" : "dias"} (vale até ${dataBR(p.fim)})` : `restam ${reais(s.restante)}`}. Disponível: ${reais(s.restante)}. Aproveite nos postos parceiros e mande a foto da nota aqui.`;
+      const wa = await loadWaSettings(sb), fone = soDigitos(p.telefone);
+      const foi = (await janelaAberta(sb, fone)) ? await waSendText(wa, fone, `⛽ ${txt}`).catch(() => false) : await waSendTemplate(wa, fone, "copilot_msg", [txt]).catch(() => false);
+      if (foi) n++;
+    }
+  } catch (e) { console.error("avisos de fim do combustível:", e); }
+  return n;
+}
+
+// LINK DO POSTO: o frentista acha o cliente pela placa ou pelo código e vê o que ainda pode abastecer
+export async function participanteParaOPosto(sb: any, loja: string, busca: string): Promise<any | null> {
+  const b = String(busca || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (b.length < 4) return null;
+  const { data } = await sb.from("combustivel_participantes").select("*").eq("dealership", loja).neq("status", "cancelada").order("created_at", { ascending: false }).limit(500);
+  const num = /^(COMB)?0*(\d{1,6})$/.exec(b)?.[2];
+  return (data || []).find((p: any) => (p.placa && p.placa === b) || (num && String(p.numero) === num)) || null;
+}
+// abastecimento registrado pelo próprio posto: entra aprovado, limitado ao saldo
+export async function registrarPeloPosto(sb: any, posto: any, part: any, valor: number, litros: number | null, numero: string | null): Promise<{ erro?: string; maximo?: number; saldo?: any }> {
+  const v = Math.round((Number(valor) || 0) * 100) / 100;
+  if (!(v > 0) || v > 5000) return { erro: "valor_invalido" };
+  const s = await saldoDe(sb, part);
+  if (!s.ativa) return { erro: "beneficio_encerrado" };
+  if (v > s.restante + 0.005) return { erro: "acima_do_saldo", maximo: s.restante };
+  const { error } = await sb.from("combustivel_notas").insert({ dealership: part.dealership, participante_id: part.id, valor: v, valor_aceito: v, litros: Number(litros) > 0 ? Math.round(Number(litros) * 100) / 100 : null,
+    posto_id: posto.id, posto_nome: posto.nome, cnpj: soDigitos(posto.cnpj) || null, data_nota: hojeBR(), numero_nota: numero ? String(numero).replace(/\s/g, "").slice(0, 40) : null, status: "aprovada", origem: "posto" });
+  if (error) return { erro: error.message };
+  const depois = await saldoDe(sb, part);
+  if (depois.restante <= 0) await sb.from("combustivel_participantes").update({ status: "encerrada" }).eq("id", part.id);
+  return { saldo: depois };
 }

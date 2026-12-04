@@ -42,6 +42,7 @@ import OficinaLink from "./pages/OficinaLink";
 import GerenciaLink from "./pages/GerenciaLink";
 import ParceiroLink from "./pages/ParceiroLink";
 import CampanhaCliente from "./pages/CampanhaCliente";
+import PostoLink from "./pages/PostoLink";
 import NotFound from "./pages/NotFound";
 import { PendingCouponApplier } from "./components/PendingCouponApplier";
 import { InstallPrompt } from "./components/InstallPrompt";
@@ -115,6 +116,7 @@ const App = () => (
           <Route path="/gerencia/:token" element={<GerenciaLink />} />
           <Route path="/parceiro/:token" element={<ParceiroLink />} />
           <Route path="/campanha/:token" element={<CampanhaCliente />} />
+          <Route path="/posto/:token" element={<PostoLink />} />
 
           {/* Site público (marketing) — fundo escuro + navbar + footer */}
           <Route element={<MarketingLayout />}>
