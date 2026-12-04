@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { callDealer, usePosvendaAcao } from "@/hooks/useDealer";
@@ -6,12 +6,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/hooks/use-toast";
-import { Target, MessageCircle, Phone, Loader2, Copy, Users } from "lucide-react";
+import { Target, MessageCircle, Phone, PhoneCall, Loader2, Copy, Users, CheckCircle2, ListChecks } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 // PROSPECÇÃO: clientes da base da loja (compraram há mais de 3 anos) liberados para cada vendedor chamar.
 // O vendedor abre a conversa pelo WhatsApp DELE, com a mensagem pronta, e marca como ficou. A gerência
 // acompanha por vendedor e libera mais clientes quando quiser. O sistema não envia nada sozinho.
-type Contato = { id: string; status: string; obs: string | null; lote: string; atualizado_em: string; nome: string; telefone: string | null; modelo: string | null; ultima_compra: string | null; compras: number };
+type Atividade = { whats: number; ligacoes: number; atendidas: number; seg: number; ultima: string; hoje_whats: boolean; hoje_lig: boolean };
+const tempo = (seg: number) => (seg >= 60 ? `${Math.floor(seg / 60)} min${seg % 60 ? ` ${seg % 60} s` : ""}` : `${seg} s`);
+const FINAIS = ["vendeu", "sem_interesse", "numero_errado", "nao_contatar"]; // não entram na tarefa do dia
+type Contato = { atividade?: Atividade | null; id: string; status: string; obs: string | null; lote: string; atualizado_em: string; nome: string; telefone: string | null; modelo: string | null; ultima_compra: string | null; compras: number };
 export const STATUS_PROSP: Record<string, { nome: string; cls: string }> = {
   novo: { nome: "Falta chamar", cls: "bg-slate-100 text-slate-700" },
   sem_resposta: { nome: "Chamei, sem resposta", cls: "bg-amber-100 text-amber-900" },
@@ -49,7 +53,40 @@ export function ProspeccaoVendedor({ token, vendedor, loja }: { token: string; v
   const [aberto, setAberto] = useState<string | null>(null);
   const [obs, setObs] = useState<Record<string, string>>({});
   const [salvando, setSalvando] = useState<string | null>(null);
+  // LIGAÇÃO: ao tocar em "Ligar" a tela marca a hora; quando o vendedor volta do telefone, pergunta como foi
+  // e sugere a duração (tempo entre sair e voltar, que inclui a chamada tocando; ele ajusta se precisar)
+  const emLigacao = useRef<{ c: Contato; atividade: string | null; inicio: number } | null>(null);
+  const [fimLig, setFimLig] = useState<{ c: Contato; atividade: string | null; min: string; seg: string } | null>(null);
+  useEffect(() => {
+    const voltou = () => {
+      const l = emLigacao.current;
+      if (document.visibilityState !== "visible" || !l || Date.now() - l.inicio < 3000) return;
+      emLigacao.current = null;
+      const s = Math.min(4 * 3600, Math.round((Date.now() - l.inicio) / 1000));
+      setFimLig({ c: l.c, atividade: l.atividade, min: String(Math.floor(s / 60)), seg: String(s % 60) });
+    };
+    document.addEventListener("visibilitychange", voltou); window.addEventListener("focus", voltou);
+    return () => { document.removeEventListener("visibilitychange", voltou); window.removeEventListener("focus", voltou); };
+  }, []);
+  const registrar = async (c: Contato, tipo: "whatsapp" | "ligacao") => {
+    try { const r = await chamarVenda({ action: "venda_prosp_atividade", t: token, id: c.id, tipo }); qc.invalidateQueries({ queryKey: chave }); return (r?.atividade_id as string) || null; }
+    catch { return null; }
+  };
+  const ligar = (c: Contato) => {
+    const l = { c, atividade: null as string | null, inicio: Date.now() };
+    emLigacao.current = l;
+    registrar(c, "ligacao").then((id) => { l.atividade = id; setFimLig((f) => (f && f.c.id === c.id && !f.atividade ? { ...f, atividade: id } : f)); });
+  };
+  const fecharLigacao = async (atendeu: boolean) => {
+    if (!fimLig) return;
+    const dur = (Number(fimLig.min) || 0) * 60 + (Number(fimLig.seg) || 0);
+    try { if (fimLig.atividade) await chamarVenda({ action: "venda_prosp_atividade", t: token, atividade_id: fimLig.atividade, atendeu, duracao_seg: dur }); toast({ title: atendeu ? `Ligação registrada: ${tempo(dur)}` : "Registrado: não atendeu" }); qc.invalidateQueries({ queryKey: chave }); if (atendeu) setAberto(fimLig.c.id); }
+    catch { toast({ title: "Não deu para salvar a ligação", variant: "destructive" }); }
+    setFimLig(null);
+  };
   const todos = data?.contatos || [];
+  const daTarefa = todos.filter((c) => !FINAIS.includes(c.status));
+  const ligHoje = daTarefa.filter((c) => c.atividade?.hoje_lig).length, zapHoje = daTarefa.filter((c) => c.atividade?.hoje_whats).length;
   const n = (s: string[]) => todos.filter((c) => s.includes(c.status)).length;
   const lista = useMemo(() => {
     const f = filtro === "fazer" ? todos.filter((c) => ["novo", "sem_resposta"].includes(c.status)) : filtro === "andamento" ? todos.filter((c) => ["conversando", "interessado", "agendou"].includes(c.status)) : todos;
@@ -69,7 +106,19 @@ export function ProspeccaoVendedor({ token, vendedor, loja }: { token: string; v
     <Card className="border-0 shadow-md" data-guia="prospeccao">
       <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><Target className="w-4 h-4 text-primary" /> Prospecção: clientes para chamar</CardTitle></CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-xs text-muted-foreground">Clientes que compraram na loja há mais de 3 anos, separados para você. Toque em <b>Chamar no WhatsApp</b>: a conversa abre no seu WhatsApp com a mensagem pronta. Depois marque como ficou.</p>
+        <p className="text-xs text-muted-foreground">Clientes que compraram na loja há mais de 3 anos, separados para você. <b>Ligar</b> abre a chamada no seu celular e <b>WhatsApp</b> abre a conversa com a mensagem pronta. Cada toque fica registrado.</p>
+        {daTarefa.length > 0 && (
+          <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-3 space-y-2" data-guia="prospeccao-tarefa">
+            <div className="font-semibold text-sm flex items-center gap-1.5"><ListChecks className="w-4 h-4 text-primary" /> Tarefa de hoje: ligar e mandar WhatsApp para os {daTarefa.length} clientes</div>
+            {([["Ligações", ligHoje], ["WhatsApp", zapHoje]] as const).map(([l, v]) => (
+              <div key={l}>
+                <div className="flex justify-between text-xs"><span>{l}</span><b className="tabular-nums">{v} de {daTarefa.length}</b></div>
+                <div className="h-2 rounded bg-white border mt-0.5 overflow-hidden"><div className={`h-full ${v >= daTarefa.length ? "bg-green-600" : "bg-primary"}`} style={{ width: `${Math.round((v / daTarefa.length) * 100)}%` }} /></div>
+              </div>
+            ))}
+            {ligHoje >= daTarefa.length && zapHoje >= daTarefa.length && <div className="text-xs font-medium text-green-800"><CheckCircle2 className="inline w-3.5 h-3.5 mr-1 align-text-bottom" />Tarefa do dia concluída.</div>}
+          </div>
+        )}
         <div className="grid grid-cols-4 gap-1.5 text-center">
           {[["Para chamar", n(["novo"])], ["Sem resposta", n(["sem_resposta"])], ["Em andamento", n(["conversando", "interessado", "agendou"])], ["Fechados", n(["vendeu"])]].map(([l, v]) => (
             <div key={String(l)} className="rounded-lg border bg-white py-1.5"><div className="text-lg font-semibold tabular-nums leading-6">{v}</div><div className="text-[10.5px] leading-3 text-muted-foreground">{l}</div></div>
@@ -88,13 +137,21 @@ export function ProspeccaoVendedor({ token, vendedor, loja }: { token: string; v
                     <div className="flex-1 min-w-0">
                       <div className="font-semibold truncate">{c.nome}</div>
                       <div className="text-xs text-muted-foreground">{c.modelo ? `Comprou ${modeloBonito(c.modelo)}` : "Cliente da loja"}{anoDe(c.ultima_compra) ? ` em ${anoDe(c.ultima_compra)}` : ""}{c.compras > 1 ? ` · ${c.compras} compras` : ""}</div>
-                      <div className="text-xs text-muted-foreground"><Phone className="inline w-3 h-3 mr-1 align-text-bottom" />{fone(c.telefone)}</div>
+                      <div className="text-xs"><a href={`tel:+55${c.telefone}`} onClick={() => ligar(c)} className="text-primary underline underline-offset-2"><Phone className="inline w-3 h-3 mr-1 align-text-bottom" />{fone(c.telefone)}</a></div>
                     </div>
                     <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${STATUS_PROSP[c.status]?.cls}`}>{STATUS_PROSP[c.status]?.nome}</span>
                   </div>
                   {c.obs && !abre && <div className="text-xs">{c.obs}</div>}
+                  {c.atividade && (c.atividade.ligacoes > 0 || c.atividade.whats > 0) && (
+                    <div className="text-[11.5px] text-muted-foreground">
+                      {c.atividade.ligacoes > 0 && <span>{c.atividade.ligacoes} ligaç{c.atividade.ligacoes > 1 ? "ões" : "ão"}{c.atividade.atendidas ? ` (${c.atividade.atendidas} atendida${c.atividade.atendidas > 1 ? "s" : ""}, ${tempo(c.atividade.seg)})` : " (não atendeu)"}</span>}
+                      {c.atividade.ligacoes > 0 && c.atividade.whats > 0 && " · "}
+                      {c.atividade.whats > 0 && <span>{c.atividade.whats} WhatsApp</span>}
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-2">
-                    {c.telefone && c.status !== "nao_contatar" && c.status !== "numero_errado" && <Button size="sm" className="h-9 gap-1 bg-green-600 hover:bg-green-700" asChild><a href={`https://wa.me/55${c.telefone}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" onClick={() => setAberto(c.id)}><MessageCircle className="w-4 h-4" /> Chamar no WhatsApp</a></Button>}
+                    {c.telefone && c.status !== "nao_contatar" && c.status !== "numero_errado" && <Button size="sm" className="h-9 gap-1" asChild><a href={`tel:+55${c.telefone}`} onClick={() => ligar(c)}>{c.atividade?.hoje_lig ? <CheckCircle2 className="w-4 h-4" /> : <PhoneCall className="w-4 h-4" />} Ligar</a></Button>}
+                    {c.telefone && c.status !== "nao_contatar" && c.status !== "numero_errado" && <Button size="sm" className="h-9 gap-1 bg-green-600 hover:bg-green-700" asChild><a href={`https://wa.me/55${c.telefone}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" onClick={() => { registrar(c, "whatsapp"); setAberto(c.id); }}>{c.atividade?.hoje_whats ? <CheckCircle2 className="w-4 h-4" /> : <MessageCircle className="w-4 h-4" />} WhatsApp</a></Button>}
                     <Button size="sm" variant="outline" className="h-9" onClick={() => setAberto(abre ? null : c.id)}>{abre ? "Fechar" : "Marcar como ficou"}</Button>
                   </div>
                   {abre && (
@@ -113,12 +170,32 @@ export function ProspeccaoVendedor({ token, vendedor, loja }: { token: string; v
           </div>
         )}
       </CardContent>
+      <Dialog open={!!fimLig} onOpenChange={(o) => { if (!o) setFimLig(null); }}>
+        <DialogContent className="max-w-sm" onInteractOutside={(e) => e.preventDefault()}>
+          <DialogHeader><DialogTitle>Como foi a ligação?</DialogTitle></DialogHeader>
+          {fimLig && (
+            <div className="space-y-3">
+              <p className="text-sm"><b>{fimLig.c.nome}</b> · {fone(fimLig.c.telefone)}</p>
+              <div className="space-y-1">
+                <div className="text-xs font-semibold">Quanto tempo durou a conversa?</div>
+                <div className="flex flex-nowrap items-center gap-2">
+                  <Input className="h-10 w-20 text-center" inputMode="numeric" value={fimLig.min} onChange={(e) => setFimLig({ ...fimLig, min: e.target.value.replace(/\D/g, "").slice(0, 3) })} aria-label="Minutos" /><span className="text-sm">min</span>
+                  <Input className="h-10 w-20 text-center" inputMode="numeric" value={fimLig.seg} onChange={(e) => setFimLig({ ...fimLig, seg: e.target.value.replace(/\D/g, "").slice(0, 2) })} aria-label="Segundos" /><span className="text-sm">s</span>
+                </div>
+                <p className="text-[11.5px] text-muted-foreground">Já vem com o tempo que você ficou no telefone. Se a chamada demorou para ser atendida, ajuste.</p>
+              </div>
+              <Button className="w-full h-11 bg-green-600 hover:bg-green-700" onClick={() => fecharLigacao(true)}>Atendeu: salvar a ligação</Button>
+              <Button variant="outline" className="w-full h-11" onClick={() => fecharLigacao(false)}>Não atendeu ou caiu na caixa postal</Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
 
 // ---------- na gerência e no painel do dono ----------
-type Resumo = { vendedores: { id: string; nome: string; total: number; novos: number; contatados: number; sem_resposta: number; conversando: number; interessados: number; agendou: number; vendeu: number; sem_interesse: number; numero_errado: number }[]; quentes: { vendedor: string; cliente: string; modelo: string | null; status: string; obs: string | null; em: string }[]; base: number; distribuidos: number; nao_contatar: number; antigos: number; pode_liberar: boolean };
+type Resumo = { vendedores: { id: string; nome: string; total: number; novos: number; contatados: number; sem_resposta: number; conversando: number; interessados: number; agendou: number; vendeu: number; sem_interesse: number; numero_errado: number; whats: number; ligacoes: number; atendidas: number; seg_ligacao: number; hoje_whats: number; hoje_ligacoes: number }[]; quentes: { vendedor: string; cliente: string; modelo: string | null; status: string; obs: string | null; em: string }[]; base: number; distribuidos: number; nao_contatar: number; antigos: number; pode_liberar: boolean };
 export function ProspeccaoGerencia({ dealership, somenteLeitura }: { dealership?: string; somenteLeitura?: boolean }) {
   const qc = useQueryClient();
   const acao = usePosvendaAcao();
@@ -144,6 +221,7 @@ export function ProspeccaoGerencia({ dealership, somenteLeitura }: { dealership?
                 <div key={v.id} data-busca-item className="p-2.5 text-sm">
                   <div className="flex flex-nowrap items-center gap-2"><b className="flex-1 min-w-0 truncate">{v.nome}</b><span className={`text-xs tabular-nums shrink-0 ${v.total && !v.contatados ? "text-amber-800 font-medium" : "text-muted-foreground"}`}>{v.contatados} de {v.total} chamados</span></div>
                   <div className="h-1.5 rounded bg-slate-100 mt-1.5 overflow-hidden"><div className="h-full bg-primary" style={{ width: `${v.total ? Math.round((v.contatados / v.total) * 100) : 0}%` }} /></div>
+                  <div className="text-[11.5px] text-muted-foreground mt-1.5"><b className="text-foreground">Hoje:</b> {v.hoje_ligacoes} ligaç{v.hoje_ligacoes === 1 ? "ão" : "ões"} · {v.hoje_whats} WhatsApp{v.ligacoes || v.whats ? ` · no total: ${v.ligacoes} ligações (${v.atendidas} atendidas, ${tempo(v.seg_ligacao)} de conversa) e ${v.whats} WhatsApp` : ""}</div>
                   <div className="flex flex-wrap gap-1 mt-1.5 text-[11px]">
                     {[[v.sem_resposta, "sem resposta", "bg-amber-50 text-amber-900"], [v.conversando, "conversando", "bg-sky-50 text-sky-900"], [v.interessados, "com interesse", "bg-teal-50 text-teal-900"], [v.agendou, "agendou", "bg-green-100 text-green-900"], [v.vendeu, "fechou", "bg-green-600 text-white"], [v.sem_interesse, "sem interesse", "bg-slate-100 text-slate-600"], [v.numero_errado, "número errado", "bg-slate-100 text-slate-600"]].filter(([q]) => Number(q) > 0).map(([q, t, cls]) => <span key={String(t)} className={`px-1.5 py-0.5 rounded ${cls}`}><b className="tabular-nums">{q}</b> {t}</span>)}
                   </div>
