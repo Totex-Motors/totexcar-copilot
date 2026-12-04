@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/hooks/use-toast";
-import { Target, MessageCircle, Phone, PhoneCall, Loader2, Copy, Users, CheckCircle2, ListChecks } from "lucide-react";
+import { Target, MessageCircle, Phone, PhoneCall, Loader2, Copy, Users, CheckCircle2, ListChecks, Fuel } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 // PROSPECÇÃO: clientes da base da loja (compraram há mais de 3 anos) liberados para cada vendedor chamar.
@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 type Atividade = { whats: number; ligacoes: number; atendidas: number; seg: number; ultima: string; hoje_whats: boolean; hoje_lig: boolean };
 const tempo = (seg: number) => (seg >= 60 ? `${Math.floor(seg / 60)} min${seg % 60 ? ` ${seg % 60} s` : ""}` : `${seg} s`);
 const FINAIS = ["vendeu", "sem_interesse", "numero_errado", "nao_contatar"]; // não entram na tarefa do dia
-type Contato = { atividade?: Atividade | null; id: string; status: string; obs: string | null; lote: string; atualizado_em: string; nome: string; telefone: string | null; modelo: string | null; ultima_compra: string | null; compras: number; valor?: number | null };
+type Contato = { viu_link?: boolean; pediu?: boolean; atividade?: Atividade | null; id: string; status: string; obs: string | null; lote: string; atualizado_em: string; nome: string; telefone: string | null; modelo: string | null; ultima_compra: string | null; compras: number; valor?: number | null };
 export const STATUS_PROSP: Record<string, { nome: string; cls: string }> = {
   novo: { nome: "Falta chamar", cls: "bg-slate-100 text-slate-700" },
   sem_resposta: { nome: "Chamei, sem resposta", cls: "bg-amber-100 text-amber-900" },
@@ -74,6 +74,20 @@ export function ProspeccaoVendedor({ token, vendedor, loja, campanha }: { token:
   const registrar = async (c: Contato, tipo: "whatsapp" | "ligacao", canal?: "whatsapp" | "telefone") => {
     try { const r = await chamarVenda({ action: "venda_prosp_atividade", t: token, id: c.id, tipo, canal }); qc.invalidateQueries({ queryKey: chave }); return (r?.atividade_id as string) || null; }
     catch { return null; }
+  };
+  // LINK DA CAMPANHA: a página pessoal do cliente, enviada pelo WhatsApp do vendedor
+  const [linkando, setLinkando] = useState<string | null>(null);
+  const enviarCampanha = async (c: Contato) => {
+    const aba = window.open("", "_blank"); // aberta já no toque, para o navegador não bloquear
+    setLinkando(c.id);
+    try {
+      const r = await chamarVenda({ action: "venda_prosp_link", t: token, id: c.id });
+      const texto = `Olá, ${primeiroNome(c.nome)}! Aqui é ${primeiroNome(vendedor)}, da ${loja}. Separei para você a campanha que a loja nunca fez: *1 mês de combustível grátis* na troca do seu carro. Os detalhes, as regras e as vagas que restam estão neste link, que é só seu:\n${r.link}`;
+      const url = `https://wa.me/55${c.telefone}?text=${encodeURIComponent(texto)}`;
+      if (aba) aba.location.href = url; else window.location.href = url;
+      registrar(c, "whatsapp");
+    } catch { aba?.close(); toast({ title: "Não deu para gerar o link. Tente de novo.", variant: "destructive" }); }
+    setLinkando(null);
   };
   const ligar = (c: Contato, canal: "whatsapp" | "telefone" = "telefone") => {
     const l = { c, atividade: null as string | null, inicio: Date.now() };
@@ -151,6 +165,7 @@ export function ProspeccaoVendedor({ token, vendedor, loja, campanha }: { token:
                     </div>
                     <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${STATUS_PROSP[c.status]?.cls}`}>{STATUS_PROSP[c.status]?.nome}</span>
                   </div>
+                  {(c.pediu || c.viu_link) && <div className={`text-[11.5px] font-medium ${c.pediu ? "text-green-800" : "text-sky-800"}`}>{c.pediu ? "🔥 Tocou em \"Quero participar\" na página da campanha" : "Abriu o link da campanha"}</div>}
                   {c.obs && !abre && <div className="text-xs">{c.obs}</div>}
                   {c.atividade && (c.atividade.ligacoes > 0 || c.atividade.whats > 0) && (
                     <div className="text-[11.5px] text-muted-foreground">
@@ -162,6 +177,7 @@ export function ProspeccaoVendedor({ token, vendedor, loja, campanha }: { token:
                   <div className="flex flex-wrap gap-2">
                     {c.telefone && c.status !== "nao_contatar" && c.status !== "numero_errado" && <Button size="sm" className="h-9 gap-1" asChild><a href={`https://wa.me/55${c.telefone}`} target="_blank" rel="noreferrer" onClick={() => { ligar(c, "whatsapp"); toast({ title: "No WhatsApp, toque no telefone no topo da conversa", description: "É a chamada de voz. Ao voltar para cá, registre como foi." }); }}>{c.atividade?.hoje_lig ? <CheckCircle2 className="w-4 h-4" /> : <PhoneCall className="w-4 h-4" />} Ligar pelo WhatsApp</a></Button>}
                     {c.telefone && c.status !== "nao_contatar" && c.status !== "numero_errado" && <Button size="sm" className="h-9 gap-1 bg-green-600 hover:bg-green-700" asChild><a href={`https://wa.me/55${c.telefone}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" onClick={() => { registrar(c, "whatsapp"); setAberto(c.id); }}>{c.atividade?.hoje_whats ? <CheckCircle2 className="w-4 h-4" /> : <MessageCircle className="w-4 h-4" />} Mandar mensagem</a></Button>}
+                    {campanha?.aberta && c.telefone && c.status !== "nao_contatar" && c.status !== "numero_errado" && <Button size="sm" variant="outline" className="h-9 gap-1 border-green-600 text-green-800" disabled={linkando === c.id} onClick={() => enviarCampanha(c)}>{linkando === c.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Fuel className="w-4 h-4" />} Enviar a campanha</Button>}
                     <Button size="sm" variant="outline" className="h-9" onClick={() => setAberto(abre ? null : c.id)}>{abre ? "Fechar" : "Marcar como ficou"}</Button>
                   </div>
                   {abre && (
