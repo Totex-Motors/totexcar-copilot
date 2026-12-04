@@ -1065,12 +1065,12 @@ async function resumoGerencial(loja: string, diasPedidos: unknown): Promise<{ di
 
 // O que cada função alcança pelo link pessoal (o vendedor usa só venda_*, tratado em vendaRapida)
 const ACOES_DO_LINK: Record<string, string[]> = {
-  gerente_manutencao: ["link_me", "fin_lista", "fin_foto", "sol_lista", "sol_criar", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "sol_aprovar", "sol_recusar", "estoque_lista", "preparacao_lista", "preparacao_save", "preparacao_del", "oficina_trocas", "oficina_troca_registrar",
+  gerente_manutencao: ["link_me", "fin_lista", "fin_foto", "sol_lista", "sol_criar", "mot_importar", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "sol_aprovar", "sol_recusar", "estoque_lista", "preparacao_lista", "preparacao_save", "preparacao_del", "oficina_trocas", "oficina_troca_registrar",
     "oficinas_lista", "oficina_tabela_salvar", "autoconf_fila", "autoconf_marcar", "os_lista", "os_criar", "os_devolver", "os_concluir_loja", "os_extra_decidir", "os_cancelar", "scanner_upload", "scanner_registrar", "scanner_lista"],
   // apoio de manutenção (leva os carros pras oficinas): o mesmo link do gerente de manutenção; fica fora da
   // escada de atendimento do pós-venda (escalarPara só olha gerente_manutencao / gerente_geral)
   apoio_manutencao: [],
-  gerente_geral: ["link_me", "fin_lista", "fin_foto", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "crm_resumo", "crm_grupo", "sol_lista", "sol_criar", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "sol_aprovar", "sol_recusar", "entregas_lista", "posvenda_casos", "posvenda_caso", "posvenda_stats", "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista",
+  gerente_geral: ["link_me", "fin_lista", "fin_foto", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "crm_resumo", "crm_grupo", "sol_lista", "sol_criar", "mot_importar", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "sol_aprovar", "sol_recusar", "entregas_lista", "posvenda_casos", "posvenda_caso", "posvenda_stats", "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista",
     "oficinas_lista", "os_lista", "autoconf_fila", "scanner_lista"],
 };
 
@@ -1187,6 +1187,44 @@ Deno.serve(async (req) => {
           admin.from("posvenda_equipe").select("id, nome, papel").eq("dealership", writeStore).eq("ativo", true).in("papel", ["apoio_manutencao", "gerente_manutencao"]),
         ]);
         return json({ ok: true, para_aprovar: ap || [], abertas: ab || [], encerradas: fe || [], tipos: TIPO_SOL, equipe: eq || [], eu: me?.membro ? { id: me.membro.id, papel: me.membro.papel } : null });
+      }
+
+      // LISTA DE COMPRA (planilha da locadora): uma demanda de busca por carro, com um aviso só no grupo
+      case "mot_importar": {
+        if (!writeStore) return json({ error: "sem_loja" }, 400);
+        if (me?.membro && !GERENTES_SOL.includes(me.membro.papel)) return json({ error: "so_gerente_importa" }, 403);
+        const itens = (Array.isArray(p.itens) ? p.itens : []).slice(0, 60);
+        const origem = ORIGEM_MOT[String(p.origem_tipo || "")] ? String(p.origem_tipo) : "movida";
+        const quando = p.entregar_em ? new Date(String(p.entregar_em)) : null;
+        if (quando && isNaN(quando.getTime())) return json({ error: "data_invalida" }, 400);
+        let resp: any = null;
+        if (p.responsavel_id) ({ data: resp } = await admin.from("posvenda_equipe").select("id, nome").eq("id", String(p.responsavel_id)).eq("dealership", writeStore).maybeSingle());
+        const { data: jaAbertas } = await admin.from("solicitacoes_internas").select("placa").eq("dealership", writeStore).eq("tipo", "mot_buscar").in("status", SOL_ABERTA);
+        const ja = new Set((jaAbertas || []).map((x: any) => x.placa));
+        const linhas: any[] = [], repetidas: string[] = [];
+        for (const it of itens) {
+          const placa = String(it?.placa || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+          if (!/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(placa)) continue;
+          if (ja.has(placa)) { repetidas.push(placa); continue; }
+          ja.add(placa);
+          const loc = [String(it.loja || "").trim(), String(it.endereco || "").trim()].filter(Boolean).join(" · ").slice(0, 200);
+          if (!loc) continue;
+          const car = String(it.carro || "").trim().slice(0, 120) || null;
+          linhas.push({
+            dealership: writeStore, tipo: "mot_buscar", descricao: `Buscar veículo comprado${it.km ? ` · ${Number(it.km).toLocaleString("pt-BR")} km` : ""}`, car_desc: car, placa,
+            entregar_em: quando ? quando.toISOString() : null, prioridade: "normal", solicitado_por: me?.name || null, solicitado_por_id: me?.membro?.id || null,
+            responsavel_id: resp?.id || null, responsavel_nome: resp?.nome || null, status: "aberta", origem: "equipe",
+            origem_tipo: origem, local_retirada: loc, local_entrega: String(p.local_entrega || "Loja").trim().slice(0, 200), contato: null,
+          });
+        }
+        if (!linhas.length) return json({ error: repetidas.length ? "todos_ja_na_lista" : "nenhum_carro_na_lista" }, 400);
+        const { data: criadas, error } = await admin.from("solicitacoes_internas").insert(linhas).select("numero, car_desc, placa, local_retirada");
+        if (error) return json({ error: error.message }, 400);
+        // um aviso só, agrupado pela loja de retirada
+        const porLocal: Record<string, string[]> = {};
+        for (const c of criadas || []) (porLocal[String(c.local_retirada).split(" · ")[0]] ||= []).push(`#${c.numero} ${c.car_desc || "carro"} (${c.placa})`);
+        await avisarGrupo(admin, writeStore, `🚚 *${criadas?.length} ${criadas?.length === 1 ? "carro para buscar" : "carros para buscar"}* (${ORIGEM_MOT[origem]})${quando ? ` · ${quandoBR(quando.toISOString())}` : ""}\n${Object.entries(porLocal).map(([l, cs]) => `📍 *${l}*\n${cs.map((x) => `   ${x}`).join("\n")}`).join("\n")}\nPedido por ${me?.name || "gerência"} · ${resp?.nome ? `motorista: *${resp.nome}*` : "motorista: quem pegar primeiro (Eu pego, no link)"}`).catch(() => false);
+        return json({ ok: true, criadas: criadas?.length || 0, repetidas });
       }
 
       case "sol_criar": {
