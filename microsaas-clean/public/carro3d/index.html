@@ -630,7 +630,7 @@ try {
     $('aviso').hidden = false; $('barra').firstElementChild.style.width = `${Math.round((p || 0) * 100)}%`;
   });
   Viewer.setHandlers(
-    hit => { const part = Math.round(hit?.id || 0); if (!part || !PARTS[part]) return; Viewer.setSelected(part); Viewer.focusPart(part); fala('peca', { part, peca: PARTS[part].key, nome: partName(part, modelo), grupo: PARTS[part].group, ponto: hit.point.toArray().map(n => +n.toFixed(4)), normal: hit.normal.toArray().map(n => +n.toFixed(3)), modelo }); },
+    hit => { const part = Math.round(hit?.id || 0); if (!part || !PARTS[part]) return; Viewer.setSelected(part); fala('peca', { part, peca: PARTS[part].key, nome: partName(part, modelo), grupo: PARTS[part].group, ponto: hit.point.toArray().map(n => +n.toFixed(4)), normal: hit.normal.toArray().map(n => +n.toFixed(3)), modelo }); },
     part => { $('peca').hidden = !part; if (part) $('peca').textContent = partName(part, modelo); },
   );
   document.addEventListener('click', e => { const p = e.target.closest('.pin'); if (p) fala('marca', { id: p.dataset.id }); });
@@ -646,7 +646,7 @@ try {
 addEventListener('message', e => {
   if (e.origin !== location.origin || e.data?.origem !== 'copilot') return;
   if (e.data.t === 'marcas') { marcas = (e.data.lista || []).filter(d => PARTS[d.part]).map(d => ({ id: String(d.id), part: d.part, sev: Math.min(3, Math.max(1, d.sev | 0)), point: Array.isArray(d.ponto) ? d.ponto : null, normal: Array.isArray(d.normal) ? d.normal : null, pointModel: d.modelo || null })); if (Viewer.ready) Viewer.setDamages(marcas); }
-  if (e.data.t === 'selecionar') { Viewer.setSelected(e.data.part || 0); if (e.data.part) Viewer.focusPart(e.data.part); }
+  if (e.data.t === 'selecionar') { Viewer.setSelected(e.data.part || 0); if (e.data.part && e.data.focar) Viewer.focusPart(e.data.part); }
   if (e.data.t === 'vista') Viewer.view(e.data.v || 'iso');
 });
 window.__carro3dOk = true;
