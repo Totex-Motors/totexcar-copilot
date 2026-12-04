@@ -19,6 +19,7 @@ import { novoUpload, ultimoLaudo, comScanner, listarLaudos, laudoParaTela, compa
 import { placasDoErp } from "../_shared/erp.ts";
 import { ehTeste, limparTestes } from "../_shared/teste.ts";
 import { fichaAutoconf } from "../_shared/autoconf.ts";
+import { campanhaDaLoja, vagasDaCampanha, saldoDe, incluirNaCampanha, incluirPelaVenda, postosDaLoja, textoRegras, hojeBR } from "../_shared/combustivel.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -466,6 +467,8 @@ async function criarVenda(loja: string, me: { id: string | null }, p: any): Prom
     }
   } catch { /* WhatsApp off: cria a jornada mesmo assim */ }
   if (welcome) await admin.from("postsale_journeys").update({ welcome_sent: true }).eq("id", created.id);
+  // CAMPANHA DE COMBUSTÍVEL: comprador que veio da prospecção entra sozinho (havendo vaga no lote e prazo)
+  if (p.origem !== "sorteio" && !ehTeste(name)) await incluirPelaVenda(admin, loja, { id: created.id, nome: name, telefone: phone, carro: car, placa: String(placa || "").toUpperCase().replace(/[^A-Z0-9]/g, "") || null, vendedorId: p.vendedor_id ? String(p.vendedor_id) : null });
   await admin.from("whatsapp_events").insert({ // alimenta a aba Conversas
     from_phone: phone, user_id: provisionedUserId, kind: "boas_vindas",
     status: welcome ? "sent" : "error",
@@ -651,7 +654,10 @@ async function vendaRapida(p: any): Promise<Response> {
     ]);
     const fin_prontos = [...new Set([...(fj || []), ...(fs || []).filter((x: any) => Object.keys(FOTOS_FIN).every((k) => x.fin_fotos?.[k]))]
       .flatMap((x: any) => [x.vehicle_id ? `v:${x.vehicle_id}` : "", x.placa ? `p:${x.placa}` : ""]).filter(Boolean))];
-    return json({ ok: true, loja, vendedor: { nome: membro.nome }, carros: est.carros, vendidos, aviso: (est as any).aviso || null, vendas: vendas.slice(0, 15), mes, fin_prontos });
+    // campanha de combustível: o vendedor usa na conversa (vagas que restam e prazo)
+    let campanha: any = null;
+    try { const cp = await campanhaDaLoja(admin, loja); if (cp) { const vg = await vagasDaCampanha(admin, cp); campanha = { nome: cp.nome, teto: Number(cp.teto), dias: cp.dias, vagas: cp.vagas_lote, restam: vg.restam, prazo: cp.prazo, aberta: vg.aberta }; } } catch { /* sem campanha */ }
+    return json({ campanha, ok: true, loja, vendedor: { nome: membro.nome }, carros: est.carros, vendidos, aviso: (est as any).aviso || null, vendas: vendas.slice(0, 15), mes, fin_prontos });
   }
   if (p.action === "venda_registrar") {
     // created_by = um usuário lojista da loja (a jornada exige um criador); o vendedor fica em vendedor_id
@@ -1125,13 +1131,13 @@ const ACOES_DO_LINK: Record<string, string[]> = {
   // apoio de manutenção (leva os carros pras oficinas): o mesmo link do gerente de manutenção; fica fora da
   // escada de atendimento do pós-venda (escalarPara só olha gerente_manutencao / gerente_geral)
   apoio_manutencao: [],
-  gerente_geral: ["link_me", "prosp_resumo", "prosp_liberar", "fin_lista", "fin_foto", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "crm_resumo", "crm_grupo", "sol_lista", "sol_criar", "mot_importar", "mot_gasto_add", "mot_gasto_del", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "sol_aprovar", "sol_recusar", "entregas_lista", "posvenda_casos", "posvenda_caso", "posvenda_stats", "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista",
+  gerente_geral: ["link_me", "comb_resumo", "comb_config", "comb_incluir", "comb_cancelar", "comb_nota_decidir", "comb_posto_salvar", "prosp_resumo", "prosp_liberar", "fin_lista", "fin_foto", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "crm_resumo", "crm_grupo", "sol_lista", "sol_criar", "mot_importar", "mot_gasto_add", "mot_gasto_del", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "sol_aprovar", "sol_recusar", "entregas_lista", "posvenda_casos", "posvenda_caso", "posvenda_stats", "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista",
     "oficinas_lista", "os_lista", "autoconf_fila", "scanner_lista"],
 };
 
 ACOES_DO_LINK.apoio_manutencao = ACOES_DO_LINK.gerente_manutencao;
 // diretoria (dona/sócia): vê tudo o que o gerente geral vê, mas só leitura — não aprova, não pede, não assume
-ACOES_DO_LINK.diretoria = ["link_me", "prosp_resumo", "fin_lista", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "crm_resumo", "crm_grupo", "posvenda_caso", "sol_lista", "entregas_lista", "posvenda_casos", "posvenda_stats",
+ACOES_DO_LINK.diretoria = ["link_me", "comb_resumo", "prosp_resumo", "fin_lista", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "crm_resumo", "crm_grupo", "posvenda_caso", "sol_lista", "entregas_lista", "posvenda_casos", "posvenda_stats",
   "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista", "oficinas_lista", "os_lista", "autoconf_fila", "scanner_lista"];
 
 Deno.serve(async (req) => {
@@ -1232,6 +1238,75 @@ Deno.serve(async (req) => {
       }
 
       // SOLICITAÇÕES INTERNAS: a agenda de serviços nos carros da loja, compras e laudos
+      // CAMPANHA DE COMBUSTÍVEL: configuração, vagas, participantes com saldo, notas para conferir e postos
+      case "comb_resumo": {
+        if (!writeStore) return json({ error: "sem_loja" }, 400);
+        const camp = await campanhaDaLoja(admin, writeStore);
+        if (!camp) return json({ ok: true, campanha: null });
+        const [vg, { data: ps }, postos, { data: ns }] = await Promise.all([
+          vagasDaCampanha(admin, camp),
+          admin.from("combustivel_participantes").select("*").eq("dealership", writeStore).order("created_at", { ascending: false }).limit(300),
+          postosDaLoja(admin, writeStore),
+          admin.from("combustivel_notas").select("*").eq("dealership", writeStore).order("created_at", { ascending: false }).limit(600),
+        ]);
+        const fotos = (ns || []).map((n: any) => n.foto).filter(Boolean);
+        const url: Record<string, string> = {};
+        if (fotos.length) { const { data: ass } = await admin.storage.from("arquivozap").createSignedUrls(fotos, 3600); for (const a of ass || []) if (a?.path && a?.signedUrl) url[a.path] = a.signedUrl; }
+        const participantes = [];
+        for (const pt of ps || []) {
+          const sd = await saldoDe(admin, pt);
+          participantes.push({ id: pt.id, codigo: `COMB-${String(pt.numero).padStart(4, "0")}`, nome: pt.nome, telefone: pt.telefone, carro: pt.carro, placa: pt.placa, lote: pt.lote, inicio: pt.inicio, fim: pt.fim, teto: Number(pt.teto), status: pt.status, ...sd,
+            notas: (ns || []).filter((n: any) => n.participante_id === pt.id).map((n: any) => ({ id: n.id, valor: Number(n.valor), aceito: Number(n.valor_aceito), litros: n.litros, posto: n.posto_nome, data: n.data_nota, status: n.status, motivo: n.motivo, foto: n.foto ? url[n.foto] || null : null, em: n.created_at })) });
+        }
+        const custo = (ns || []).filter((n: any) => n.status === "aprovada").reduce((t: number, n: any) => t + Number(n.valor_aceito), 0);
+        return json({ ok: true, campanha: { nome: camp.nome, teto: Number(camp.teto), dias: camp.dias, vagas_lote: camp.vagas_lote, lote: camp.lote, prazo: camp.prazo, ativa: camp.ativa }, vagas: vg, participantes, postos,
+          custo: Math.round(custo * 100) / 100, exposicao: participantes.filter((x: any) => x.ativa).reduce((t: number, x: any) => t + x.restante, 0), regras: textoRegras(camp),
+          pode_mexer: !me?.membro || me.membro.papel === "gerente_geral" });
+      }
+      case "comb_config":
+      case "comb_incluir":
+      case "comb_cancelar":
+      case "comb_nota_decidir":
+      case "comb_posto_salvar": {
+        if (!writeStore) return json({ error: "sem_loja" }, 400);
+        if (me?.membro && me.membro.papel !== "gerente_geral") return json({ error: "so_gerente_geral" }, 403);
+        const camp = await campanhaDaLoja(admin, writeStore);
+        if (!camp) return json({ error: "sem_campanha" }, 400);
+        const quem = me?.name || "loja";
+        if (action === "comb_config") {
+          const upd: Record<string, unknown> = { updated_at: new Date().toISOString() };
+          if ("ativa" in p) upd.ativa = p.ativa === true;
+          if ("prazo" in p) upd.prazo = p.prazo && /^\d{4}-\d{2}-\d{2}$/.test(String(p.prazo)) ? String(p.prazo) : null;
+          if (Number(p.vagas_lote) > 0) upd.vagas_lote = Math.min(200, Math.round(Number(p.vagas_lote)));
+          if (p.novo_lote === true) upd.lote = camp.lote + 1; // novas vagas de verdade: o lote anterior fica fechado
+          await admin.from("campanhas_combustivel").update(upd).eq("id", camp.id);
+          if (p.novo_lote === true) await avisarGrupo(admin, writeStore, `⛽ *Combustível grátis*: ${quem} abriu o *lote ${camp.lote + 1}*, com ${upd.vagas_lote || camp.vagas_lote} vagas novas.`).catch(() => false);
+          return json({ ok: true });
+        }
+        if (action === "comb_incluir") {
+          const r = await incluirNaCampanha(admin, writeStore, { nome: String(p.nome || ""), telefone: String(p.telefone || ""), carro: p.carro || null, placa: p.placa || null, inicio: p.inicio || null, por: quem });
+          return r.erro ? json({ error: r.erro }, 400) : json({ ok: true });
+        }
+        if (action === "comb_cancelar") {
+          await admin.from("combustivel_participantes").update({ status: "cancelada" }).eq("id", String(p.id || "")).eq("dealership", writeStore);
+          return json({ ok: true });
+        }
+        if (action === "comb_posto_salvar") {
+          const row = { dealership: writeStore, nome: String(p.nome || "").trim().slice(0, 120), cnpj: String(p.cnpj || "").replace(/\D/g, "").slice(0, 14) || null, endereco: String(p.endereco || "").trim().slice(0, 200) || null, cidade: String(p.cidade || "").trim().slice(0, 80) || null, telefone: String(p.telefone || "").trim().slice(0, 30) || null, ativo: p.ativo !== false };
+          if (!row.nome) return json({ error: "informe_o_nome" }, 400);
+          const { error } = p.id ? await admin.from("combustivel_postos").update(row).eq("id", String(p.id)).eq("dealership", writeStore) : await admin.from("combustivel_postos").insert(row);
+          return error ? json({ error: error.message }, 400) : json({ ok: true });
+        }
+        // nota em conferência: aprovar (entra no saldo, até o que resta) ou recusar
+        const { data: nota } = await admin.from("combustivel_notas").select("*").eq("id", String(p.id || "")).eq("dealership", writeStore).maybeSingle();
+        if (!nota || nota.status !== "pendente") return json({ error: "nota_nao_encontrada" }, 404);
+        const { data: pt } = await admin.from("combustivel_participantes").select("*").eq("id", nota.participante_id).maybeSingle();
+        const sd = await saldoDe(admin, pt);
+        const aprovar = p.aprovar === true;
+        await admin.from("combustivel_notas").update({ status: aprovar ? "aprovada" : "recusada", valor_aceito: aprovar ? Math.min(Number(nota.valor), sd.restante) : 0, decidido_por: quem, motivo: aprovar ? nota.motivo : String(p.motivo || nota.motivo || "").slice(0, 300) }).eq("id", nota.id);
+        return json({ ok: true });
+      }
+
       // PROSPECÇÃO na gerência: andamento por vendedor e quantos clientes da base ainda podem ser liberados
       case "prosp_resumo": {
         if (!writeStore) return json({ error: "sem_loja" }, 400);

@@ -35,8 +35,10 @@ const dataBR = (d?: string | null) => (d ? d.slice(0, 10).split("-").reverse().j
 // "ONIX" -> "Onix"; siglas e nomes com número ou hífen (HR-V, ix35, HB20) ficam como estão
 const modeloBonito = (m?: string | null) => { const t = String(m || "").trim(); return /^[A-ZÀ-Ú]{5,}$/.test(t) ? t.charAt(0) + t.slice(1).toLowerCase() : t; };
 // mensagem de abertura: pessoal, sem preço e sem promessa; o vendedor ajusta antes de enviar
-export const mensagemProspeccao = (c: { nome: string; modelo: string | null; ultima_compra: string | null }, vendedor: string, loja: string) =>
-  `Olá, ${primeiroNome(c.nome)}! Tudo bem? Aqui é ${primeiroNome(vendedor)}, da ${loja}. ${c.modelo ? `Você comprou o ${modeloBonito(c.modelo)} com a gente${anoDe(c.ultima_compra) ? ` em ${anoDe(c.ultima_compra)}` : ""}` : "Você já comprou carro com a gente"} e eu queria saber como está o carro. 🚗\n\nChegaram várias opções no nosso estoque e estamos avaliando usados para troca. Se fizer sentido para você, eu faço a avaliação do seu sem compromisso. Posso te mandar algumas opções?`;
+export type CampanhaVendedor = { nome: string; teto: number; dias: number; vagas: number; restam: number; prazo: string | null; aberta: boolean } | null;
+const ofertaCombustivel = (k: CampanhaVendedor) => (k?.aberta ? `\n\n⛽ E tem uma condição que a ${"Cardoso"} nunca fez: *1 mês de combustível grátis* para cliente da casa que trocar de carro com a gente (${k.dias} dias ou até R$ ${k.teto.toLocaleString("pt-BR")}, o que vier primeiro). São só ${k.vagas} benefícios neste lote${k.restam < k.vagas ? ` e restam ${k.restam}` : ""}${k.prazo ? `, para quem fechar até ${k.prazo.split("-").reverse().slice(0, 2).join("/")}` : ""}.` : "");
+export const mensagemProspeccao = (c: { nome: string; modelo: string | null; ultima_compra: string | null }, vendedor: string, loja: string, campanha?: CampanhaVendedor) =>
+  `Olá, ${primeiroNome(c.nome)}! Tudo bem? Aqui é ${primeiroNome(vendedor)}, da ${loja}. ${c.modelo ? `Você comprou o ${modeloBonito(c.modelo)} com a gente${anoDe(c.ultima_compra) ? ` em ${anoDe(c.ultima_compra)}` : ""}` : "Você já comprou carro com a gente"} e eu queria saber como está o carro. 🚗\n\nChegaram várias opções no nosso estoque e estamos avaliando usados para troca. Se fizer sentido para você, eu faço a avaliação do seu sem compromisso.${ofertaCombustivel(campanha || null).replace("Cardoso", loja.split(" ")[0])}\n\nPosso te mandar algumas opções?`;
 
 async function chamarVenda(body: Record<string, unknown>) {
   const { data, error } = await supabase.functions.invoke("dealer-api", { body });
@@ -46,7 +48,7 @@ async function chamarVenda(body: Record<string, unknown>) {
 }
 
 // ---------- no link do vendedor ----------
-export function ProspeccaoVendedor({ token, vendedor, loja }: { token: string; vendedor: string; loja: string }) {
+export function ProspeccaoVendedor({ token, vendedor, loja, campanha }: { token: string; vendedor: string; loja: string; campanha?: CampanhaVendedor }) {
   const qc = useQueryClient();
   const chave = ["prospeccao", token];
   const { data, isLoading } = useQuery({ queryKey: chave, queryFn: async () => (await chamarVenda({ action: "venda_prosp_lista", t: token })) as { contatos: Contato[] }, refetchInterval: 120_000 });
@@ -108,6 +110,12 @@ export function ProspeccaoVendedor({ token, vendedor, loja }: { token: string; v
       <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><Target className="w-4 h-4 text-primary" /> Prospecção: clientes para chamar</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">Clientes que compraram na loja há mais de 3 anos, separados para você. <b>Ligar pelo WhatsApp</b> abre a conversa do cliente: toque no telefone no topo para fazer a chamada de voz. <b>Mandar mensagem</b> abre a conversa com o texto pronto. O número do cliente também liga pela linha normal. Cada toque fica registrado.</p>
+        {campanha && (
+          <div className={`rounded-lg border p-2.5 text-[13px] leading-5 ${campanha.aberta ? "border-green-300 bg-green-50 text-green-950" : "border-slate-200 bg-slate-50 text-slate-700"}`} data-guia="prospeccao-campanha">
+            <b>⛽ Campanha: 1 mês de combustível grátis</b> ({campanha.dias} dias ou até R$ {campanha.teto.toLocaleString("pt-BR")}, o que vier primeiro), para o cliente desta lista que comprar de novo.{" "}
+            {campanha.aberta ? <>Lote de {campanha.vagas} benefícios: <b>restam {campanha.restam}</b>{campanha.prazo ? <> · vale para quem fechar até <b>{campanha.prazo.split("-").reverse().join("/")}</b></> : null}. A mensagem pronta já fala da campanha. Quando você registrar a venda, o cliente entra sozinho.</> : <>As vagas deste lote acabaram ou o prazo terminou: <b>não ofereça</b> até a gerência abrir novo lote.</>}
+          </div>
+        )}
         {daTarefa.length > 0 && (
           <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-3 space-y-2" data-guia="prospeccao-tarefa">
             <div className="font-semibold text-sm flex items-center gap-1.5"><ListChecks className="w-4 h-4 text-primary" /> Tarefa de hoje: ligar e mandar WhatsApp para os {daTarefa.length} clientes</div>
@@ -131,7 +139,7 @@ export function ProspeccaoVendedor({ token, vendedor, loja }: { token: string; v
         {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : !lista.length ? <p className="text-sm text-muted-foreground">{filtro === "fazer" ? "Você já chamou todos. Bom trabalho!" : "Nenhum cliente aqui ainda."}</p> : (
           <div className="space-y-2">
             {lista.map((c) => {
-              const msg = mensagemProspeccao(c, vendedor, loja), abre = aberto === c.id;
+              const msg = mensagemProspeccao(c, vendedor, loja, campanha), abre = aberto === c.id;
               return (
                 <div key={c.id} data-busca-item className="rounded-lg border bg-white p-3 text-sm space-y-2">
                   <div className="flex flex-nowrap items-start gap-2">

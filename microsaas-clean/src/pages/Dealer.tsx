@@ -33,6 +33,7 @@ import { PreparacaoTab } from "@/components/dealer/PreparacaoTab";
 import { OrdensServico } from "@/components/oficina/OrdensServico";
 import { DemandasMotoristas } from "@/components/oficina/Motoristas";
 import { ProspeccaoGerencia } from "@/components/dealer/Prospeccao";
+import { CampanhaCombustivel } from "@/components/dealer/CampanhaCombustivel";
 import { HeroiClientes } from "@/components/dealer/HeroiClientes";
 import { HeroiCompacto } from "@/components/dealer/HeroiCompacto";
 import { HeroiPreviaCampanha } from "@/components/dealer/HeroiPreviaCampanha";
@@ -303,6 +304,7 @@ export default function Dealer() {
 
           <TabsContent value="recompras" className="mt-6 space-y-6">
             <ProspeccaoGerencia dealership={viewStore} />
+            <CampanhaCombustivel dealership={viewStore} />
             <BuybackTab dealership={viewStore} antesDaLista={<SellMarginsCard />} />
           </TabsContent>
 

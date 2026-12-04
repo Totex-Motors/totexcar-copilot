@@ -17,6 +17,7 @@ import { RoteiroGerencia } from "@/components/dealer/RoteiroGerencia";
 import { SolicitacoesInternas } from "@/components/oficina/Solicitacoes";
 import { DemandasMotoristas } from "@/components/oficina/Motoristas";
 import { ProspeccaoGerencia } from "@/components/dealer/Prospeccao";
+import { CampanhaCombustivel } from "@/components/dealer/CampanhaCombustivel";
 import { CopilotoGerencia, CopilotoDiretoria } from "@/components/cliente/Copiloto";
 import { ConversasEquipe } from "@/components/dealer/ConversasEquipe";
 import { FinanciamentoEquipe } from "@/components/dealer/FotosFinanciamento";
@@ -167,6 +168,7 @@ function Painel({ token, diretoria }: { token: string; diretoria?: boolean }) {
           <FinanciamentoEquipe token={token} />
           <ConversasEquipe token={token} />
           <ProspeccaoGerencia somenteLeitura />
+          <CampanhaCombustivel somenteLeitura />
           <DemandasMotoristas somenteLeitura />
           <SolicitacoesInternas somenteLeitura />
           <PlacarEVendas />
@@ -197,6 +199,8 @@ function Painel({ token, diretoria }: { token: string; diretoria?: boolean }) {
       <OperacaoAgora dados={equipe} />
 
       <ProspeccaoGerencia />
+
+      <CampanhaCombustivel />
 
       <DemandasMotoristas />
 

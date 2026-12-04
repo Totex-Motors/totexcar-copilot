@@ -34,6 +34,7 @@ import { aplicarPreparacaoDaJornada, textoPreparacao } from "../_shared/preparac
 import { registrarLeitura, registrarTrocaOleo, estadoOleo, resumoOleo, RE_GASTO_TROCA_OLEO, ajustarPlanoOleo, ehEletrico } from "../_shared/oleo.ts";
 import { auditarResposta } from "../_shared/auditoria.ts";
 import { convitePrimeirosPassos, abrirPrimeirosPassos, responderPrimeirosPassos, passoAtual, BTN_PP_ULTIMO } from "../_shared/primeiros-passos.ts";
+import { participanteDoTelefone, registrarNota as registrarNotaCombustivel, textoSaldo as saldoCombustivel, textoRegras as regrasCombustivel, campanhaDaLoja, postosDaLoja, textoPostos } from "../_shared/combustivel.ts";
 import { iniciarChecklist, checklistAberto, registrarPainel, responderChecklist, textoPedidoFoto, textoItens, scannerDaEntrega, BTN_ENTREGA_OK, BTN_ENTREGA_PROBLEMA } from "../_shared/entrega.ts";
 import { avisarGrupo as avisarGrupoPosvenda, pontePosvenda, abrirCaso, atendimentoAtivo, respostasDaLojaPrompt, clienteFalouDepois, cancelarOportunidade, comprouHaMenosDeUmAno, variantesTel, MOTIVO as MOTIVO_POSVENDA } from "../_shared/posvenda.ts";
 import { normalizarCnh, fichaCnh, aplicarCnhNoCadastro } from "../_shared/cnh.ts";
@@ -1404,6 +1405,28 @@ const TOOL_SPECS = [
     parameters: { type: "object", properties: {} },
   },
   {
+    name: "registrar_nota_combustivel_campanha",
+    description: "CAMPANHA DE COMBUSTÍVEL GRÁTIS da loja (só quando o contexto diz que o cliente participa): registra a FOTO DA NOTA/CUPOM de um abastecimento no benefício. Leia da nota: valor total, litros, CNPJ do posto (14 dígitos), nome do posto, data e número da nota/cupom. NÃO use registrar_gasto para essa nota: o abastecimento é pago pela loja.",
+    parameters: {
+      type: "object",
+      properties: {
+        valor: { type: "number", description: "Valor TOTAL pago em combustível, em reais" },
+        litros: { type: "number", description: "Litros abastecidos, ou 0 se não der para ler" },
+        cnpj: { type: "string", description: "CNPJ do posto como está na nota (só dígitos), ou vazio" },
+        posto: { type: "string", description: "Nome do posto na nota" },
+        data: { type: "string", description: "Data da nota yyyy-mm-dd, ou vazio se não der para ler" },
+        numero_nota: { type: "string", description: "Número da nota/cupom (COO, NFC-e), ou vazio" },
+        so_combustivel: { type: "boolean", description: "false se a nota tiver itens que não são combustível (conveniência, óleo, lavagem)" },
+      },
+      required: ["valor", "so_combustivel"],
+    },
+  },
+  {
+    name: "saldo_combustivel_campanha",
+    description: "CAMPANHA DE COMBUSTÍVEL GRÁTIS: saldo do benefício do cliente, prazo, regras e postos parceiros. Use quando ele perguntar do combustível grátis, do saldo, das regras ou de onde abastecer.",
+    parameters: { type: "object", properties: { mostrar: { type: "string", enum: ["saldo", "regras", "postos"], description: "o que ele pediu" } } },
+  },
+  {
     name: "registrar_painel_entrega",
     description: "CHECKLIST DE ENTREGA: registra a foto do PAINEL que o cliente mandou na entrega do carro (só quando o contexto diz que há checklist de entrega em andamento). Leia o km (todos os dígitos) e veja se há ALGUMA luz de alerta acesa (injeção/motor, óleo, bateria, freio, airbag, temperatura, ABS). Se ele só digitou o km, sem foto, chame com o km e luz_alerta_acesa=false.",
     parameters: {
@@ -1771,7 +1794,7 @@ const TOOL_SPECS = [
   },
 ];
 
-type ToolCtx = { user: any; vehicle: any; today: string; inputText: string; shownCars?: boolean; archive?: { tipo: string; nome: string; resumo?: string; meta?: any }; carMode?: boolean; fila?: string[]; mapas?: string[]; nav?: NavApp; entrega?: { id: string; luz: boolean; checklist: any }; temImagem?: boolean; acoes?: { n: string; ok: boolean }[] };
+type ToolCtx = { user: any; vehicle: any; today: string; inputText: string; shownCars?: boolean; archive?: { tipo: string; nome: string; resumo?: string; meta?: any }; carMode?: boolean; fila?: string[]; mapas?: string[]; nav?: NavApp; entrega?: { id: string; luz: boolean; checklist: any }; combustivel?: { notaId: string }; temImagem?: boolean; acoes?: { n: string; ok: boolean }[] };
 
 // ArquivoZap: sobe os bytes do documento pro Storage e grava a ficha (o arquivamento é automático —
 // dispara em background depois do turno, com a classificação que a IA já fez na foto/PDF).
@@ -1943,6 +1966,21 @@ async function dispatchToolImpl(name: string, args: any, ctx: ToolCtx): Promise<
     }
 
     if (name === "resumo_financeiro") return await buildSnapshot(user.id, vehicle);
+
+    if (name === "registrar_nota_combustivel_campanha" || name === "saldo_combustivel_campanha") {
+      const part = await participanteDoTelefone(supabase, String(user?.phone || ""));
+      if (!part) return { ok: false, error: "sem_campanha", message: "Este cliente não participa da campanha de combustível. Se for nota de abastecimento comum, use registrar_gasto." };
+      if (name === "saldo_combustivel_campanha") {
+        const camp = await campanhaDaLoja(supabase, part.dealership);
+        const quer = String(args?.mostrar || "saldo");
+        const texto = quer === "regras" && camp ? regrasCombustivel(camp, part) : quer === "postos" ? `Postos parceiros da campanha:\n${textoPostos(await postosDaLoja(supabase, part.dealership))}` : await saldoCombustivel(supabase, part);
+        return { ok: true, message: `Responda EXATAMENTE com este texto, sem resumir nem inventar regra:\n${texto}` };
+      }
+      if (!ctx.temImagem) return { ok: false, error: "sem_foto", message: "Peça a FOTO da nota do abastecimento: só a foto registra o uso do benefício." };
+      const r = await registrarNotaCombustivel(supabase, part, { valor: Number(args?.valor) || 0, litros: Number(args?.litros) || 0, cnpj: args?.cnpj, posto: args?.posto, data: args?.data, numero: args?.numero_nota, soCombustivel: args?.so_combustivel !== false });
+      if (r.nota) ctx.combustivel = { notaId: r.nota.id };
+      return { ok: !r.erro, message: `Responda EXATAMENTE com este texto, sem acrescentar nada:\n${r.texto}` };
+    }
 
     if (name === "registrar_painel_entrega") {
       const c = await checklistAberto(supabase, String(user?.phone || ""));
@@ -5205,6 +5243,13 @@ async function processInbound(msg: any, eventId: any, eventAt: string) {
       if ((await passoAtual(supabase, msg.phone)) === 2) primeirosPassosPrompt = `\nPRIMEIROS PASSOS (cliente novo, acabou de receber o carro): ele foi convidado a testar mandando o valor de um abastecimento (texto ou áudio). Registre normalmente, confirme em 1 ou 2 linhas simples e termine pedindo pra ele tocar no botão "${BTN_PP_ULTIMO}" da mensagem anterior. Não ofereça outras funções agora.\n`;
     } catch { /* sem dica no prompt */ }
 
+    // CAMPANHA DE COMBUSTÍVEL GRÁTIS: cliente com benefício em andamento
+    let combustivelPrompt = "";
+    try {
+      const pc = await participanteDoTelefone(supabase, msg.phone);
+      if (pc) combustivelPrompt = `\nCAMPANHA "COMBUSTÍVEL GRÁTIS" (${pc.dealership}): este cliente tem o benefício ATIVO até ${pc.fim}${pc.placa ? `, para o carro de placa ${pc.placa}` : ""}. Se ele mandar FOTO de nota/cupom de POSTO DE COMBUSTÍVEL, chame registrar_nota_combustivel_campanha (NÃO registrar_gasto: quem paga é a loja). Se perguntar do saldo, das regras ou dos postos, chame saldo_combustivel_campanha. Nunca prometa valor, prazo ou regra que a ferramenta não devolveu.\n`;
+    } catch { /* sem campanha */ }
+
     // CHECKLIST DE ENTREGA em andamento (o cliente acabou de ativar a etiqueta na entrega)
     let checklistPrompt = "";
     let entregaEsperaFoto = false;
@@ -5270,7 +5315,7 @@ Categorias de gasto: ${despesas.join(", ")}. Categorias de receita: ${receitas.j
 
 CALENDÁRIO DO CARRO: para "o que vence?", "tá tudo em dia?", "próxima revisão", "o que tenho pra pagar?" → use meu_calendario. Apresente em ordem de data, com dias restantes ("IPVA em 12 dias — R$ 1.850"). Revisões projetadas por km: deixe claro que é projeção pelo ritmo de uso DELE ("mantendo seus ~40 km/dia, o óleo vence ~12/09"). Se estiver tudo em dia por 60+ dias, diga isso de forma leve e ofereça no máximo 1 cuidado preventivo. NUNCA invente data nem valor — veio da ferramenta ou não existe.
 
-${seloPrompt}${checklistPrompt}${primeirosPassosPrompt}
+${seloPrompt}${checklistPrompt}${primeirosPassosPrompt}${combustivelPrompt}
 MODO INDICADOR (motorista PRO como indicador da loja): se o motorista pedir carro/estoque PARA OUTRA PESSOA — "meu passageiro quer um Argo", "tem SUV até 80 mil? é pra um cliente", "manda o Onix pra eu mostrar pra um amigo" — use buscar_carros normalmente (por voz ou texto). As fotos que você envia JÁ saem com o link rastreado DELE (Indique e Ganhe). Depois de enviar, oriente em 1 linha: "é só tocar em ENCAMINHAR na foto e mandar pro seu passageiro — se rolar negócio pelo link, sua indicação fica registrada e você ganha a comissão". Se ele pedir pra VOCÊ mandar mensagem direto pro número do passageiro, explique com naturalidade que não fazemos contato com quem não falou com a gente primeiro (proteção do canal) — encaminhar a foto é mais rápido e, vindo dele, o passageiro confia mais. Incentive sem exagero: motorista PRO é um parceiro de vendas das lojas do ecossistema.
 
 RELATÓRIO FISCAL (PRO): para "relatório", "IR", "imposto de renda", "MEI", "carnê-leão", "extrato pra contador" → use relatorio_fiscal (default: mês anterior fechado; "do ano"/"declaração" → anual). O PDF é enviado automaticamente na conversa; você só resume (lucro + R$/km) e diz que serve de base pro contador. NUNCA dê conselho fiscal definitivo — "sou seu copiloto, não seu contador; ele confirma os enquadramentos".
@@ -5723,6 +5768,19 @@ ${JSON.stringify(snapshot)}`;
     const aud = auditarResposta(replyText, ctx.acoes, inputText);
     if (aud.conferir) console.warn("AUDITORIA conferir:", aud.motivo, "| ações:", JSON.stringify(ctx.acoes || []));
     if (eventId) await supabase.from("whatsapp_events").update({ status: "processed", parsed: { reply: replyText, input: inputText, acoes: ctx.acoes || [], ...(aud.conferir ? { conferir: true, conferir_motivo: aud.motivo } : {}) }, user_id: user.id }).eq("id", eventId);
+
+    // CAMPANHA DE COMBUSTÍVEL: guarda a foto da nota junto do registro
+    if (ctx.combustivel) {
+      try {
+        const mp: any = parts.find((p: any) => p.kind === "image");
+        if (mp?.data) {
+          const path = `combustivel/${ctx.combustivel.notaId}.jpg`;
+          const bytes = Uint8Array.from(atob(mp.data), (ch) => ch.charCodeAt(0));
+          const up = await supabase.storage.from("arquivozap").upload(path, bytes, { contentType: mp.media_type || "image/jpeg", upsert: true });
+          if (!up.error) await supabase.from("combustivel_notas").update({ foto: path }).eq("id", ctx.combustivel.notaId);
+        }
+      } catch (e) { console.error("foto da nota de combustível:", e); }
+    }
 
     // CHECKLIST DE ENTREGA: guarda a foto do painel (prova) e manda os itens com os botões
     if (ctx.entrega) {

@@ -17,7 +17,7 @@ const ROTEIROS: Record<string, string> = {
 const PARTES: Record<string, string> = {
   carro: "1. Carro vendido", cliente: "2. Cliente", entrega: "3. Entrega", ultimas: "Minhas últimas vendas",
   financiamento: "Financiamento: fotos do banco", "financiamento-venda": "4. Financiamento",
-  conversas: "Conversas (clientes, equipe e grupo)", prospeccao: "Prospecção: clientes para chamar", "prospeccao-gerencia": "Prospecção da base de clientes", motoristas: "Demandas dos motoristas", solicitacoes: "Solicitações internas", "sol-aprovar": "Pedidos para aprovar", "solicitacoes-vendedor": "Pedir serviço ou laudo", scanner: "Scanner do carro", os: "Ordens de serviço", estoque: "Carros do estoque", historico: "Histórico de preparações",
+  conversas: "Conversas (clientes, equipe e grupo)", combustivel: "Campanha: combustível grátis", prospeccao: "Prospecção: clientes para chamar", "prospeccao-gerencia": "Prospecção da base de clientes", motoristas: "Demandas dos motoristas", solicitacoes: "Solicitações internas", "sol-aprovar": "Pedidos para aprovar", "solicitacoes-vendedor": "Pedir serviço ou laudo", scanner: "Scanner do carro", os: "Ordens de serviço", estoque: "Carros do estoque", historico: "Histórico de preparações",
   "trocas-clientes": "Trocas de óleo dos clientes",
   "tabela-precos": "Minha tabela de preços", autoconf: "Lançar no Autoconf", chegando: "Chegando", "na-oficina": "Na oficina", feitas: "Serviços feitos",
   "loja-hoje": "Como está a loja hoje", "numeros-mes": "Os números do período", "detalhes-diretoria": "Ver tudo em detalhes",
