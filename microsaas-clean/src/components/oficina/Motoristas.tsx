@@ -8,7 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
-import { Truck, Plus, Loader2, MapPin, Flag, Phone, Clock, Check, Hand, AlertTriangle, X, FileSpreadsheet } from "lucide-react";
+import { Truck, Plus, Loader2, MapPin, Flag, Phone, Clock, Check, Hand, AlertTriangle, X, FileSpreadsheet, Receipt, Trash2 } from "lucide-react";
+import { FotoInput } from "./comum";
 import { lerPlanilha, lerTextoColado, type CarroComprado } from "./listaCompra";
 import { useSolicitacoes, usePosvendaAcao, type Solicitacao } from "@/hooks/useDealer";
 
@@ -25,7 +26,12 @@ const TIPOS: [string, string, string][] = [
 const NOME = Object.fromEntries(TIPOS.map(([k, n]) => [k, n]));
 const ORIGENS: [string, string][] = [["movida", "Movida"], ["localiza", "Localiza"], ["concessionaria", "Concessionária"], ["particular", "Particular"], ["parceiro", "Parceiro"], ["loja", "Loja"], ["outro", "Outro"]];
 const NOME_ORIGEM = Object.fromEntries(ORIGENS);
+// NOTINHAS: o que o motorista gasta na rua, com a foto do comprovante
+const GASTOS: [string, string][] = [["combustivel", "Combustível"], ["pedagio", "Pedágio"], ["estacionamento", "Estacionamento"], ["alimentacao", "Alimentação"], ["transporte", "Ônibus, trem ou app"], ["outro", "Outro"]];
+const NOME_GASTO = Object.fromEntries(GASTOS);
+const dinheiro = (n: number) => `R$ ${(Number(n) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
 const ERROS: Record<string, string> = {
+  foto_obrigatoria: "Tire a foto da notinha.", valor_invalido: "Informe o valor da notinha.", so_o_motorista_da_demanda: "Só o motorista desta demanda lança gasto nela.", so_quem_lancou_ou_gerente: "Só quem lançou ou um gerente pode apagar.",
   informe_onde_retirar: "Informe onde retirar o carro.", descreva_o_pedido: "Descreva o que precisa ser feito.", data_invalida: "Data inválida.",
   todos_ja_na_lista: "Todos esses carros já têm demanda de busca em aberto.", nenhum_carro_na_lista: "Não achei nenhum carro com placa nessa lista.", so_gerente_importa: "Só o gerente importa a lista.",
   ja_encerrada: "Essa demanda já foi encerrada.", so_quem_pediu_ou_gerente: "Só quem pediu ou um gerente pode fazer isso.", so_pelo_link: "Quem assume é o motorista, pelo link dele.",
@@ -46,7 +52,8 @@ export function DemandasMotoristas({ somenteLeitura }: { somenteLeitura?: boolea
   const acao = usePosvendaAcao();
   const [aba, setAba] = useState<"abertas" | "encerradas">("abertas");
   const [nova, setNova] = useState<Form | null>(null);
-  const [concluir, setConcluir] = useState<{ s: Solicitacao; obs: string; valor: string } | null>(null);
+  const [concluir, setConcluir] = useState<{ s: Solicitacao; obs: string } | null>(null);
+  const [gasto, setGasto] = useState<{ s: Solicitacao; tipo: string; valor: string; obs: string; foto: string | null } | null>(null);
   const [imp, setImp] = useState<{ texto: string; carros: CarroComprado[]; fora: string[]; origem: string; dia: string; hora: string; responsavel_id: string; lendo: boolean } | null>(null);
   const eu = data?.eu || null;
   const gerente = !eu || eu.papel === "gerente_manutencao" || eu.papel === "gerente_geral";
@@ -116,10 +123,28 @@ export function DemandasMotoristas({ somenteLeitura }: { somenteLeitura?: boolea
                   {s.contato && <div className="text-[13px]"><Phone className="inline w-3.5 h-3.5 mr-1 align-text-bottom text-primary" />{s.contato}</div>}
                   {s.descricao && s.descricao !== `${NOME[s.tipo]}${s.car_desc ? `: ${s.car_desc}` : ""}` && <div className="text-[13px]">{s.descricao}</div>}
                   <div className="text-[11.5px] text-muted-foreground">Pedido por {s.solicitado_por || "gerência"}{s.status === "concluida" && s.concluida_por ? ` · concluída por ${s.concluida_por}` : ""}{s.obs_conclusao ? ` · ${s.obs_conclusao}` : ""}{s.valor ? ` · gasto R$ ${Number(s.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : ""}</div>
+                  {!!s.gastos?.length && (
+                    <div className="rounded-lg bg-slate-50 border p-2 space-y-1.5">
+                      <div className="text-xs font-semibold flex items-center gap-1"><Receipt className="w-3.5 h-3.5" /> Notinhas ({s.gastos.length}) · {dinheiro(s.gastos.reduce((t, g) => t + g.valor, 0))}</div>
+                      <div className="flex flex-wrap gap-2">
+                        {s.gastos.map((g) => (
+                          <div key={g.id} className="w-[76px] text-center">
+                            {g.foto ? <a href={g.foto} target="_blank" rel="noreferrer" aria-label={`Abrir notinha: ${NOME_GASTO[g.tipo]}`}><img src={g.foto} alt={NOME_GASTO[g.tipo]} loading="lazy" className="w-[76px] h-[76px] rounded object-cover border" /></a> : <div className="w-[76px] h-[76px] rounded border grid place-items-center text-muted-foreground"><Receipt className="w-5 h-5" /></div>}
+                            <div className="text-[10.5px] leading-3 mt-0.5 truncate">{NOME_GASTO[g.tipo] || g.tipo}</div>
+                            <div className="text-[11px] font-semibold tabular-nums">{dinheiro(g.valor)}</div>
+                            {!somenteLeitura && s.status !== "cancelada" && (gerente || (!!eu && g.por_id === eu.id)) && <button type="button" className="text-[10.5px] text-red-700 underline" onClick={() => { if (confirm(`Apagar a notinha de ${dinheiro(g.valor)}?`)) rodar({ action: "mot_gasto_del", gasto_id: g.id }, "Notinha apagada"); }}><Trash2 className="inline w-3 h-3" /> apagar</button>}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {!somenteLeitura && s.status !== "cancelada" && (minha || gerente) && (s.status !== "concluida" || aba === "encerradas") && (
+                    <Button size="sm" variant="outline" className="h-9 w-full" onClick={() => setGasto({ s, tipo: "combustivel", valor: "", obs: "", foto: null })}><Receipt className="w-4 h-4 mr-1" /> Lançar gasto com a foto da notinha</Button>
+                  )}
                   {aberta && !somenteLeitura && (
                     <div className="flex flex-wrap gap-2 pt-1">
                       {souMotorista && !minha && <Button size="sm" variant={s.responsavel_id ? "outline" : "default"} className="h-9" onClick={() => rodar({ action: "sol_assumir", id: s.id }, `Demanda #${s.numero} é sua`)}><Hand className="w-4 h-4 mr-1" /> Eu pego</Button>}
-                      {(minha || gerente) && <Button size="sm" className="h-9 bg-green-600 hover:bg-green-700" onClick={() => setConcluir({ s, obs: "", valor: "" })}><Check className="w-4 h-4 mr-1" /> Concluir</Button>}
+                      {(minha || gerente) && <Button size="sm" className="h-9 bg-green-600 hover:bg-green-700" onClick={() => setConcluir({ s, obs: "" })}><Check className="w-4 h-4 mr-1" /> Concluir</Button>}
                       {gerente && motoristas.length > 0 && (
                         <select aria-label="Motorista" className="h-9 rounded-md border bg-white px-2 text-sm" value={s.responsavel_id || ""} onChange={(e) => rodar({ action: "sol_atualizar", id: s.id, responsavel_id: e.target.value || null }, e.target.value ? "Motorista definido" : "Ficou sem motorista")}>
                           <option value="">Qualquer motorista</option>{motoristas.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
@@ -232,6 +257,28 @@ export function DemandasMotoristas({ somenteLeitura }: { somenteLeitura?: boolea
         </DialogContent>
       </Dialog>
 
+      <Dialog open={!!gasto} onOpenChange={(o) => { if (!o) setGasto(null); }}>
+        <DialogContent className="max-w-sm max-h-[94dvh] overflow-y-auto" onInteractOutside={(e) => e.preventDefault()}>
+          <DialogHeader><DialogTitle>Lançar gasto · demanda #{gasto?.s.numero}</DialogTitle></DialogHeader>
+          {gasto && (
+            <div className="space-y-3">
+              <div className="space-y-1.5"><Label className="text-xs font-semibold">O que foi? <span className="text-red-600">*</span></Label>
+                <div className="flex flex-wrap gap-1.5">{GASTOS.map(([k, n]) => <button key={k} type="button" onClick={() => setGasto({ ...gasto, tipo: k })} className={`rounded-full border px-3 py-1.5 text-xs font-medium ${gasto.tipo === k ? "border-primary bg-primary/10" : "border-muted"}`}>{n}</button>)}</div>
+              </div>
+              <div className="space-y-1"><Label className="text-xs font-semibold">Valor (R$) <span className="text-red-600">*</span></Label><Input inputMode="decimal" value={gasto.valor} onChange={(e) => setGasto({ ...gasto, valor: e.target.value })} placeholder="0,00" /></div>
+              <FotoInput label="Foto da notinha ou do comprovante" obrigatoria valor={gasto.foto} onChange={(v) => setGasto((g) => (g ? { ...g, foto: v } : g))} />
+              <div className="space-y-1"><Label className="text-xs">Observação (opcional)</Label><Input value={gasto.obs} onChange={(e) => setGasto({ ...gasto, obs: e.target.value })} placeholder="Ex.: pedágio da Castello, ida e volta" /></div>
+              <Button className="w-full h-11" disabled={acao.isPending} onClick={async () => {
+                const v = Number(gasto.valor.replace(/\./g, "").replace(",", "."));
+                if (!(v > 0)) return toast({ title: "Informe o valor da notinha", variant: "destructive" });
+                if (!gasto.foto) return toast({ title: "Tire a foto da notinha", variant: "destructive" });
+                if (await rodar({ action: "mot_gasto_add", id: gasto.s.id, tipo: gasto.tipo, valor: v, foto: gasto.foto, obs: gasto.obs }, "Gasto lançado")) setGasto(null);
+              }}>{acao.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Salvar gasto"}</Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={!!concluir} onOpenChange={(o) => { if (!o) setConcluir(null); }}>
         <DialogContent className="max-w-sm">
           <DialogHeader><DialogTitle>Concluir a demanda #{concluir?.s.numero}</DialogTitle></DialogHeader>
@@ -239,8 +286,14 @@ export function DemandasMotoristas({ somenteLeitura }: { somenteLeitura?: boolea
             <div className="space-y-3">
               <p className="text-sm">{NOME[concluir.s.tipo]}{carro(concluir.s) ? ` · ${carro(concluir.s)}` : ""}</p>
               <div className="space-y-1"><Label className="text-xs">Como foi (opcional)</Label><Textarea rows={2} value={concluir.obs} onChange={(e) => setConcluir({ ...concluir, obs: e.target.value })} placeholder="Ex.: carro na loja, com 2 chaves e manual" /></div>
-              <div className="space-y-1"><Label className="text-xs">Gasto na viagem (combustível, pedágio), se houve</Label><Input inputMode="decimal" value={concluir.valor} onChange={(e) => setConcluir({ ...concluir, valor: e.target.value })} placeholder="R$" /></div>
-              <Button className="w-full h-11" disabled={acao.isPending} onClick={async () => { if (await rodar({ action: "sol_concluir", id: concluir.s.id, obs: concluir.obs, valor: concluir.valor }, "Concluída. O grupo foi avisado.")) setConcluir(null); }}>Concluir</Button>
+              {(() => { const atual = abertas.find((x) => x.id === concluir.s.id) || concluir.s; const t = (atual.gastos || []).reduce((a, g) => a + g.valor, 0); return (
+                <div className="rounded-lg border p-2.5 space-y-2">
+                  <div className="text-sm">{atual.gastos?.length ? <>Gastos da viagem: <b className="tabular-nums">{dinheiro(t)}</b> em {atual.gastos.length} notinha{atual.gastos.length > 1 ? "s" : ""}.</> : "Nenhum gasto lançado nesta demanda."}</div>
+                  <Button type="button" variant="outline" className="w-full h-10" onClick={() => setGasto({ s: atual, tipo: "combustivel", valor: "", obs: "", foto: null })}><Receipt className="w-4 h-4 mr-1" /> Lançar gasto com a foto da notinha</Button>
+                  <p className="text-[11.5px] text-muted-foreground">Combustível, pedágio, estacionamento, alimentação, ônibus, trem ou app. Uma notinha por vez.</p>
+                </div>
+              ); })()}
+              <Button className="w-full h-11" disabled={acao.isPending} onClick={async () => { if (await rodar({ action: "sol_concluir", id: concluir.s.id, obs: concluir.obs }, "Concluída. O grupo foi avisado.")) setConcluir(null); }}>Concluir</Button>
             </div>
           )}
         </DialogContent>
