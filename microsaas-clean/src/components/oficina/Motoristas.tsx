@@ -87,8 +87,8 @@ export function DemandasMotoristas({ somenteLeitura }: { somenteLeitura?: boolea
             {nAtrasadas > 0 && <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-medium">{nAtrasadas} atrasada{nAtrasadas > 1 ? "s" : ""}</span>}
           </div>
         )}
-        <div className="flex flex-nowrap items-center gap-2">
-          <div className="flex flex-nowrap gap-1 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-nowrap gap-1 mr-auto">
             {([["abertas", `Em aberto (${abertas.length})`], ["encerradas", "Encerradas"]] as const).map(([k, l]) => <button key={k} type="button" onClick={() => setAba(k)} className={`text-xs px-3 py-1.5 rounded-full border whitespace-nowrap ${aba === k ? "bg-primary text-primary-foreground border-primary" : "bg-white"}`}>{l}</button>)}
           </div>
           {!somenteLeitura && gerente && <Button size="sm" variant="outline" className="h-9 gap-1" onClick={() => setImp({ texto: "", carros: [], fora: [], origem: "movida", dia: diaLocal(new Date()), hora: "", responsavel_id: "", lendo: false })}><FileSpreadsheet className="w-4 h-4" /> Lista</Button>}
