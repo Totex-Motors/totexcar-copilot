@@ -708,7 +708,7 @@ async function vendaRapida(p: any): Promise<Response> {
     const tipoA = p.tipo === "ligacao" ? "ligacao" : "whatsapp";
     const { data: c } = await admin.from("prospeccao_contatos").select("id, status, primeiro_contato_em").eq("id", String(p.id || "")).eq("dealership", loja).eq("vendedor_id", membro.id).maybeSingle();
     if (!c) return json({ error: "contato_nao_encontrado" }, 404);
-    const { data: nova } = await admin.from("prospeccao_atividades").insert({ dealership: loja, contato_id: c.id, vendedor_id: membro.id, tipo: tipoA }).select("id").single();
+    const { data: nova } = await admin.from("prospeccao_atividades").insert({ dealership: loja, contato_id: c.id, vendedor_id: membro.id, tipo: tipoA, canal: tipoA === "ligacao" && p.canal === "whatsapp" ? "whatsapp" : "telefone" }).select("id").single();
     await admin.from("prospeccao_contatos").update({ updated_at: agora, ...(c.primeiro_contato_em ? {} : { primeiro_contato_em: agora }), ...(tipoA === "whatsapp" && c.status === "novo" ? { status: "sem_resposta" } : {}) }).eq("id", c.id);
     return json({ ok: true, atividade_id: nova?.id || null });
   }
