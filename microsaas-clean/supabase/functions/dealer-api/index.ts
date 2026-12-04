@@ -19,7 +19,7 @@ import { novoUpload, ultimoLaudo, comScanner, listarLaudos, laudoParaTela, compa
 import { placasDoErp } from "../_shared/erp.ts";
 import { ehTeste, limparTestes } from "../_shared/teste.ts";
 import { fichaAutoconf } from "../_shared/autoconf.ts";
-import { campanhaDaLoja, vagasDaCampanha, saldoDe, incluirNaCampanha, incluirPelaVenda, postosDaLoja, textoRegras, hojeBR, participanteParaOPosto, registrarPeloPosto } from "../_shared/combustivel.ts";
+import { campanhaDaLoja, vagasDaCampanha, saldoDe, incluirNaCampanha, incluirPelaVenda, postosDaLoja, textoRegras, hojeBR, participanteParaOPosto, participanteDoTelefone, registrarPeloPosto } from "../_shared/combustivel.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -1267,8 +1267,21 @@ Deno.serve(async (req) => {
     if (uErr || !ud?.user) return json({ error: "invalid_token" }, 401);
 
     ({ data: me } = await admin.from("users")
-      .select("id, name, email, role, dealership").eq("id", ud.user.id).single());
+      .select("id, name, email, role, dealership, phone").eq("id", ud.user.id).single());
     if (!me) return json({ error: "no_profile" }, 403);
+
+    // APP DO CLIENTE: o benefício de combustível do próprio dono (pelo telefone da conta). Só leitura.
+    if (action === "cliente_combustivel") {
+      const part = me.phone ? await participanteDoTelefone(admin, String(me.phone)) : null;
+      if (!part) return json({ ok: true, beneficio: null });
+      const camp = await campanhaDaLoja(admin, part.dealership);
+      const saldo = await saldoDe(admin, part);
+      const { data: ns } = await admin.from("combustivel_notas").select("valor, valor_aceito, litros, posto_nome, data_nota, status, created_at").eq("participante_id", part.id).order("created_at", { ascending: false }).limit(30);
+      const postos = (await postosDaLoja(admin, part.dealership)).map((x: any) => ({ nome: x.nome, endereco: x.endereco, cidade: x.cidade, telefone: x.telefone }));
+      return json({ ok: true, loja: part.dealership, beneficio: { codigo: `COMB-${String(part.numero).padStart(4, "0")}`, carro: part.carro, placa: part.placa, inicio: part.inicio, fim: part.fim, teto: Number(part.teto), ...saldo },
+        notas: (ns || []).map((n: any) => ({ valor: Number(n.valor), aceito: Number(n.valor_aceito), litros: n.litros == null ? null : Number(n.litros), posto: n.posto_nome, data: n.data_nota || String(n.created_at).slice(0, 10), status: n.status })),
+        postos, regras: camp ? textoRegras(camp, part) : null });
+    }
 
     isAdmin = me.role === "admin";
     isDealer = me.role === "dealer";
