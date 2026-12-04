@@ -80,13 +80,14 @@ export function SolicitacoesInternas({ somenteLeitura }: { somenteLeitura?: bool
   const [remarcar, setRemarcar] = useState<{ s: Solicitacao; dia: string; hora: string; responsavel_id: string; urgente: boolean } | null>(null);
   const [aprovar, setAprovar] = useState<{ s: Solicitacao; dia: string; hora: string; responsavel_id: string } | null>(null);
   const [recusar, setRecusar] = useState<{ s: Solicitacao; motivo: string } | null>(null);
-  const paraAprovar = data?.para_aprovar || [];
+  const semMot = (l?: Solicitacao[]) => (l || []).filter((s) => !s.tipo.startsWith("mot_")); // motoristas têm bloco próprio
+  const paraAprovar = semMot(data?.para_aprovar);
 
   const eu = data?.eu || null;
   const gerente = !eu || eu.papel === "gerente_manutencao" || eu.papel === "gerente_geral";
-  const abertas = data?.abertas || [];
+  const abertas = semMot(data?.abertas);
   const minhas = eu ? abertas.filter((s) => s.responsavel_id === eu.id || s.solicitado_por_id === eu.id) : [];
-  const lista = aba === "agenda" ? abertas : aba === "minhas" ? minhas : data?.encerradas || [];
+  const lista = aba === "agenda" ? abertas : aba === "minhas" ? minhas : semMot(data?.encerradas);
   const nAtrasadas = abertas.filter(atrasada).length;
   const nHoje = abertas.filter((s) => grupoDe(s) === "Hoje").length;
 

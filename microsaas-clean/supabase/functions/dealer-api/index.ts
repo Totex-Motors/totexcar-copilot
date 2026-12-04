@@ -883,7 +883,11 @@ const TIPO_SOL: Record<string, string> = {
   lavagem: "Lavagem", polimento: "Polimento", estetica: "Estética", martelinho: "Martelinho de ouro", funilaria: "Funilaria",
   mecanica: "Mecânica", auto_eletrica: "Auto elétrica", injecao: "Injeção", pecas: "Peças", acessorios: "Acessórios / insulfilm",
   laudo_cautelar: "Laudo cautelar", laudo_ecv: "Laudo ECV (vistoria)", outro: "Outro",
+  // demandas dos motoristas (buscam veículos e levam/trazem carros dos parceiros)
+  mot_buscar: "Motorista: buscar veículo", mot_levar_parceiro: "Motorista: levar ao parceiro", mot_buscar_parceiro: "Motorista: buscar no parceiro", mot_outro: "Motorista: outro deslocamento",
 };
+const ORIGEM_MOT: Record<string, string> = { movida: "Movida", localiza: "Localiza", concessionaria: "Concessionária", particular: "Particular", parceiro: "Parceiro", loja: "Loja", outro: "Outro" };
+const ehMotorista = (tipo: unknown) => String(tipo || "").startsWith("mot_");
 const quandoBR = (iso?: string | null) => {
   if (!iso) return "sem data";
   const d = new Date(iso);
@@ -896,7 +900,10 @@ const GERENTES_SOL = ["gerente_manutencao", "gerente_geral"];
 const SOL_ABERTA = ["aberta", "em_andamento"];
 const fichaSol = (x: any) => [
   `🚗 ${carroSol(x)}`,
-  `📅 Pronto até: ${quandoBR(x.entregar_em)}`,
+  `📅 ${ehMotorista(x.tipo) ? "Quando" : "Pronto até"}: ${quandoBR(x.entregar_em)}`,
+  x.local_retirada ? `📍 Retirar em: ${x.origem_tipo && ORIGEM_MOT[x.origem_tipo] && !String(x.local_retirada).toLowerCase().startsWith(ORIGEM_MOT[x.origem_tipo].toLowerCase()) ? `${ORIGEM_MOT[x.origem_tipo]} · ` : ""}${x.local_retirada}` : "",
+  x.local_entrega ? `🏁 Entregar em: ${x.local_entrega}` : "",
+  x.contato ? `☎️ Contato: ${x.contato}` : "",
   `📝 ${x.descricao}`,
   x.fornecedor ? `📍 ${x.fornecedor}` : "",
 ].filter(Boolean).join("\n");
@@ -926,7 +933,15 @@ async function criarSolicitacao(loja: string, autor: { id: string | null; nome: 
     solicitado_por: autor.nome || null, solicitado_por_id: autor.id || null,
     responsavel_id: resp?.id || null, responsavel_nome: resp?.nome || null,
     status: vendedor ? "aguardando_aprovacao" : "aberta", origem: vendedor ? "vendedor" : "equipe",
+    ...(ehMotorista(tipo) ? {
+      origem_tipo: ORIGEM_MOT[String(p.origem_tipo || "")] ? String(p.origem_tipo) : null,
+      local_retirada: String(p.local_retirada || "").trim().slice(0, 200) || null,
+      local_entrega: String(p.local_entrega || "").trim().slice(0, 200) || null,
+      contato: String(p.contato || "").trim().slice(0, 120) || null,
+    } : {}),
   };
+  if (ehMotorista(tipo) && vendedor) return { error: "tipo_invalido" };
+  if (ehMotorista(tipo) && !row.local_retirada) return { error: "informe_onde_retirar" };
   // FINANCIAMENTO (pedido do vendedor com carro): ele responde se o carro está em financiamento; se estiver,
   // o pedido só entra com as 4 fotos do banco — é aqui que o carro vai sair da loja.
   const temCarro = !!(row.vehicle_id || row.car_desc || row.placa);
@@ -966,7 +981,7 @@ async function criarSolicitacao(loja: string, autor: { id: string | null; nome: 
     const txt = `🟡 ${cab}\nPedido do vendedor *${sol.solicitado_por || "vendedor"}*: *aguardando aprovação* do gerente de manutenção ou do gerente geral.\n${fichaSol(sol)}${sol.financiado ? "\n🏦 Carro em financiamento: as 4 fotos do banco já estão no sistema." : ""}\n\nAprovar ou recusar: no link da oficina ou da gerência, em Solicitações internas.`;
     await avisarGrupo(admin, loja, txt).catch(() => false);
   } else {
-    await avisarGrupo(admin, loja, `🧰 ${cab}\n${fichaSol(sol)}\nPedido por ${sol.solicitado_por || "gerência"} · ${sol.responsavel_nome ? `responsável: *${sol.responsavel_nome}*` : "quem pegar primeiro (toque em Eu pego no link)"}`).catch(() => false);
+    await avisarGrupo(admin, loja, `${ehMotorista(tipo) ? "🚚" : "🧰"} ${cab}\n${fichaSol(sol)}\nPedido por ${sol.solicitado_por || "gerência"} · ${sol.responsavel_nome ? `responsável: *${sol.responsavel_nome}*` : "quem pegar primeiro (toque em Eu pego no link)"}`).catch(() => false);
   }
   return { sol: { ...sol, alerta_fin: fin ? textoFaltamFin(fin) : null } };
 }
