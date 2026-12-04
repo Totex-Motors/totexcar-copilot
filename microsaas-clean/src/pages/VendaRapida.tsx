@@ -305,7 +305,7 @@ export default function VendaRapida() {
             </CardContent>
           </Card>
         )}
-        {!ok && <ProspeccaoVendedor token={String(token)} vendedor={info.vendedor.nome} loja={info.loja} />}
+        {!ok && <ProspeccaoVendedor token={String(token)} vendedor={info.vendedor.nome} loja={info.loja} campanha={(info as any).campanha || null} />}
         {!ok && (
           <SolicitacoesVendedor token={String(token)} carros={[...info.carros, ...(info.vendidos || []).map((c) => ({ ...c, desc: `${c.desc} (vendido)` }))] as any} finProntos={info.fin_prontos} />
         )}
