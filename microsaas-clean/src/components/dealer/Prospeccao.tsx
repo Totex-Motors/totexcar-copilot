@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/hooks/use-toast";
-import { Target, MessageCircle, Phone, PhoneCall, Loader2, Copy, Users, CheckCircle2, ListChecks, Fuel } from "lucide-react";
+import { Target, MessageCircle, Phone, PhoneCall, Loader2, Copy, Users, CheckCircle2, ListChecks, Fuel, Image as ImageIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 // PROSPECÇÃO: clientes da base da loja (compraram há mais de 3 anos) liberados para cada vendedor chamar.
@@ -81,6 +81,24 @@ export function ProspeccaoVendedor({ token, vendedor, loja, campanha }: { token:
   // LINK DA CAMPANHA: a página pessoal do cliente, enviada pelo WhatsApp do vendedor
   const [linkando, setLinkando] = useState<string | null>(null);
   const textoCampanha = (c: Contato, link: string) => `Olá, ${primeiroNome(c.nome)}! Aqui é ${primeiroNome(vendedor)}, da ${loja}. Separei para você a campanha que a loja nunca fez: *1 mês de combustível grátis* na troca do seu carro. Os detalhes, as regras e as vagas que restam estão neste link, que é só seu:\n${link}`;
+  // ARTE DO FEIRÃO: o WhatsApp não aceita imagem num link pronto, então a arte vai pelo "compartilhar" do
+  // celular (a imagem com o texto e o link na legenda); o vendedor escolhe o WhatsApp e o cliente.
+  const [arte, setArte] = useState<File | null>(null);
+  const temArte = /Cardoso/i.test(loja) && !!campanha?.aberta;
+  useEffect(() => {
+    if (!temArte) return;
+    let vivo = true;
+    fetch("/marca/cardoso/feirao.jpg").then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b && vivo) setArte(new File([b], "feirao-cardoso.jpg", { type: "image/jpeg" })); }).catch(() => { /* sem arte */ });
+    return () => { vivo = false; };
+  }, [temArte]);
+  const podeArte = !!arte && typeof navigator !== "undefined" && !!navigator.canShare && navigator.canShare({ files: [arte] });
+  const enviarArte = async (c: Contato) => {
+    if (!arte || !c.link) return;
+    const texto = textoCampanha(c, c.link);
+    try { await navigator.clipboard.writeText(texto); } catch { /* segue sem copiar */ }
+    try { await navigator.share({ files: [arte], text: texto }); registrar(c, "whatsapp"); toast({ title: "Se a legenda não for junto, é só colar: o texto já está copiado" }); }
+    catch { /* a pessoa fechou o compartilhar */ }
+  };
   const enviarCampanha = async (c: Contato) => {
     const aba = window.open("", "_blank"); // aberta já no toque, para o navegador não bloquear
     setLinkando(c.id);
@@ -187,6 +205,7 @@ export function ProspeccaoVendedor({ token, vendedor, loja, campanha }: { token:
                     {campanha?.aberta && c.telefone && c.status !== "nao_contatar" && c.status !== "numero_errado" && (c.link
                       ? <Button size="sm" variant="outline" className="h-9 gap-1 border-green-600 text-green-800" asChild><a href={`https://wa.me/${com55(c.telefone)}?text=${encodeURIComponent(textoCampanha(c, c.link))}`} target="_blank" rel="noreferrer" onClick={() => { registrar(c, "whatsapp"); }}><Fuel className="w-4 h-4" /> Enviar a campanha</a></Button>
                       : <Button size="sm" variant="outline" className="h-9 gap-1 border-green-600 text-green-800" disabled={linkando === c.id} onClick={() => enviarCampanha(c)}>{linkando === c.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Fuel className="w-4 h-4" />} Enviar a campanha</Button>)}
+                    {podeArte && c.link && campanha?.aberta && c.telefone && c.status !== "nao_contatar" && c.status !== "numero_errado" && <Button size="sm" variant="outline" className="h-9 gap-1 border-green-600 text-green-800" onClick={() => enviarArte(c)}><ImageIcon className="w-4 h-4" /> Enviar a arte</Button>}
                     <Button size="sm" variant="outline" className="h-9" onClick={() => setAberto(abre ? null : c.id)}>{abre ? "Fechar" : "Marcar como ficou"}</Button>
                   </div>
                   {abre && (
