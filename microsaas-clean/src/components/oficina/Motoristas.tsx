@@ -8,7 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
-import { Truck, Plus, Loader2, MapPin, Flag, Phone, Clock, Check, Hand, AlertTriangle, X } from "lucide-react";
+import { Truck, Plus, Loader2, MapPin, Flag, Phone, Clock, Check, Hand, AlertTriangle, X, FileSpreadsheet } from "lucide-react";
+import { lerPlanilha, lerTextoColado, type CarroComprado } from "./listaCompra";
 import { useSolicitacoes, usePosvendaAcao, type Solicitacao } from "@/hooks/useDealer";
 
 // DEMANDAS DOS MOTORISTAS: buscar veículo (Movida, Localiza, concessionária, particular) e levar/buscar
@@ -26,6 +27,7 @@ const ORIGENS: [string, string][] = [["movida", "Movida"], ["localiza", "Localiz
 const NOME_ORIGEM = Object.fromEntries(ORIGENS);
 const ERROS: Record<string, string> = {
   informe_onde_retirar: "Informe onde retirar o carro.", descreva_o_pedido: "Descreva o que precisa ser feito.", data_invalida: "Data inválida.",
+  todos_ja_na_lista: "Todos esses carros já têm demanda de busca em aberto.", nenhum_carro_na_lista: "Não achei nenhum carro com placa nessa lista.", so_gerente_importa: "Só o gerente importa a lista.",
   ja_encerrada: "Essa demanda já foi encerrada.", so_quem_pediu_ou_gerente: "Só quem pediu ou um gerente pode fazer isso.", so_pelo_link: "Quem assume é o motorista, pelo link dele.",
 };
 const erro = (e: unknown) => { const c = String((e as any)?.message || e || ""); return ERROS[c] || c || "Erro"; };
@@ -45,6 +47,7 @@ export function DemandasMotoristas({ somenteLeitura }: { somenteLeitura?: boolea
   const [aba, setAba] = useState<"abertas" | "encerradas">("abertas");
   const [nova, setNova] = useState<Form | null>(null);
   const [concluir, setConcluir] = useState<{ s: Solicitacao; obs: string; valor: string } | null>(null);
+  const [imp, setImp] = useState<{ texto: string; carros: CarroComprado[]; fora: string[]; origem: string; dia: string; hora: string; responsavel_id: string; lendo: boolean } | null>(null);
   const eu = data?.eu || null;
   const gerente = !eu || eu.papel === "gerente_manutencao" || eu.papel === "gerente_geral";
   const motoristas = (data?.equipe || []).filter((p) => p.papel === "apoio_manutencao");
@@ -88,6 +91,7 @@ export function DemandasMotoristas({ somenteLeitura }: { somenteLeitura?: boolea
           <div className="flex flex-nowrap gap-1 flex-1">
             {([["abertas", `Em aberto (${abertas.length})`], ["encerradas", "Encerradas"]] as const).map(([k, l]) => <button key={k} type="button" onClick={() => setAba(k)} className={`text-xs px-3 py-1.5 rounded-full border whitespace-nowrap ${aba === k ? "bg-primary text-primary-foreground border-primary" : "bg-white"}`}>{l}</button>)}
           </div>
+          {!somenteLeitura && gerente && <Button size="sm" variant="outline" className="h-9 gap-1" onClick={() => setImp({ texto: "", carros: [], fora: [], origem: "movida", dia: diaLocal(new Date()), hora: "", responsavel_id: "", lendo: false })}><FileSpreadsheet className="w-4 h-4" /> Lista</Button>}
           {!somenteLeitura && gerente && <Button size="sm" className="h-9 gap-1" onClick={() => setNova(vazio())}><Plus className="w-4 h-4" /> Nova</Button>}
         </div>
         {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : !lista.length ? (
@@ -165,6 +169,64 @@ export function DemandasMotoristas({ somenteLeitura }: { somenteLeitura?: boolea
               <div className="space-y-1"><Label className="text-xs">Observação</Label><Textarea rows={2} value={nova.descricao} onChange={(e) => setNova({ ...nova, descricao: e.target.value })} placeholder="Ex.: levar o documento de compra; conferir estepe e chave reserva" /></div>
               <label className="flex items-center gap-2 text-sm"><Checkbox checked={nova.urgente} onCheckedChange={(v) => setNova({ ...nova, urgente: v === true })} /> Urgente</label>
               <Button className="w-full h-11" disabled={acao.isPending} onClick={enviar}>{acao.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Enviar demanda"}</Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!imp} onOpenChange={(o) => { if (!o) setImp(null); }}>
+        <DialogContent className="max-w-md max-h-[94dvh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Importar lista de carros comprados</DialogTitle></DialogHeader>
+          {imp && (
+            <div className="space-y-3">
+              <p className="text-xs text-muted-foreground">Envie a planilha que a locadora manda (por exemplo, a "Faturados" da Movida) ou cole as linhas copiadas dela. Cada carro vira uma demanda de busca, com a loja e o endereço de retirada. Os valores de compra não são importados.</p>
+              <label className="flex items-center justify-center gap-2 rounded-lg border-2 border-dashed p-3 text-sm font-medium cursor-pointer hover:border-primary/50">
+                {imp.lendo ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSpreadsheet className="w-4 h-4 text-primary" />} Escolher a planilha (.xlsx)
+                <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="sr-only" onChange={async (e) => {
+                  const arq = e.target.files?.[0]; e.target.value = ""; if (!arq) return;
+                  setImp((x) => (x ? { ...x, lendo: true } : x));
+                  try { const carros = await lerPlanilha(arq); setImp((x) => (x ? { ...x, carros, fora: [], lendo: false } : x)); if (!carros.length) toast({ title: "Não achei carros com placa nessa planilha", variant: "destructive" }); }
+                  catch { setImp((x) => (x ? { ...x, lendo: false } : x)); toast({ title: "Não consegui ler esse arquivo", description: "Confira se é a planilha .xlsx, ou cole as linhas no campo abaixo.", variant: "destructive" }); }
+                }} />
+              </label>
+              <div className="space-y-1"><Label className="text-xs">Ou cole aqui as linhas copiadas da planilha</Label>
+                <Textarea rows={3} value={imp.texto} onChange={(e) => { const texto = e.target.value; const carros = lerTextoColado(texto); setImp({ ...imp, texto, ...(carros.length ? { carros, fora: [] } : {}) }); }} placeholder="Selecione as linhas na planilha, copie e cole aqui" />
+              </div>
+              {imp.carros.length > 0 && (
+                <>
+                  <div className="text-xs font-semibold">{imp.carros.length - imp.fora.length} de {imp.carros.length} carros selecionados</div>
+                  <div className="divide-y rounded-lg border bg-white">
+                    {imp.carros.map((c) => (
+                      <label key={c.placa} className="flex items-start gap-2 p-2 text-sm cursor-pointer">
+                        <Checkbox className="mt-0.5" checked={!imp.fora.includes(c.placa)} onCheckedChange={(v) => setImp({ ...imp, fora: v === true ? imp.fora.filter((x) => x !== c.placa) : [...imp.fora, c.placa] })} />
+                        <span className="min-w-0"><span className="block font-medium">{c.carro || "Carro"} · {c.placa}</span><span className="block text-xs text-muted-foreground">{c.loja}{c.km ? ` · ${c.km.toLocaleString("pt-BR")} km` : ""}</span><span className="block text-xs text-muted-foreground">{c.endereco}</span></span>
+                      </label>
+                    ))}
+                  </div>
+                  <div className="space-y-1.5"><Label className="text-xs font-semibold">De onde são</Label>
+                    <div className="flex flex-wrap gap-1.5">{ORIGENS.filter(([k]) => ["movida", "localiza", "concessionaria", "outro"].includes(k)).map(([k, n]) => <button key={k} type="button" onClick={() => setImp({ ...imp, origem: k })} className={`rounded-full border px-3 py-1.5 text-xs font-medium ${imp.origem === k ? "border-primary bg-primary/10" : "border-muted"}`}>{n}</button>)}</div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1"><Label className="text-xs font-semibold">Buscar até o dia</Label><Input type="date" value={imp.dia} onChange={(e) => setImp({ ...imp, dia: e.target.value })} /></div>
+                    <div className="space-y-1"><Label className="text-xs">Horário</Label><Input type="time" value={imp.hora} onChange={(e) => setImp({ ...imp, hora: e.target.value })} /></div>
+                  </div>
+                  <div className="space-y-1.5"><Label className="text-xs font-semibold">Motorista</Label>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button type="button" onClick={() => setImp({ ...imp, responsavel_id: "" })} className={`rounded-full border px-3 py-1.5 text-xs font-medium ${!imp.responsavel_id ? "border-primary bg-primary/10" : "border-muted"}`}>Quem pegar primeiro</button>
+                      {motoristas.map((m) => <button key={m.id} type="button" onClick={() => setImp({ ...imp, responsavel_id: m.id })} className={`rounded-full border px-3 py-1.5 text-xs font-medium ${imp.responsavel_id === m.id ? "border-primary bg-primary/10" : "border-muted"}`}>{m.nome}</button>)}
+                    </div>
+                    <p className="text-[11.5px] text-muted-foreground">Dá para trocar o motorista de cada carro depois, na lista.</p>
+                  </div>
+                  <Button className="w-full h-11" disabled={acao.isPending || imp.carros.length === imp.fora.length} onClick={async () => {
+                    const itens = imp.carros.filter((c) => !imp.fora.includes(c.placa));
+                    try {
+                      const r: any = await acao.mutateAsync({ action: "mot_importar", itens, origem_tipo: imp.origem, responsavel_id: imp.responsavel_id || null, entregar_em: imp.dia ? new Date(`${imp.dia}T${imp.hora || "18:00"}`).toISOString() : null });
+                      toast({ title: `${r.criadas} ${r.criadas === 1 ? "demanda criada" : "demandas criadas"}`, description: r.repetidas?.length ? `Já estavam na lista: ${r.repetidas.join(", ")}.` : "O grupo da loja foi avisado." });
+                      qc.invalidateQueries({ queryKey: ["solicitacoes"] }); qc.invalidateQueries({ queryKey: ["gerencia-equipe"] }); setImp(null);
+                    } catch (e) { toast({ title: erro(e), variant: "destructive" }); }
+                  }}>{acao.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : `Criar ${imp.carros.length - imp.fora.length} ${imp.carros.length - imp.fora.length === 1 ? "demanda" : "demandas"} de busca`}</Button>
+                </>
+              )}
             </div>
           )}
         </DialogContent>
