@@ -31,6 +31,7 @@ import { EtiquetasTab } from "@/components/dealer/EtiquetasTab";
 import { AtendimentoTab } from "@/components/dealer/AtendimentoTab";
 import { PreparacaoTab } from "@/components/dealer/PreparacaoTab";
 import { OrdensServico } from "@/components/oficina/OrdensServico";
+import { DemandasMotoristas } from "@/components/oficina/Motoristas";
 import { HeroiClientes } from "@/components/dealer/HeroiClientes";
 import { HeroiCompacto } from "@/components/dealer/HeroiCompacto";
 import { HeroiPreviaCampanha } from "@/components/dealer/HeroiPreviaCampanha";
@@ -312,7 +313,7 @@ export default function Dealer() {
           </TabsContent>
 
           <TabsContent value="preparacao" className="mt-6">
-            <div className="space-y-6"><OrdensServico dealership={viewStore} modo="dono" depoisDoBloco={<ScannerEntrada dealership={viewStore} modo="dono" />} /><PreparacaoTab dealership={viewStore} enviarOficina /></div>
+            <div className="space-y-6"><DemandasMotoristas /><OrdensServico dealership={viewStore} modo="dono" depoisDoBloco={<ScannerEntrada dealership={viewStore} modo="dono" />} /><PreparacaoTab dealership={viewStore} enviarOficina /></div>
           </TabsContent>
 
           <TabsContent value="stand" className="mt-6">

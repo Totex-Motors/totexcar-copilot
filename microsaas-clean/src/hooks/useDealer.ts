@@ -331,6 +331,7 @@ export interface Solicitacao {
   solicitado_por: string | null; solicitado_por_id: string | null; responsavel_id: string | null; responsavel_nome: string | null;
   assumida_em: string | null; concluida_em: string | null; concluida_por: string | null; obs_conclusao: string | null; valor: number | null;
   cancelada_em: string | null; cancelada_por: string | null; created_at: string; updated_at: string;
+  origem_tipo?: string | null; local_retirada?: string | null; local_entrega?: string | null; contato?: string | null; // demandas dos motoristas
 }
 export interface SolicitacoesDados {
   para_aprovar?: Solicitacao[]; abertas: Solicitacao[]; encerradas: Solicitacao[]; tipos: Record<string, string>;
