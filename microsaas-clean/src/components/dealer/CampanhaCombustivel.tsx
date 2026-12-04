@@ -13,8 +13,9 @@ import { Fuel, Loader2, Copy, Check, X, Plus, MapPin } from "lucide-react";
 // notas que ficaram para conferir, postos parceiros e as regras. Quem mexe: o dono e o gerente geral.
 type Nota = { id: string; valor: number; aceito: number; litros: number | null; posto: string | null; data: string | null; status: string; motivo: string | null; foto: string | null; em: string };
 type Part = { id: string; codigo: string; nome: string; telefone: string; carro: string | null; placa: string | null; lote: number; inicio: string; fim: string; teto: number; status: string; usado: number; pendente: number; restante: number; dias: number; ativa: boolean; notas: Nota[] };
-type Posto = { id: string; nome: string; cnpj: string | null; endereco: string | null; cidade: string | null; telefone: string | null };
-type Dados = { campanha: { nome: string; teto: number; dias: number; vagas_lote: number; lote: number; prazo: string | null; ativa: boolean } | null; vagas: { usadas: number; restam: number; aberta: boolean; motivo: string | null }; participantes: Part[]; postos: Posto[]; custo: number; exposicao: number; regras: string; pode_mexer: boolean };
+type Posto = { id: string; nome: string; cnpj: string | null; endereco: string | null; cidade: string | null; telefone: string | null; link?: string | null; total?: number };
+type Indicacao = { id: string; nome: string; telefone: string; status: string; premio: number; em: string; quem: string; pix: string | null };
+type Dados = { campanha: { nome: string; teto: number; dias: number; vagas_lote: number; lote: number; prazo: string | null; ativa: boolean } | null; vagas: { usadas: number; restam: number; aberta: boolean; motivo: string | null }; participantes: Part[]; postos: Posto[]; indicacoes?: Indicacao[]; premio_indicacao?: number; custo: number; exposicao: number; regras: string; pode_mexer: boolean };
 const reais = (n: number) => `R$ ${(Number(n) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
 const dataBR = (d?: string | null) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "");
 const ERROS: Record<string, string> = { ja_participa: "Esse telefone já participa da campanha.", lote_esgotado: "O lote de vagas acabou. Abra um novo lote para incluir.", prazo_encerrado: "O prazo da campanha terminou. Mude o prazo para incluir.", campanha_desligada: "A campanha está desligada.", telefone_invalido: "Telefone inválido.", so_gerente_geral: "Só o dono ou o gerente geral mexe na campanha.", informe_o_nome: "Informe o nome." };
@@ -118,7 +119,31 @@ export function CampanhaCombustivel({ dealership, somenteLeitura }: { dealership
                   <div className="flex gap-2"><Button size="sm" className="h-9" disabled={acao.isPending} onClick={() => rodar({ action: "comb_posto_salvar", ...posto }, "Posto salvo", () => setPosto(null))}>Salvar posto</Button><Button size="sm" variant="ghost" className="h-9" onClick={() => setPosto(null)}>Cancelar</Button></div>
                 </div>
               )}
-              {data.postos.map((p) => <div key={p.id} className="rounded-lg border bg-white p-2 text-xs"><b className="text-sm">{p.nome}</b>{p.cnpj ? ` · CNPJ ${p.cnpj}` : " · sem CNPJ"}<div className="text-muted-foreground"><MapPin className="inline w-3 h-3 mr-1" />{[p.endereco, p.cidade, p.telefone].filter(Boolean).join(" · ") || "sem endereço"}</div></div>)}
+              {data.postos.map((p) => (
+                <div key={p.id} className="rounded-lg border bg-white p-2 text-xs space-y-1">
+                  <div><b className="text-sm">{p.nome}</b>{p.cnpj ? ` · CNPJ ${p.cnpj}` : " · sem CNPJ"}{p.total ? <b className="text-foreground"> · {reais(p.total)} a pagar ao posto</b> : null}</div>
+                  <div className="text-muted-foreground"><MapPin className="inline w-3 h-3 mr-1" />{[p.endereco, p.cidade, p.telefone].filter(Boolean).join(" · ") || "sem endereço"}</div>
+                  {p.link && <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" className="h-8 gap-1" onClick={async () => { try { await navigator.clipboard.writeText(p.link!); toast({ title: "Link do posto copiado" }); } catch { prompt("Copie o link:", p.link!); } }}><Copy className="w-3.5 h-3.5" /> Copiar o link do posto</Button>
+                    {p.telefone && <Button size="sm" variant="outline" className="h-8" asChild><a target="_blank" rel="noreferrer" href={`https://wa.me/55${p.telefone.replace(/\D/g, "").replace(/^55/, "")}?text=${encodeURIComponent(`Olá! Este é o link do ${p.nome} na campanha de combustível da loja. Por ele o frentista confere o cliente pela placa, vê quanto pode abastecer e registra o abastecimento. É só do posto, não repasse:\n${p.link}`)}`}>Mandar no WhatsApp</a></Button>}</div>}
+                </div>
+              ))}
+              {data.postos.some((p) => p.link) && <p className="text-[11.5px] text-muted-foreground">Pelo link, o frentista digita a placa, vê o saldo e registra o abastecimento. O sistema não deixa passar do saldo nem do prazo.</p>}
+            </div>
+            <div className="space-y-1.5">
+              <div className="text-xs font-semibold">Indicações ({(data.indicacoes || []).length}) · prêmio de {reais(data.premio_indicacao || 500)} no Pix quando o indicado compra</div>
+              {!(data.indicacoes || []).length ? <p className="text-xs text-muted-foreground">Nenhuma indicação ainda. Quem está na campanha indica pela página dele.</p> : (data.indicacoes || []).map((i) => (
+                <div key={i.id} data-busca-item className="rounded-lg border bg-white p-2 text-sm space-y-1">
+                  <div className="flex flex-nowrap items-start gap-2"><div className="flex-1 min-w-0"><b>{i.nome}</b> <span className="text-muted-foreground">· {i.telefone.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3")}</span><div className="text-xs text-muted-foreground">Indicado por {i.quem}{i.pix ? ` · Pix: ${i.pix}` : " · sem chave Pix informada"}</div></div>
+                    <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${i.status === "paga" ? "bg-green-600 text-white" : i.status === "comprou" ? "bg-amber-100 text-amber-900" : i.status === "nao_comprou" ? "bg-slate-100 text-slate-600" : "bg-sky-100 text-sky-900"}`}>{({ nova: "Nova", em_contato: "Em contato", comprou: `Comprou: pagar ${reais(i.premio)}`, paga: "Pix pago", nao_comprou: "Não comprou" } as Record<string, string>)[i.status]}</span></div>
+                  {mexe && i.status !== "paga" && <div className="flex flex-wrap gap-1.5">
+                    <Button size="sm" variant="outline" className="h-8" asChild><a target="_blank" rel="noreferrer" href={`https://wa.me/${i.telefone}`}>Chamar</a></Button>
+                    {i.status === "nova" && <Button size="sm" variant="outline" className="h-8" onClick={() => rodar({ action: "comb_indicacao", id: i.id, status: "em_contato" }, "Marcado em contato")}>Em contato</Button>}
+                    {i.status !== "comprou" && <Button size="sm" variant="outline" className="h-8" onClick={() => rodar({ action: "comb_indicacao", id: i.id, status: "comprou" }, "Marcado como comprou")}>Comprou</Button>}
+                    {i.status === "comprou" && <Button size="sm" className="h-8 bg-green-600 hover:bg-green-700" onClick={() => { if (confirm(`Confirmar que o Pix de ${reais(i.premio)} foi feito para ${i.quem}?`)) rodar({ action: "comb_indicacao", id: i.id, status: "paga" }, "Pix marcado como pago"); }}>Pix feito</Button>}
+                    {i.status !== "nao_comprou" && i.status !== "comprou" && <Button size="sm" variant="ghost" className="h-8 text-muted-foreground" onClick={() => rodar({ action: "comb_indicacao", id: i.id, status: "nao_comprou" }, "Marcado como não comprou")}>Não comprou</Button>}
+                  </div>}
+                </div>
+              ))}
             </div>
             <details className="rounded-lg border bg-white"><summary className="cursor-pointer p-2.5 text-sm font-medium">Regras da campanha</summary>
               <div className="px-2.5 pb-2.5 space-y-2"><pre className="text-xs whitespace-pre-wrap font-sans">{data.regras}</pre><Button size="sm" variant="outline" className="h-8 gap-1" onClick={() => copiar(data.regras)}><Copy className="w-3.5 h-3.5" /> Copiar as regras</Button></div>

@@ -19,7 +19,7 @@ import { novoUpload, ultimoLaudo, comScanner, listarLaudos, laudoParaTela, compa
 import { placasDoErp } from "../_shared/erp.ts";
 import { ehTeste, limparTestes } from "../_shared/teste.ts";
 import { fichaAutoconf } from "../_shared/autoconf.ts";
-import { campanhaDaLoja, vagasDaCampanha, saldoDe, incluirNaCampanha, incluirPelaVenda, postosDaLoja, textoRegras, hojeBR } from "../_shared/combustivel.ts";
+import { campanhaDaLoja, vagasDaCampanha, saldoDe, incluirNaCampanha, incluirPelaVenda, postosDaLoja, textoRegras, hojeBR, participanteParaOPosto, registrarPeloPosto } from "../_shared/combustivel.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -1139,7 +1139,7 @@ const ACOES_DO_LINK: Record<string, string[]> = {
   // apoio de manutenção (leva os carros pras oficinas): o mesmo link do gerente de manutenção; fica fora da
   // escada de atendimento do pós-venda (escalarPara só olha gerente_manutencao / gerente_geral)
   apoio_manutencao: [],
-  gerente_geral: ["link_me", "comb_resumo", "comb_config", "comb_incluir", "comb_cancelar", "comb_nota_decidir", "comb_posto_salvar", "prosp_resumo", "prosp_liberar", "fin_lista", "fin_foto", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "crm_resumo", "crm_grupo", "sol_lista", "sol_criar", "mot_importar", "mot_gasto_add", "mot_gasto_del", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "sol_aprovar", "sol_recusar", "entregas_lista", "posvenda_casos", "posvenda_caso", "posvenda_stats", "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista",
+  gerente_geral: ["link_me", "comb_resumo", "comb_config", "comb_incluir", "comb_cancelar", "comb_nota_decidir", "comb_posto_salvar", "comb_indicacao", "prosp_resumo", "prosp_liberar", "fin_lista", "fin_foto", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "crm_resumo", "crm_grupo", "sol_lista", "sol_criar", "mot_importar", "mot_gasto_add", "mot_gasto_del", "sol_assumir", "sol_concluir", "sol_cancelar", "sol_atualizar", "sol_aprovar", "sol_recusar", "entregas_lista", "posvenda_casos", "posvenda_caso", "posvenda_stats", "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista",
     "oficinas_lista", "os_lista", "autoconf_fila", "scanner_lista"],
 };
 
@@ -1147,6 +1147,36 @@ ACOES_DO_LINK.apoio_manutencao = ACOES_DO_LINK.gerente_manutencao;
 // diretoria (dona/sócia): vê tudo o que o gerente geral vê, mas só leitura — não aprova, não pede, não assume
 ACOES_DO_LINK.diretoria = ["link_me", "comb_resumo", "prosp_resumo", "fin_lista", "gerencia_vendas", "gerencia_equipe", "gerencia_pergunta", "crm_resumo", "crm_grupo", "posvenda_caso", "sol_lista", "entregas_lista", "posvenda_casos", "posvenda_stats",
   "posvenda_oportunidades", "oficina_trocas", "estoque_lista", "preparacao_lista", "oficinas_lista", "os_lista", "autoconf_fila", "scanner_lista"];
+
+// LINK DO POSTO PARCEIRO (/posto/<token>, sem login): o frentista digita a placa ou o código, vê se o cliente
+// está na campanha e quanto ainda pode abastecer, e registra o abastecimento (nunca acima do saldo).
+async function linkDoPosto(p: any): Promise<Response> {
+  const t = String(p.t || "");
+  if (t.length < 16) return json({ error: "link_invalido" }, 403);
+  const { data: posto } = await admin.from("combustivel_postos").select("*").eq("link_token", t).maybeSingle();
+  if (!posto || posto.ativo === false) return json({ error: "link_invalido" }, 403);
+  if (p.action === "posto_info") {
+    const hoje = hojeBR();
+    const { data: ns } = await admin.from("combustivel_notas").select("valor_aceito, created_at, participante_id").eq("posto_id", posto.id).eq("status", "aprovada").gte("created_at", new Date(Date.now() - 45 * 86400000).toISOString()).order("created_at", { ascending: false }).limit(300);
+    const ids = [...new Set((ns || []).map((n: any) => n.participante_id))];
+    const { data: ps } = ids.length ? await admin.from("combustivel_participantes").select("id, nome, placa, numero").in("id", ids) : { data: [] as any[] };
+    const de = (id: string) => (ps || []).find((x: any) => x.id === id);
+    return json({ ok: true, posto: { nome: posto.nome }, loja: posto.dealership, hoje: (ns || []).filter((n: any) => new Date(new Date(n.created_at).getTime() - 3 * 3600_000).toISOString().slice(0, 10) === hoje).length,
+      total_mes: Math.round((ns || []).reduce((s2: number, n: any) => s2 + Number(n.valor_aceito), 0) * 100) / 100,
+      ultimos: (ns || []).slice(0, 15).map((n: any) => ({ valor: Number(n.valor_aceito), em: n.created_at, cliente: String(de(n.participante_id)?.nome || "").split(" ")[0], placa: de(n.participante_id)?.placa || null })) });
+  }
+  const part = await participanteParaOPosto(admin, posto.dealership, String(p.busca || p.placa || ""));
+  if (!part) return json({ error: "cliente_nao_encontrado" }, 404);
+  const sd = await saldoDe(admin, part);
+  const ficha = { id: part.id, codigo: `COMB-${String(part.numero).padStart(4, "0")}`, cliente: String(part.nome).trim().split(/\s+/)[0], carro: part.carro, placa: part.placa, fim: part.fim, inicio: part.inicio, restante: sd.restante, ativa: sd.ativa, dias: sd.dias };
+  if (p.action === "posto_consultar") return json({ ok: true, cliente: ficha });
+  if (p.action === "posto_registrar") {
+    const r = await registrarPeloPosto(admin, posto, part, Number(String(p.valor ?? "").toString().replace(",", ".")), Number(p.litros) || null, p.numero_nota ? String(p.numero_nota) : null);
+    if (r.erro) return json({ error: r.erro, maximo: r.maximo ?? null }, 400);
+    return json({ ok: true, cliente: { ...ficha, restante: r.saldo.restante, ativa: r.saldo.ativa } });
+  }
+  return json({ error: "acao_invalida" }, 400);
+}
 
 // PÁGINA DA CAMPANHA para o cliente da prospecção (link pessoal, sem login). Mostra a campanha com as vagas
 // e o prazo reais; "Quero participar" avisa o vendedor. Depois da compra, a mesma página mostra o benefício:
@@ -1169,6 +1199,22 @@ async function campanhaPublica(p: any): Promise<Response> {
     }
     return json({ ok: true });
   }
+  if (p.action === "campanha_indicar") {
+    const { data: meus } = await admin.from("combustivel_participantes").select("*").eq("dealership", c.dealership).eq("cliente_base_id", c.cliente_id).neq("status", "cancelada").order("created_at", { ascending: false }).limit(1);
+    const eu = meus?.[0];
+    if (!eu) return json({ error: "so_participante_indica" }, 403);
+    const nomeI = String(p.nome || "").trim().slice(0, 80), telI = String(p.telefone || "").replace(/\D/g, "");
+    if (nomeI.length < 2) return json({ error: "informe_o_nome" }, 400);
+    if (telI.length < 10 || telI.length > 13) return json({ error: "telefone_invalido" }, 400);
+    const f8 = telI.slice(-8);
+    if (String(eu.telefone).endsWith(f8)) return json({ error: "nao_pode_se_indicar" }, 400);
+    const { data: jaI } = await admin.from("combustivel_indicacoes").select("id").eq("dealership", c.dealership).ilike("telefone", `%${f8}`).limit(1);
+    if (jaI?.length) return json({ error: "ja_indicado" }, 400);
+    if (p.pix) await admin.from("combustivel_participantes").update({ pix_chave: String(p.pix).trim().slice(0, 120) }).eq("id", eu.id);
+    await admin.from("combustivel_indicacoes").insert({ dealership: c.dealership, participante_id: eu.id, nome: nomeI, telefone: telI.length <= 11 ? `55${telI}` : telI, premio: Number(camp.premio_indicacao) || 500 });
+    await avisarGrupo(admin, c.dealership, `🤝 *Indicação pela campanha do combustível*\n${primeiro} indicou *${nomeI}*.\n${vend?.nome ? `*${vend.nome}*` : "Vendedor"}: o contato está na campanha, no painel e no link da gerência. Se o indicado comprar, ${primeiro} ganha R$ ${Number(camp.premio_indicacao || 500).toLocaleString("pt-BR")} no Pix.`).catch(() => false);
+    return json({ ok: true });
+  }
   if (!c.link_visto_em) await admin.from("prospeccao_contatos").update({ link_visto_em: agora }).eq("id", c.id);
   const vg = await vagasDaCampanha(admin, camp);
   const { data: parts } = await admin.from("combustivel_participantes").select("*").eq("dealership", c.dealership).eq("cliente_base_id", c.cliente_id).neq("status", "cancelada").order("created_at", { ascending: false }).limit(1);
@@ -1178,7 +1224,9 @@ async function campanhaPublica(p: any): Promise<Response> {
   const zap = String(vend?.phone || "").replace(/\D/g, "");
   return json({ ok: true, cliente: primeiro, loja: c.dealership, modelo: c.cliente?.ultimo_modelo || null,
     vendedor: { nome: vend?.nome || null, whatsapp: zap ? (zap.length <= 11 ? `55${zap}` : zap) : null },
-    campanha: { nome: camp.nome, teto: Number(camp.teto), dias: camp.dias, vagas: camp.vagas_lote, restam: vg.restam, prazo: camp.prazo, aberta: vg.aberta },
+    campanha: { nome: camp.nome, teto: Number(camp.teto), dias: camp.dias, vagas: camp.vagas_lote, restam: vg.restam, prazo: camp.prazo, aberta: vg.aberta, premio_indicacao: Number(camp.premio_indicacao) || 500 },
+    indicacoes: part ? ((await admin.from("combustivel_indicacoes").select("nome, status, created_at").eq("participante_id", part.id).order("created_at", { ascending: false }).limit(20)).data || []).map((x: any) => ({ nome: String(x.nome).split(" ")[0], status: x.status })) : [],
+    tem_pix: !!part?.pix_chave,
     pediu: !!c.interesse_em, beneficio, postos, regras: textoRegras(camp, part || undefined) });
 }
 
@@ -1191,6 +1239,7 @@ Deno.serve(async (req) => {
     if (typeof pv?.action === "string" && pv.action.startsWith("venda_")) return await vendaRapida(pv);
     if (typeof pv?.action === "string" && pv.action.startsWith("parceiro_")) return await oficinaParceira(pv);
     if (typeof pv?.action === "string" && pv.action.startsWith("campanha_")) return await campanhaPublica(pv);
+    if (typeof pv?.action === "string" && pv.action.startsWith("posto_")) return await linkDoPosto(pv);
   } catch { /* corpo vazio ou não-JSON: segue o fluxo normal */ }
 
   let p: any = {};
@@ -1301,8 +1350,20 @@ Deno.serve(async (req) => {
           participantes.push({ id: pt.id, codigo: `COMB-${String(pt.numero).padStart(4, "0")}`, nome: pt.nome, telefone: pt.telefone, carro: pt.carro, placa: pt.placa, lote: pt.lote, inicio: pt.inicio, fim: pt.fim, teto: Number(pt.teto), status: pt.status, ...sd,
             notas: (ns || []).filter((n: any) => n.participante_id === pt.id).map((n: any) => ({ id: n.id, valor: Number(n.valor), aceito: Number(n.valor_aceito), litros: n.litros, posto: n.posto_nome, data: n.data_nota, status: n.status, motivo: n.motivo, foto: n.foto ? url[n.foto] || null : null, em: n.created_at })) });
         }
+        const { data: st } = await admin.from("app_settings").select("app_url").eq("id", 1).maybeSingle();
+        const raiz = String(st?.app_url || "https://copilot.totexmotors.com").replace(/\/+$/, "");
+        const mexeC = !me?.membro || me.membro.papel === "gerente_geral";
+        const postosLink = [];
+        for (const po of postos) {
+          let tk = po.link_token as string | null;
+          if (!tk && mexeC) { tk = novoToken(); await admin.from("combustivel_postos").update({ link_token: tk }).eq("id", po.id); }
+          postosLink.push({ id: po.id, nome: po.nome, cnpj: po.cnpj, endereco: po.endereco, cidade: po.cidade, telefone: po.telefone, link: mexeC && tk ? `${raiz}/posto/${tk}` : null,
+            total: Math.round((ns || []).filter((n: any) => n.posto_id === po.id && n.status === "aprovada").reduce((t: number, n: any) => t + Number(n.valor_aceito), 0) * 100) / 100 });
+        }
+        const { data: inds } = await admin.from("combustivel_indicacoes").select("*").eq("dealership", writeStore).order("created_at", { ascending: false }).limit(200);
+        const indicacoes = (inds || []).map((i: any) => { const q = (ps || []).find((x: any) => x.id === i.participante_id); return { id: i.id, nome: i.nome, telefone: i.telefone, status: i.status, premio: Number(i.premio), em: i.created_at, quem: q?.nome || "", pix: mexeC ? q?.pix_chave || null : null }; });
         const custo = (ns || []).filter((n: any) => n.status === "aprovada").reduce((t: number, n: any) => t + Number(n.valor_aceito), 0);
-        return json({ ok: true, campanha: { nome: camp.nome, teto: Number(camp.teto), dias: camp.dias, vagas_lote: camp.vagas_lote, lote: camp.lote, prazo: camp.prazo, ativa: camp.ativa }, vagas: vg, participantes, postos,
+        return json({ ok: true, campanha: { nome: camp.nome, teto: Number(camp.teto), dias: camp.dias, vagas_lote: camp.vagas_lote, lote: camp.lote, prazo: camp.prazo, ativa: camp.ativa }, vagas: vg, participantes, postos: postosLink, indicacoes, premio_indicacao: Number(camp.premio_indicacao) || 500,
           custo: Math.round(custo * 100) / 100, exposicao: participantes.filter((x: any) => x.ativa).reduce((t: number, x: any) => t + x.restante, 0), regras: textoRegras(camp),
           pode_mexer: !me?.membro || me.membro.papel === "gerente_geral" });
       }
@@ -1310,6 +1371,7 @@ Deno.serve(async (req) => {
       case "comb_incluir":
       case "comb_cancelar":
       case "comb_nota_decidir":
+      case "comb_indicacao":
       case "comb_posto_salvar": {
         if (!writeStore) return json({ error: "sem_loja" }, 400);
         if (me?.membro && me.membro.papel !== "gerente_geral") return json({ error: "so_gerente_geral" }, 403);
@@ -1329,6 +1391,13 @@ Deno.serve(async (req) => {
         if (action === "comb_incluir") {
           const r = await incluirNaCampanha(admin, writeStore, { nome: String(p.nome || ""), telefone: String(p.telefone || ""), carro: p.carro || null, placa: p.placa || null, inicio: p.inicio || null, por: quem });
           return r.erro ? json({ error: r.erro }, 400) : json({ ok: true });
+        }
+        if (action === "comb_indicacao") {
+          const stI = String(p.status || "");
+          if (!["nova", "em_contato", "comprou", "paga", "nao_comprou"].includes(stI)) return json({ error: "status_invalido" }, 400);
+          const agoraI = new Date().toISOString();
+          await admin.from("combustivel_indicacoes").update({ status: stI, updated_at: agoraI, ...(stI === "comprou" ? { comprou_em: agoraI } : {}), ...(stI === "paga" ? { paga_em: agoraI, paga_por: quem } : {}) }).eq("id", String(p.id || "")).eq("dealership", writeStore);
+          return json({ ok: true });
         }
         if (action === "comb_cancelar") {
           await admin.from("combustivel_participantes").update({ status: "cancelada" }).eq("id", String(p.id || "")).eq("dealership", writeStore);

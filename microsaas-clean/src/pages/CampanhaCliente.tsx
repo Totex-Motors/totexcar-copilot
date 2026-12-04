@@ -5,13 +5,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Fuel, Loader2, Lock, MessageCircle, CheckCircle2, MapPin, Phone, Camera, CalendarClock, Gift } from "lucide-react";
 import { marcaPorNome } from "@/components/mg/marcaDaLoja";
+import { CenaPosto, Contador } from "@/components/dealer/CenaPosto";
+import { Input } from "@/components/ui/input";
+import { toast } from "@/hooks/use-toast";
 
 // PÁGINA DA CAMPANHA "1 MÊS DE COMBUSTÍVEL GRÁTIS" para o cliente (/campanha/<link pessoal>, sem login).
 // Antes da compra: o benefício, as vagas e o prazo de verdade, e o botão "Quero participar" (avisa o vendedor).
 // Depois da compra: o benefício dele (código, saldo, prazo), como usar e os postos parceiros.
 type Dados = {
   cliente: string; loja: string; modelo: string | null; vendedor: { nome: string | null; whatsapp: string | null };
-  campanha: { nome: string; teto: number; dias: number; vagas: number; restam: number; prazo: string | null; aberta: boolean };
+  campanha: { nome: string; teto: number; dias: number; vagas: number; restam: number; prazo: string | null; aberta: boolean; premio_indicacao: number };
+  indicacoes: { nome: string; status: string }[]; tem_pix: boolean;
   pediu: boolean; regras: string; postos: { nome: string; endereco: string | null; cidade: string | null; telefone: string | null }[];
   beneficio: { codigo: string; carro: string | null; placa: string | null; inicio: string; fim: string; teto: number; usado: number; restante: number; dias: number; ativa: boolean; pendente: number } | null;
 };
@@ -29,6 +33,16 @@ export default function CampanhaCliente() {
   const qc = useQueryClient();
   const { data, isLoading, error } = useQuery({ queryKey: ["campanha-cliente", token], queryFn: async () => (await chamar({ action: "campanha_ver", k: token })) as Dados, retry: false });
   const [enviando, setEnviando] = useState(false);
+  const [ind, setInd] = useState({ nome: "", telefone: "", pix: "" });
+  const [indicando, setIndicando] = useState(false);
+  const indicar = async () => {
+    if (ind.nome.trim().length < 2) return toast({ title: "Informe o nome do seu amigo", variant: "destructive" });
+    if (ind.telefone.replace(/\D/g, "").length < 10) return toast({ title: "Informe o WhatsApp com DDD", variant: "destructive" });
+    setIndicando(true);
+    try { await chamar({ action: "campanha_indicar", k: token, ...ind }); toast({ title: "Indicação enviada. O vendedor vai chamar seu amigo." }); setInd({ nome: "", telefone: "", pix: "" }); qc.invalidateQueries({ queryKey: ["campanha-cliente", token] }); }
+    catch (e) { const c = String((e as any)?.message || ""); toast({ title: ({ ja_indicado: "Essa pessoa já foi indicada.", nao_pode_se_indicar: "Não vale indicar o próprio número.", telefone_invalido: "Telefone inválido.", informe_o_nome: "Informe o nome." } as Record<string, string>)[c] || "Não deu para enviar. Tente de novo.", variant: "destructive" }); }
+    setIndicando(false);
+  };
   if (isLoading) return <div className="min-h-screen grid place-items-center bg-slate-50"><Loader2 className="w-7 h-7 animate-spin text-primary" /></div>;
   if (error || !data) return <div className="min-h-screen grid place-items-center p-6 bg-slate-50"><div className="text-center max-w-sm space-y-3"><Lock className="w-8 h-8 mx-auto text-muted-foreground" aria-hidden="true" /><h1 className="text-lg font-semibold">Este link não está mais disponível. Fale com o seu vendedor.</h1></div></div>;
   const c = data.campanha, b = data.beneficio, marca = marcaPorNome(data.loja);
@@ -48,6 +62,8 @@ export default function CampanhaCliente() {
           <span className="text-xs text-slate-500 ml-auto">Campanha exclusiva</span>
         </header>
 
+        <CenaPosto logo={marca?.logo} loja={data.loja} />
+
         <section className="rounded-2xl bg-teal-800 text-white p-5 space-y-2 shadow-md">
           <div className="text-sm opacity-90">{data.cliente ? `${data.cliente}, esta é para você` : "Esta é para você"}</div>
           <h1 className="text-[26px] leading-8 font-semibold flex flex-nowrap items-start gap-2"><Fuel className="w-7 h-7 shrink-0 mt-0.5" /> 1 mês de combustível grátis</h1>
@@ -66,6 +82,7 @@ export default function CampanhaCliente() {
           <section className="rounded-2xl bg-white border p-4 space-y-3 shadow-sm">
             {c.aberta ? (
               <>
+                {c.prazo && <Contador prazo={c.prazo} />}
                 <div className="text-[15px] leading-6">São <b>{c.vagas} benefícios neste lote</b>{c.restam < c.vagas ? <> e <b>restam {c.restam}</b></> : null}{c.prazo ? <>, para quem fechar a compra até <b>{dataBR(c.prazo)}</b></> : null}. A vaga é confirmada na compra do carro.</div>
                 {data.pediu ? <div className="rounded-lg bg-green-50 border border-green-200 p-3 text-green-900 text-sm flex flex-nowrap gap-2"><CheckCircle2 className="w-5 h-5 shrink-0" /><span><b>Pedido recebido.</b> {vend} vai te chamar no WhatsApp.</span></div> : null}
                 <Button className="w-full h-12 text-base" disabled={enviando} onClick={quero}>{enviando ? <Loader2 className="w-5 h-5 animate-spin" /> : data.pediu ? `Falar com ${vend} agora` : "Quero participar"}</Button>
@@ -77,6 +94,18 @@ export default function CampanhaCliente() {
                 {zapVend && <Button className="w-full h-12 text-base" asChild><a href={zapVend} target="_blank" rel="noreferrer"><MessageCircle className="w-5 h-5 mr-1" /> Falar com {vend}</a></Button>}
               </>
             )}
+          </section>
+        )}
+
+        {b && (
+          <section className="rounded-2xl bg-white border-2 border-amber-300 p-4 space-y-3 shadow-sm">
+            <h2 className="font-semibold flex flex-nowrap items-center gap-2"><Gift className="w-5 h-5 text-amber-600" /> Indique e ganhe {reais(c.premio_indicacao).replace(",00", "")} no Pix</h2>
+            <p className="text-[15px] leading-6">Indique um amigo ou parente. Se ele comprar um carro na {data.loja}, você recebe <b>{reais(c.premio_indicacao).replace(",00", "")} no Pix</b> depois da entrega do carro dele.</p>
+            <Input placeholder="Nome do seu amigo" value={ind.nome} onChange={(e) => setInd({ ...ind, nome: e.target.value })} />
+            <Input placeholder="WhatsApp dele, com DDD" inputMode="tel" value={ind.telefone} onChange={(e) => setInd({ ...ind, telefone: e.target.value })} />
+            {!data.tem_pix && <Input placeholder="Sua chave Pix, para receber (pode informar depois)" value={ind.pix} onChange={(e) => setInd({ ...ind, pix: e.target.value })} />}
+            <Button className="w-full h-12 text-base" disabled={indicando} onClick={indicar}>{indicando ? <Loader2 className="w-5 h-5 animate-spin" /> : "Indicar"}</Button>
+            {data.indicacoes.length > 0 && <div className="text-sm space-y-1">{data.indicacoes.map((i, k) => <div key={k} className="flex justify-between rounded-lg bg-slate-50 border px-3 py-1.5"><span>{i.nome}</span><b>{({ nova: "recebida", em_contato: "em contato", comprou: "comprou: Pix a caminho", paga: "Pix pago", nao_comprou: "não comprou" } as Record<string, string>)[i.status]}</b></div>)}</div>}
           </section>
         )}
 
