@@ -676,7 +676,7 @@ async function vendaRapida(p: any): Promise<Response> {
   // gerente de manutenção ou do gerente geral; aqui ele acompanha só as dele.
   // PROSPECÇÃO: os clientes da base liberados para este vendedor (recompra/troca) e o andamento de cada um
   if (p.action === "venda_prosp_lista") {
-    const { data: cs } = await admin.from("prospeccao_contatos").select("id, status, obs, lote, liberado_em, primeiro_contato_em, updated_at, cliente:clientes_base(nome, telefone, ultimo_modelo, ultima_compra, compras)")
+    const { data: cs } = await admin.from("prospeccao_contatos").select("id, status, obs, lote, liberado_em, primeiro_contato_em, updated_at, cliente:clientes_base(nome, telefone, ultimo_modelo, ultima_compra, compras, carro_mais_caro)")
       .eq("dealership", loja).eq("vendedor_id", membro.id).order("liberado_em", { ascending: false }).limit(400);
     const { data: ats } = await admin.from("prospeccao_atividades").select("contato_id, tipo, iniciado_em, duracao_seg, atendeu").eq("dealership", loja).eq("vendedor_id", membro.id).order("iniciado_em", { ascending: false }).limit(3000);
     const hojeBR = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
@@ -687,7 +687,9 @@ async function vendaRapida(p: any): Promise<Response> {
       if (a.tipo === "whatsapp") { x.whats++; if (ehHoje(a.iniciado_em)) x.hoje_whats = true; }
       else { x.ligacoes++; if (a.atendeu) x.atendidas++; x.seg += Number(a.duracao_seg) || 0; if (ehHoje(a.iniciado_em)) x.hoje_lig = true; }
     }
-    return json({ ok: true, contatos: (cs || []).map((c: any) => ({ atividade: atDe[c.id] || null, id: c.id, status: c.status, obs: c.obs, lote: c.lote, atualizado_em: c.updated_at, nome: c.cliente?.nome || "Cliente", telefone: c.cliente?.telefone || null, modelo: c.cliente?.ultimo_modelo || null, ultima_compra: c.cliente?.ultima_compra || null, compras: c.cliente?.compras || 0 })) });
+    return json({ ok: true, contatos: (cs || []).map((c: any) => ({ atividade: atDe[c.id] || null, id: c.id, status: c.status, obs: c.obs, lote: c.lote, atualizado_em: c.updated_at, nome: c.cliente?.nome || "Cliente", telefone: c.cliente?.telefone || null, modelo: c.cliente?.ultimo_modelo || null, ultima_compra: c.cliente?.ultima_compra || null, compras: c.cliente?.compras || 0,
+      // valor do carro: com uma compra só é o que o cliente pagou; com várias, é o carro de maior valor que ele comprou
+      valor: Number(c.cliente?.carro_mais_caro) > 0 ? Number(c.cliente.carro_mais_caro) : null })) });
   }
   // REGISTRO DO CONTATO: o toque em "WhatsApp" ou em "Ligar". A ligação é fechada depois, com a duração
   // (medida pela tela entre sair para ligar e voltar, que o vendedor confirma) e se o cliente atendeu.

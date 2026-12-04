@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 type Atividade = { whats: number; ligacoes: number; atendidas: number; seg: number; ultima: string; hoje_whats: boolean; hoje_lig: boolean };
 const tempo = (seg: number) => (seg >= 60 ? `${Math.floor(seg / 60)} min${seg % 60 ? ` ${seg % 60} s` : ""}` : `${seg} s`);
 const FINAIS = ["vendeu", "sem_interesse", "numero_errado", "nao_contatar"]; // não entram na tarefa do dia
-type Contato = { atividade?: Atividade | null; id: string; status: string; obs: string | null; lote: string; atualizado_em: string; nome: string; telefone: string | null; modelo: string | null; ultima_compra: string | null; compras: number };
+type Contato = { atividade?: Atividade | null; id: string; status: string; obs: string | null; lote: string; atualizado_em: string; nome: string; telefone: string | null; modelo: string | null; ultima_compra: string | null; compras: number; valor?: number | null };
 export const STATUS_PROSP: Record<string, { nome: string; cls: string }> = {
   novo: { nome: "Falta chamar", cls: "bg-slate-100 text-slate-700" },
   sem_resposta: { nome: "Chamei, sem resposta", cls: "bg-amber-100 text-amber-900" },
@@ -31,6 +31,7 @@ const ORDEM = ["novo", "sem_resposta", "conversando", "interessado", "agendou", 
 const primeiroNome = (n: string) => { const p = n.trim().split(/\s+/)[0] || ""; return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase(); };
 const fone = (t?: string | null) => (t ? t.replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3") : "");
 const anoDe = (d?: string | null) => (d ? d.slice(0, 4) : "");
+const dataBR = (d?: string | null) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "");
 // "ONIX" -> "Onix"; siglas e nomes com número ou hífen (HR-V, ix35, HB20) ficam como estão
 const modeloBonito = (m?: string | null) => { const t = String(m || "").trim(); return /^[A-ZÀ-Ú]{5,}$/.test(t) ? t.charAt(0) + t.slice(1).toLowerCase() : t; };
 // mensagem de abertura: pessoal, sem preço e sem promessa; o vendedor ajusta antes de enviar
@@ -137,6 +138,7 @@ export function ProspeccaoVendedor({ token, vendedor, loja }: { token: string; v
                     <div className="flex-1 min-w-0">
                       <div className="font-semibold truncate">{c.nome}</div>
                       <div className="text-xs text-muted-foreground">{c.modelo ? `Comprou ${modeloBonito(c.modelo)}` : "Cliente da loja"}{anoDe(c.ultima_compra) ? ` em ${anoDe(c.ultima_compra)}` : ""}{c.compras > 1 ? ` · ${c.compras} compras` : ""}</div>
+                      <div className="text-xs text-muted-foreground">Compra em <b className="text-foreground">{dataBR(c.ultima_compra)}</b>{c.valor ? <> · {c.compras > 1 ? "carro de maior valor" : "pagou"} <b className="text-foreground">R$ {Math.round(c.valor).toLocaleString("pt-BR")}</b></> : null}</div>
                       <div className="text-xs"><a href={`tel:+55${c.telefone}`} onClick={() => ligar(c)} className="text-primary underline underline-offset-2"><Phone className="inline w-3 h-3 mr-1 align-text-bottom" />{fone(c.telefone)}</a></div>
                     </div>
                     <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${STATUS_PROSP[c.status]?.cls}`}>{STATUS_PROSP[c.status]?.nome}</span>
