@@ -109,7 +109,7 @@ const CAMPANHAS_PRONTAS: { titulo: string; texto: string }[] = [
 ];
 
 // título da tela = nome da aba aberta (direção "marca protagonista")
-const NOME_ABA: Record<string, string> = { clientes: "Clientes", conversas: "Conversas", campanhas: "Campanhas", recompras: "Recompras", posvenda: "Sucesso do Cliente", atendimento: "Atendimento", preparacao: "Preparação", stand: "Stand", etiquetas: "Etiquetas", indicacoes: "Indicações" };
+const NOME_ABA: Record<string, string> = { clientes: "Clientes", conversas: "Conversas", campanhas: "Campanhas", recompras: "Recompras", combustivel: "Combustível grátis", posvenda: "Sucesso do Cliente", atendimento: "Atendimento", preparacao: "Preparação", stand: "Stand", etiquetas: "Etiquetas", indicacoes: "Indicações" };
 
 function dueTone(days: number | null): { cls: string; label: string } {
   if (days == null) return { cls: "bg-muted text-muted-foreground", label: "—" };
@@ -147,7 +147,8 @@ export default function Dealer() {
   // admin pode abrir o painel de uma loja específica via /lojista?dealership=...
   const [searchParams] = useSearchParams();
   // aba aberta guardada na sessão: se a página recarregar (ex.: ao voltar da câmera), volta na mesma aba
-  const [aba, setAba] = useState<string>(() => { try { return sessionStorage.getItem("lojista:aba") || "clientes"; } catch { return "clientes"; } });
+  // ?aba=combustivel abre direto numa aba (link para mandar a quem administra a campanha)
+  const [aba, setAba] = useState<string>(() => { const q = searchParams.get("aba"); if (q && NOME_ABA[q]) return q; try { return sessionStorage.getItem("lojista:aba") || "clientes"; } catch { return "clientes"; } });
   const trocarAba = (v: string) => { setAba(v); try { sessionStorage.setItem("lojista:aba", v); } catch { /* ok */ } };
   const viewStore = userData?.role === "admin" ? (searchParams.get("dealership") || undefined) : undefined;
 
@@ -229,6 +230,7 @@ export default function Dealer() {
             <TabsTrigger value="clientes" className="gap-2"><Users className="w-4 h-4" /> Clientes</TabsTrigger>
             <TabsTrigger value="conversas" className="gap-2"><MessagesSquare className="w-4 h-4" /> Conversas</TabsTrigger>
             <TabsTrigger value="campanhas" className="gap-2"><Megaphone className="w-4 h-4" /> Campanhas</TabsTrigger>
+            <TabsTrigger value="combustivel" className="gap-2"><Fuel className="w-4 h-4" /> Combustível grátis</TabsTrigger>
             <TabsTrigger value="recompras" className="gap-2"><Banknote className="w-4 h-4" /> Recompras</TabsTrigger>
             <TabsTrigger value="posvenda" className="gap-2"><HeartHandshake className="w-4 h-4" /> Sucesso do Cliente</TabsTrigger>
             <TabsTrigger value="atendimento" className="gap-2"><Headset className="w-4 h-4" /> Atendimento</TabsTrigger>
@@ -302,9 +304,12 @@ export default function Dealer() {
             <CampaignComposer dealership={viewStore} comHeroi />
           </TabsContent>
 
-          <TabsContent value="recompras" className="mt-6 space-y-6">
-            <ProspeccaoGerencia dealership={viewStore} />
+          <TabsContent value="combustivel" className="mt-6 space-y-6">
             <CampanhaCombustivel dealership={viewStore} />
+            <ProspeccaoGerencia dealership={viewStore} />
+          </TabsContent>
+
+          <TabsContent value="recompras" className="mt-6 space-y-6">
             <BuybackTab dealership={viewStore} antesDaLista={<SellMarginsCard />} />
           </TabsContent>
 
