@@ -29,16 +29,6 @@ function paginaDaEquipe() {
         .replace(/(<meta name="apple-mobile-web-app-title" content=")[^"]*/, "$1Co-pilot Loja")
         .replace(/(<meta name="theme-color" content=")[^"]*/, "$1#060A12");
       fs.writeFileSync(path.resolve(saida, "equipe.html"), html);
-      // CAMPANHA.HTML: a página pessoal da campanha (/campanha/<código>) com a arte do feirão na prévia do link
-      const arte = "https://copilot.totexmotors.com/marca/cardoso/feirao.jpg";
-      const camp = fs.readFileSync(origem, "utf8")
-        .replace(/<title>[^<]*<\/title>/, "<title>Mega Feirão da Virada · Cardoso Veículos</title>")
-        .replace(/(<meta name="description" content=")[^"]*/, "$1Você já é cliente Cardoso? Tem um benefício extra para você: 1 mês de combustível grátis.")
-        .replace(/(<meta property="og:title" content=")[^"]*/, "$1Mega Feirão da Virada · Cardoso Veículos")
-        .replace(/(<meta property="og:description" content=")[^"]*/, "$1Você já é cliente Cardoso? Tem um benefício extra para você: 1 mês de combustível grátis. Veja as regras e o prazo.")
-        .replace(/(<meta property="og:image" content=")[^"]*"/, `$1${arte}" />\n    <meta property="og:image:width" content="1086" />\n    <meta property="og:image:height" content="1448"`)
-        .replace(/(<meta name="twitter:image" content=")[^"]*/, `$1${arte}`);
-      fs.writeFileSync(path.resolve(saida, "campanha.html"), camp);
     },
   };
 }
