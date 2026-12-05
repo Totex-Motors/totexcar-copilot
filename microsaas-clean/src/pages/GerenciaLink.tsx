@@ -18,6 +18,7 @@ import { SolicitacoesInternas } from "@/components/oficina/Solicitacoes";
 import { DemandasMotoristas } from "@/components/oficina/Motoristas";
 import { ProspeccaoGerencia } from "@/components/dealer/Prospeccao";
 import { CampanhaCombustivel } from "@/components/dealer/CampanhaCombustivel";
+import { OperacaoCombustivel } from "@/components/dealer/OperacaoCombustivel";
 import { CopilotoGerencia, CopilotoDiretoria } from "@/components/cliente/Copiloto";
 import { ConversasEquipe } from "@/components/dealer/ConversasEquipe";
 import { FinanciamentoEquipe } from "@/components/dealer/FotosFinanciamento";
@@ -155,6 +156,7 @@ function Painel({ token, diretoria }: { token: string; diretoria?: boolean }) {
       </div>
       <LojaHoje resumo={equipe?.resumo} pessoas={equipe?.pessoas} />
       <NumerosDoPeriodo dias={dias} vendas={vend ? vendas.length : null} entregas={ent ? ent.resumo?.ok || 0 : null} nota={stats?.nota_media ?? null} />
+      <OperacaoCombustivel />
       <MinhaEquipe dados={equipe} dias={dias} />
       <RoteiroDiretoria pessoas={equipe?.pessoas} />
       <details className="group rounded-xl bg-white shadow-md" data-guia="detalhes-diretoria">
