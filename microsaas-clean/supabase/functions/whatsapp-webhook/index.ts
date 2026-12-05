@@ -36,6 +36,7 @@ import { auditarResposta } from "../_shared/auditoria.ts";
 import { convitePrimeirosPassos, abrirPrimeirosPassos, responderPrimeirosPassos, passoAtual, BTN_PP_ULTIMO } from "../_shared/primeiros-passos.ts";
 import { participanteDoTelefone, registrarNota as registrarNotaCombustivel, textoSaldo as saldoCombustivel, textoRegras as regrasCombustivel, campanhaDaLoja, postosDaLoja, textoPostos } from "../_shared/combustivel.ts";
 import { iniciarChecklist, checklistAberto, registrarPainel, responderChecklist, textoPedidoFoto, textoItens, scannerDaEntrega, BTN_ENTREGA_OK, BTN_ENTREGA_PROBLEMA } from "../_shared/entrega.ts";
+import { vendedorDoCliente } from "../_shared/indicacao.ts";
 import { avisarGrupo as avisarGrupoPosvenda, pontePosvenda, abrirCaso, atendimentoAtivo, respostasDaLojaPrompt, clienteFalouDepois, cancelarOportunidade, comprouHaMenosDeUmAno, variantesTel, MOTIVO as MOTIVO_POSVENDA } from "../_shared/posvenda.ts";
 import { normalizarCnh, fichaCnh, aplicarCnhNoCadastro } from "../_shared/cnh.ts";
 import { subirDoc, linkDoc, protegerMeta } from "../_shared/cofre.ts";
@@ -4551,11 +4552,18 @@ async function handleCanalOferta(phone: string, text: string, contactName?: stri
       try {
         if (indUser?.id) {
           // grava o presente prometido ao amigo: se o indicador mudar a escolha depois, esta indicação não muda
+          // a indicação vai para o VENDEDOR que vendeu para quem indicou; a equipe é avisada só no grupo da loja
+          const { data: tel } = await supabase.from("users").select("phone").eq("id", indUser.id).maybeSingle();
+          const vendInd = await vendedorDoCliente(supabase, indUser.dealership || null, indUser.id, (tel as any)?.phone || null);
           await supabase.from("referral_events").insert({
             owner_id: indUser.id, referral_code: indCode, dealership: indUser.dealership || null,
             car_external_id: carroId, car_title: indTitle, type: "lead", value: 0, status: "logged",
             presente: presenteInd, bonus_total: bonusInd, bonus_troca: bonusTrocaInd,
+            vendedor_id: vendInd?.id || null, lead_phone: phone, lead_nome: contactName || null,
           });
+          if (indUser.dealership) {
+            await avisarGrupoPosvenda(supabase, indUser.dealership, `🤝 *Indicação nova*\n${contactName ? contactName.split(" ")[0] : "Um contato"} chegou pela indicação de *${quemIndicou || "um cliente"}*${indTitle ? ` e olhou o ${indTitle}` : ""}.\n${vendInd ? `*${vendInd.nome.split(" ")[0]}*: essa indicação é sua (cliente seu). O contato está no seu link, em *Indicações dos seus clientes*.` : "Quem atender primeiro: o contato está no painel, em Indique e Ganhe."}`).catch(() => false);
+          }
         }
       } catch (e) { console.error("referral lead:", e); }
     }

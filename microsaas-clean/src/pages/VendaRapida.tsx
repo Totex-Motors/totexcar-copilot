@@ -22,7 +22,8 @@ import { EquipeShell } from "@/components/link/EquipeShell";
 
 type Carro = { id: string; desc: string; versao: string | null; cor: string | null; placa?: string | null; preco: number | null; km: number | null; capa: string | null; preparacao?: { data: string; km: number } | null; os?: { numero: number; status: string; oficina: string } | null };
 type Venda = { id: string; cliente: string; carro: string | null; data: string; etiqueta: string | null; ativou: boolean; entrega?: string | null; financiado?: boolean; fin_faltam?: string[]; falta?: string[]; teste?: boolean };
-type Info = { loja: string; vendedor: { nome: string }; carros: Carro[]; vendidos?: (Carro & { vendido?: boolean; saiu_em?: string })[]; aviso: string | null; vendas: Venda[]; mes?: { registradas: number; completas: number }; fin_prontos?: string[] };
+type Indicacao = { id: string; nome: string | null; telefone: string | null; carro: string | null; vendeu: boolean; em: string; quem: string };
+type Info = { indicacoes?: Indicacao[]; loja: string; vendedor: { nome: string }; carros: Carro[]; vendidos?: (Carro & { vendido?: boolean; saiu_em?: string })[]; aviso: string | null; vendas: Venda[]; mes?: { registradas: number; completas: number }; fin_prontos?: string[] };
 
 // situação da entrega de cada venda (checklist feito com o cliente)
 type Situacao = "ok" | "problema" | "andamento" | "falta";
@@ -304,6 +305,18 @@ export default function VendaRapida() {
               </div>
             </CardContent>
           </Card>
+        )}
+        {!ok && (info.indicacoes || []).length > 0 && (
+          <section className="rounded-xl bg-white shadow-md p-4 space-y-2" data-guia="indicacoes-vendedor">
+            <h2 className="font-semibold text-base">🤝 Indicações dos seus clientes</h2>
+            <p className="text-xs text-muted-foreground">Pessoas que chegaram pelo link de um cliente seu. Chame logo: quem indicou já falou bem de você.</p>
+            {(info.indicacoes || []).map((i) => (
+              <div key={i.id} className="rounded-lg border p-2.5 flex flex-wrap items-center gap-2">
+                <div className="flex-1 min-w-[150px] text-sm"><b>{i.nome || "Contato"}</b>{i.vendeu ? <span className="ml-2 text-[11px] font-medium px-2 py-0.5 rounded-full bg-green-600 text-white">Comprou</span> : null}<div className="text-xs text-muted-foreground">Indicado por {i.quem} · {new Date(i.em).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}{i.carro ? ` · olhou ${i.carro}` : ""}</div></div>
+                {i.telefone && !i.vendeu && <a className="h-9 px-3 rounded-md bg-green-600 hover:bg-green-700 text-white text-sm font-medium inline-flex items-center" target="_blank" rel="noreferrer" href={`https://wa.me/${i.telefone.replace(/\D/g, "")}?text=${encodeURIComponent(`Olá${i.nome ? `, ${i.nome}` : ""}! Aqui é ${info.vendedor.nome.split(" ")[0]}, da ${info.loja}. Vi que você chegou pela indicação de ${i.quem}. Posso te ajudar a escolher o carro?`)}`}>Chamar no WhatsApp</a>}
+              </div>
+            ))}
+          </section>
         )}
         {!ok && <ProspeccaoVendedor token={String(token)} vendedor={info.vendedor.nome} loja={info.loja} campanha={(info as any).campanha || null} />}
         {!ok && (

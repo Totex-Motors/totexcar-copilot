@@ -657,7 +657,15 @@ async function vendaRapida(p: any): Promise<Response> {
     // campanha de combustível: o vendedor usa na conversa (vagas que restam e prazo)
     let campanha: any = null;
     try { const cp = await campanhaDaLoja(admin, loja); if (cp) { const vg = await vagasDaCampanha(admin, cp); campanha = { nome: cp.nome, teto: Number(cp.teto), dias: cp.dias, vagas: cp.vagas_lote, restam: vg.restam, prazo: cp.prazo, aberta: vg.aberta }; } } catch { /* sem campanha */ }
-    return json({ campanha, ok: true, loja, vendedor: { nome: membro.nome }, carros: est.carros, vendidos, aviso: (est as any).aviso || null, vendas: vendas.slice(0, 15), mes, fin_prontos });
+    // indicações feitas pelos clientes deste vendedor (últimos 90 dias): quem chegou e quem indicou
+    let indicacoes: any[] = [];
+    try {
+      const { data: rs } = await admin.from("referral_events").select("id, owner_id, lead_phone, lead_nome, car_title, type, created_at").eq("vendedor_id", membro.id).gte("created_at", new Date(Date.now() - 90 * 86400000).toISOString()).order("created_at", { ascending: false }).limit(40);
+      const donos = [...new Set((rs || []).map((r: any) => r.owner_id).filter(Boolean))];
+      const { data: us } = donos.length ? await admin.from("users").select("id, name").in("id", donos) : { data: [] as any[] };
+      indicacoes = (rs || []).map((r: any) => ({ id: r.id, nome: r.lead_nome ? String(r.lead_nome).split(" ")[0] : null, telefone: r.lead_phone || null, carro: r.car_title || null, vendeu: r.type === "sale", em: r.created_at, quem: String((us || []).find((u: any) => u.id === r.owner_id)?.name || "cliente").trim().split(/\s+/)[0] }));
+    } catch { /* sem indicações */ }
+    return json({ indicacoes, campanha, ok: true, loja, vendedor: { nome: membro.nome }, carros: est.carros, vendidos, aviso: (est as any).aviso || null, vendas: vendas.slice(0, 15), mes, fin_prontos });
   }
   if (p.action === "venda_registrar") {
     // created_by = um usuário lojista da loja (a jornada exige um criador); o vendedor fica em vendedor_id
