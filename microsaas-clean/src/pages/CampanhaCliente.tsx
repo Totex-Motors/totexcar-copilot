@@ -63,7 +63,6 @@ export default function CampanhaCliente() {
         </header>
 
         <CenaPosto logo={marca?.logo} loja={data.loja} />
-        {/Cardoso/i.test(data.loja) && <a href="/marca/cardoso/feirao.jpg" target="_blank" rel="noreferrer"><img src="/marca/cardoso/feirao.jpg" alt="Mega Feirão da Virada da Cardoso Veículos, de 10 a 13 de dezembro: 10 benefícios e, para quem já é cliente, 1 mês de combustível grátis limitado a R$ 2.000" className="w-full rounded-2xl shadow-md" loading="lazy" width={1086} height={1448} /></a>}
 
         <section className="rounded-2xl bg-teal-800 text-white p-5 space-y-2 shadow-md">
           <div className="text-sm opacity-90">{data.cliente ? `${data.cliente}, esta é para você` : "Esta é para você"}</div>
