@@ -24,6 +24,10 @@
       "destination": "/equipe.html"
     },
     {
+      "source": "/campanha/:token",
+      "destination": "/campanha.html"
+    },
+    {
       "source": "/((?!assets/).*)",
       "destination": "/index.html"
     }
