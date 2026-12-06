@@ -605,7 +605,7 @@ async function estoqueDaLoja(loja: string): Promise<{ carros: any[]; aviso?: str
   const carros = stock.map((v: any) => ({
     id: v.id, desc: descVeiculo(v), versao: v.version || null, cor: v.color || null,
     placa: String((doErp || {})[String(v.erpExternalId ?? "")] || v.plate || placaDe[v.id] || "").toUpperCase().replace(/[^A-Z0-9]/g, "") || null,
-    preco: v.price || null, km: v.mileage || null, capa: capaDoVeiculo(v), ano: v.year || null,
+    preco: v.price || null, km: v.mileage || null, capa: capaDoVeiculo(v), ano: v.year || null, modelo: v.model || null,
     preparacao: prepDe[v.id] ? { id: prepDe[v.id].id, data: prepDe[v.id].data, km: prepDe[v.id].km, intervalo_km: prepDe[v.id].intervalo_km, feito_por: prepDe[v.id].feito_por } : null,
     os: osDe[v.id] || null,
   }));
