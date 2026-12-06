@@ -605,7 +605,7 @@ async function estoqueDaLoja(loja: string): Promise<{ carros: any[]; aviso?: str
   const carros = stock.map((v: any) => ({
     id: v.id, desc: descVeiculo(v), versao: v.version || null, cor: v.color || null,
     placa: String((doErp || {})[String(v.erpExternalId ?? "")] || v.plate || placaDe[v.id] || "").toUpperCase().replace(/[^A-Z0-9]/g, "") || null,
-    preco: v.price || null, km: v.mileage || null, capa: capaDoVeiculo(v),
+    preco: v.price || null, km: v.mileage || null, capa: capaDoVeiculo(v), ano: v.year || null,
     preparacao: prepDe[v.id] ? { id: prepDe[v.id].id, data: prepDe[v.id].data, km: prepDe[v.id].km, intervalo_km: prepDe[v.id].intervalo_km, feito_por: prepDe[v.id].feito_por } : null,
     os: osDe[v.id] || null,
   }));
@@ -619,7 +619,7 @@ async function estoqueDaLoja(loja: string): Promise<{ carros: any[]; aviso?: str
 async function vendaRapida(p: any): Promise<Response> {
   const t = String(p.t || "");
   if (t.length < 20) return json({ error: "link_invalido" }, 403);
-  const { data: membro } = await admin.from("posvenda_equipe").select("id, nome, dealership, papel, ativo").eq("link_token", t).maybeSingle();
+  const { data: membro } = await admin.from("posvenda_equipe").select("id, nome, dealership, papel, ativo, ref").eq("link_token", t).maybeSingle();
   if (!membro || membro.ativo === false) return json({ error: "link_invalido" }, 403);
   const loja = membro.dealership;
   if (p.action === "venda_info") {
@@ -665,7 +665,22 @@ async function vendaRapida(p: any): Promise<Response> {
       const { data: us } = donos.length ? await admin.from("users").select("id, name").in("id", donos) : { data: [] as any[] };
       indicacoes = (rs || []).map((r: any) => ({ id: r.id, nome: r.lead_nome ? String(r.lead_nome).split(" ")[0] : null, telefone: r.lead_phone || null, carro: r.car_title || null, vendeu: r.type === "sale", em: r.created_at, quem: String((us || []).find((u: any) => u.id === r.owner_id)?.name || "cliente").trim().split(/\s+/)[0] }));
     } catch { /* sem indicações */ }
-    return json({ indicacoes, campanha, ok: true, loja, vendedor: { nome: membro.nome }, carros: est.carros, vendidos, aviso: (est as any).aviso || null, vendas: vendas.slice(0, 15), mes, fin_prontos });
+    // DIVULGAR HOJE: o link curto de cada carro com a marca do vendedor (/o/<code>?v=<ref>) e quantas pessoas tocaram
+    let divulgar: any = null;
+    try {
+      let ref = (membro as any).ref as string | null;
+      if (!ref) { ref = novoCode().slice(0, 5); const { error } = await admin.from("posvenda_equipe").update({ ref }).eq("id", membro.id).is("ref", null); if (error) ref = null; }
+      if (ref) {
+        const comFoto = est.carros.filter((c: any) => c.capa && c.preco);
+        const codes = await ofertaCodes(comFoto.map((c: any) => c.id));
+        const { data: cl } = await admin.from("divulgacao_cliques").select("car_id").eq("vendedor_id", membro.id).gte("created_at", new Date(Date.now() - 30 * 86400000).toISOString()).limit(5000);
+        const cliques: Record<string, number> = {};
+        for (const c of cl || []) cliques[c.car_id || "-"] = (cliques[c.car_id || "-"] || 0) + 1;
+        const { data: st } = await admin.from("app_settings").select("app_url").eq("id", 1).maybeSingle();
+        divulgar = { ref, base: String(st?.app_url || "https://copilot.totexmotors.com").replace(/\/+$/, ""), codes, cliques, total: (cl || []).length };
+      }
+    } catch { /* tabela ainda não criada: o bloco não aparece */ }
+    return json({ divulgar, indicacoes, campanha, ok: true, loja, vendedor: { nome: membro.nome }, carros: est.carros, vendidos, aviso: (est as any).aviso || null, vendas: vendas.slice(0, 15), mes, fin_prontos });
   }
   if (p.action === "venda_registrar") {
     // created_by = um usuário lojista da loja (a jornada exige um criador); o vendedor fica em vendedor_id
@@ -689,6 +704,17 @@ async function vendaRapida(p: any): Promise<Response> {
   // SOLICITAÇÕES do vendedor (lavagem, laudo cautelar/ECV, acessórios...): entram aguardando aprovação do
   // gerente de manutenção ou do gerente geral; aqui ele acompanha só as dele.
   // PROSPECÇÃO: os clientes da base liberados para este vendedor (recompra/troca) e o andamento de cada um
+  // fotos de um carro para o carrossel (a lista do estoque só traz a capa; as demais vêm da ficha do carro)
+  if (p.action === "venda_fotos") {
+    const id = String(p.car_id || "").replace(/[^a-zA-Z0-9_-]/g, "");
+    if (!id) return json({ error: "sem_carro" }, 400);
+    try {
+      const r = await fetch(`${(Deno.env.get("MARKETPLACE_URL") || "https://totexmotors.com").replace(/\/+$/, "")}/api/vehicles/${id}`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+      const v = r.ok ? await r.json() : null;
+      const imgs = (Array.isArray(v?.images) ? v.images : []).sort((a: any, b: any) => Number(!!b?.isPrimary) - Number(!!a?.isPrimary)).map((i: any) => i?.url).filter(Boolean).slice(0, 8);
+      return json({ ok: true, fotos: imgs });
+    } catch { return json({ ok: true, fotos: [] }); }
+  }
   if (p.action === "venda_prosp_lista") {
     const { data: cs } = await admin.from("prospeccao_contatos").select("id, status, obs, lote, liberado_em, primeiro_contato_em, updated_at, link_visto_em, interesse_em, link_token, cliente:clientes_base(nome, telefone, ultimo_modelo, ultima_compra, compras, carro_mais_caro)")
       .eq("dealership", loja).eq("vendedor_id", membro.id).order("liberado_em", { ascending: false }).limit(400);

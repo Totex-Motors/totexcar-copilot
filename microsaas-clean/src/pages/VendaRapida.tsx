@@ -12,6 +12,7 @@ import { CopilotoVendedor, abrirCopilotoNoAssunto } from "@/components/cliente/C
 import { TOPICOS_VENDEDOR } from "@/components/cliente/copiloto-vendedor";
 import { SolicitacoesVendedor } from "@/components/oficina/Solicitacoes";
 import { ProspeccaoVendedor } from "@/components/dealer/Prospeccao";
+import { DivulgarHoje, type DadosDivulgar, type CarroDivulgar } from "@/components/dealer/Divulgar";
 import { AlertaFinanciamento, CamposFotosFin, DialogFotosFin, FOTOS_FIN, NOME_FOTO_FIN, fotosFinVazias, fotosFinProntas, type FotosFin } from "@/components/dealer/FotosFinanciamento";
 import { RoteiroEntrega } from "@/components/dealer/RoteiroEntrega";
 import { EquipeShell } from "@/components/link/EquipeShell";
@@ -23,7 +24,7 @@ import { EquipeShell } from "@/components/link/EquipeShell";
 type Carro = { id: string; desc: string; versao: string | null; cor: string | null; placa?: string | null; preco: number | null; km: number | null; capa: string | null; preparacao?: { data: string; km: number } | null; os?: { numero: number; status: string; oficina: string } | null };
 type Venda = { id: string; cliente: string; carro: string | null; data: string; etiqueta: string | null; ativou: boolean; entrega?: string | null; financiado?: boolean; fin_faltam?: string[]; falta?: string[]; teste?: boolean };
 type Indicacao = { id: string; nome: string | null; telefone: string | null; carro: string | null; vendeu: boolean; em: string; quem: string };
-type Info = { indicacoes?: Indicacao[]; loja: string; vendedor: { nome: string }; carros: Carro[]; vendidos?: (Carro & { vendido?: boolean; saiu_em?: string })[]; aviso: string | null; vendas: Venda[]; mes?: { registradas: number; completas: number }; fin_prontos?: string[] };
+type Info = { divulgar?: DadosDivulgar; indicacoes?: Indicacao[]; loja: string; vendedor: { nome: string }; carros: Carro[]; vendidos?: (Carro & { vendido?: boolean; saiu_em?: string })[]; aviso: string | null; vendas: Venda[]; mes?: { registradas: number; completas: number }; fin_prontos?: string[] };
 
 // situação da entrega de cada venda (checklist feito com o cliente)
 type Situacao = "ok" | "problema" | "andamento" | "falta";
@@ -306,6 +307,7 @@ export default function VendaRapida() {
             </CardContent>
           </Card>
         )}
+        {!ok && <DivulgarHoje carros={info.carros as unknown as CarroDivulgar[]} dados={info.divulgar || null} vendedor={info.vendedor.nome} loja={info.loja} buscarFotos={async (id) => ((await chamar({ action: "venda_fotos", t: token, car_id: id }))?.fotos || []) as string[]} />}
         {!ok && (info.indicacoes || []).length > 0 && (
           <section className="rounded-xl bg-white shadow-md p-4 space-y-2" data-guia="indicacoes-vendedor">
             <h2 className="font-semibold text-base">🤝 Indicações dos seus clientes</h2>
