@@ -69,11 +69,46 @@ async function fetchVehicle(carId: string, timeoutMs = 2500): Promise<any | null
   } catch { return null; }
 }
 
+// DIVULGAÇÃO DO VENDEDOR: /o/<code>?v=<ref> leva a pessoa direto para o WhatsApp do vendedor (não o do Co-pilot)
+// e registra o toque, para o vendedor saber quantas pessoas vieram de cada carro que ele postou.
+async function vendedorDoRef(ref: string): Promise<{ id: string; nome: string; phone: string; dealership: string } | null> {
+  if (!SB_URL || !SB_KEY || !ref) return null;
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/posvenda_equipe?ref=eq.${encodeURIComponent(ref)}&ativo=eq.true&select=id,nome,phone,dealership&limit=1`, { headers: { apikey: SB_KEY, authorization: `Bearer ${SB_KEY}` } });
+    const v = res.ok ? (await res.json())?.[0] : null;
+    const fone = String(v?.phone || "").replace(/\D/g, "");
+    return v && fone.length >= 10 ? { id: v.id, nome: v.nome, phone: fone.length <= 11 ? `55${fone}` : fone, dealership: v.dealership } : null;
+  } catch { return null; }
+}
+async function registrarToque(v: { id: string; dealership: string }, carId: string | null): Promise<void> {
+  try {
+    await fetch(`${SB_URL}/rest/v1/divulgacao_cliques`, { method: "POST", headers: { apikey: SB_KEY, authorization: `Bearer ${SB_KEY}`, "content-type": "application/json", prefer: "return=minimal" }, body: JSON.stringify({ dealership: v.dealership, vendedor_id: v.id, car_id: carId || null }) });
+  } catch { /* o redirecionamento não depende do registro */ }
+}
+
 Deno.serve(async (req) => {
   const url = new URL(req.url);
   const code = (url.searchParams.get("s") || "").trim().toLowerCase();
   let carId = (url.searchParams.get("c") || "").trim();
   if (!carId && code) carId = (await resolveCode(code)) || "";
+  const vref = (url.searchParams.get("v") || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+  const vend = vref ? await vendedorDoRef(vref) : null;
+  if (vend) {
+    const veic = carId ? await fetchVehicle(carId, 2000) : null;
+    const nomeCarro = veic ? `${carNome(veic)}${veic.year ? ` ${veic.year}` : ""}`.trim() : "";
+    const primeiro = String(vend.nome || "").trim().split(/\s+/)[0];
+    const zap = `https://wa.me/${vend.phone}?text=${encodeURIComponent(nomeCarro ? `Oi, ${primeiro}! Vi o ${nomeCarro} que você postou e quero saber mais.` : `Oi, ${primeiro}! Vi os carros que você postou e quero saber mais.`)}`;
+    if (isHumanBrowser(req.headers.get("user-agent") || "")) {
+      await registrarToque(vend, carId || null);
+      return new Response(null, { status: 302, headers: { Location: zap, "Cache-Control": "no-store" } });
+    }
+    const im = veic ? pickImage(veic) : "";
+    const img = im ? `https://images.weserv.nl/?url=${encodeURIComponent("ssl:" + im.replace(/^https?:\/\//i, ""))}&w=1200&h=630&fit=cover&output=jpg&q=82` : `${APP}/og-image.png`;
+    const titulo = nomeCarro || vend.dealership, preco = veic ? brl(veic.price) : "";
+    const descV = `${preco ? preco + " · " : ""}Fale com ${primeiro} no WhatsApp · ${vend.dealership}`;
+    return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta property="og:type" content="website"><meta property="og:site_name" content="${esc(vend.dealership)}"><meta property="og:title" content="${esc(titulo)}"><meta property="og:description" content="${esc(descV)}"><meta property="og:image" content="${esc(img)}"><meta name="twitter:card" content="summary_large_image"><title>${esc(titulo)}</title><meta http-equiv="refresh" content="0;url=${esc(zap)}"></head><body><a href="${esc(zap)}">Abrir no WhatsApp</a></body></html>`,
+      { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=600", "Access-Control-Allow-Origin": "*" } });
+  }
 
   // o gatilho leva o token MAIS CURTO que resolve o carro (o code do link bonito, se houver)
   const token = code || carId;
